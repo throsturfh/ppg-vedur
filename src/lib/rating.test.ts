@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { buildSectors } from './direction';
+import { PRESETS, cloudBaseAgl, rateConditions, type SampleInput } from './rating';
+
+const north = buildSectors('N');
+const limits = PRESETS.kennsla;
+
+function sample(patch: Partial<SampleInput> = {}): SampleInput {
+  return {
+    wind: 2,
+    gust: 3,
+    dir: 0,
+    precip: 0,
+    rh: 60,
+    temp: 8,
+    dew: 2,
+    cloud: 10,
+    ...patch,
+  };
+}
+
+describe('rateConditions', () => {
+  it('calls a calm, dry, on-direction hour perfect for kennsla', () => {
+    const rating = rateConditions(sample(), north, limits);
+    expect(rating.status).toBe('perfect');
+    expect(rating.cloudBaseAgl).toBe(750);
+  });
+
+  it('fails wind above the preset maximum', () => {
+    expect(rateConditions(sample({ wind: 8, gust: 9 }), north, limits).status).toBe('nogo');
+  });
+
+  it('marks wind near the maximum as marginal and wind inside the band as flyable', () => {
+    expect(rateConditions(sample({ wind: 4.4, gust: 5 }), north, limits).status).toBe('marginal');
+    expect(rateConditions(sample({ wind: 4, gust: 4.5 }), north, limits).status).toBe('flyable');
+  });
+
+  it('fails the wrong direction and warns on the edge of the sector', () => {
+    expect(rateConditions(sample({ dir: 180 }), north, limits).status).toBe('nogo');
+    expect(rateConditions(sample({ dir: 32 }), north, limits).status).toBe('marginal');
+  });
+
+  it('fails rain and saturated air, and warns on a trace of rain', () => {
+    expect(rateConditions(sample({ precip: 1 }), north, limits).status).toBe('nogo');
+    expect(rateConditions(sample({ precip: 0.05 }), north, limits).status).toBe('marginal');
+    expect(rateConditions(sample({ rh: 98 }), north, limits).status).toBe('nogo');
+    expect(rateConditions(sample({ rh: 95 }), north, limits).status).toBe('marginal');
+  });
+
+  it('uses cloud base only when the sky is not essentially clear', () => {
+    const low = { temp: 5, dew: 4.5 };
+    expect(cloudBaseAgl(5, 4.5)).toBe(62.5);
+    expect(rateConditions(sample({ ...low, cloud: 80 }), north, limits).status).toBe('nogo');
+    expect(rateConditions(sample({ ...low, cloud: 5 }), north, limits).status).toBe('perfect');
+  });
+
+  it('does not invent a flyable rating when wind or direction is missing', () => {
+    expect(rateConditions(sample({ wind: null }), north, limits).status).toBe('unknown');
+    expect(rateConditions(sample({ dir: null }), north, limits).status).toBe('unknown');
+    expect(rateConditions(sample({ dir: null }), [], limits).status).toBe('perfect');
+  });
+
+  it('fails a gust spike even when the mean wind is light', () => {
+    expect(rateConditions(sample({ wind: 2, gust: 8 }), north, limits).status).toBe('nogo');
+    expect(rateConditions(sample({ wind: 2, gust: 5 }), north, limits).status).toBe('marginal');
+  });
+});

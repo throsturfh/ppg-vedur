@@ -1,0 +1,23 @@
+{
+  "name": "PPG Veður",
+  "short_name": "PPG Veður",
+  "description": "Flugskilyrði fyrir svifvæng og PPG á Íslandi.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F7F8FA",
+  "theme_color": "#F7F8FA",
+  "lang": "is",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
