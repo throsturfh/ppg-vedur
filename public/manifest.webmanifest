@@ -1,34 +1,23 @@
 {
   "name": "PPG Veður",
   "short_name": "PPG Veður",
-  "description": "Svifvængja- og paramotorveður fyrir Ísland",
-  "lang": "is",
-  "dir": "ltr",
-  "id": "./",
+  "description": "Flugskilyrði fyrir svifvæng og PPG á Íslandi.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "any",
-  "background_color": "#07141c",
-  "theme_color": "#07141c",
+  "background_color": "#F7F8FA",
+  "theme_color": "#F7F8FA",
+  "lang": "is",
   "icons": [
     {
-      "src": "favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-192.png",
+      "src": "icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
+      "type": "image/png"
     },
     {
-      "src": "icon-512.png",
+      "src": "icons/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
+      "type": "image/png"
     }
   ]
 }

@@ -1,367 +1,315 @@
-import { useEffect, useMemo, useState } from "react";
-import { Aloft } from "./components/Aloft";
-import { Briefing } from "./components/Briefing";
-import { Factors } from "./components/Factors";
-import { MapPanel } from "./components/MapPanel";
-import { Models } from "./components/Models";
-import { SpotPanel } from "./components/SpotPanel";
-import { ThresholdDialog } from "./components/ThresholdDialog";
-import { Timeline } from "./components/Timeline";
-import { WindArrow } from "./components/WindArrow";
-import { PRESET_BLURB, PRESET_LABEL, PRESET_ORDER, DEFAULT_THRESHOLDS } from "./data/presets";
-import { SPOTS, applySector } from "./data/spots";
-import { useWeather } from "./hooks/useWeather";
-import { fmt, fmtSpeed, isNum, unitLabel } from "./lib/format";
-import { buildShear } from "./lib/shear";
-import { levelLabel, rateHour, summarizeWindows } from "./lib/rating";
-import { loadSettings, saveSettings } from "./lib/storage";
-import { addDays, dayChip, formatFetched, hourKey, icelandNow, isPastHour, weekdayLong } from "./lib/time";
-import { compass, sameSector, sectorLabel } from "./lib/wind";
-import type { AloftId, ModelId, Sector, Settings, Spot, Thresholds } from "./types";
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { DayStrip } from './components/DayStrip';
+import { Detail, type TimelineHour } from './components/Detail';
+import { FlyMap, type MapSpot } from './components/FlyMap';
+import { InstallButton } from './components/InstallButton';
+import { SettingsDialog } from './components/SettingsDialog';
+import { SpotList, type ListRow } from './components/SpotList';
+import { VedurPane } from './components/VedurPane';
+import { DEFAULT_SPOT_ID, TAKEOFFS, customTakeoff } from './data/catalog';
+import { fold, hourKey, reykjavikNow, upcomingDays } from './lib/format';
+import { modelsDisagree, type ModelWind } from './lib/models';
+import { buildProfile, detectShear } from './lib/profile';
+import { PRESETS, applyOverride, rateConditions } from './lib/rating';
+import { loadStore, saveStore, type CustomSpot } from './lib/storage';
+import { WINDOW_HOURS, summarizeDays, type HourPoint } from './lib/windows';
+import { fetchAtmosphere, fetchModels, fetchSurfaceForecasts, type Atmosphere, type ModelSeries } from './services/openmeteo';
+import { loadStations } from './services/stations';
+import type { PresetId, StationObservation, Status, Takeoff, ThresholdOverride } from './types';
 
-export function App() {
-  const [settings, setSettings] = useState<Settings>(() => loadSettings());
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [thresholdsOpen, setThresholdsOpen] = useState(false);
-  const [date, setDate] = useState(() => icelandNow().iso);
-  const [hour, setHour] = useState(() => icelandNow().hour);
-  const clock = icelandNow();
+const PRESET_LABEL: Record<PresetId, string> = {
+  kennsla: 'Kennsla',
+  midlungs: 'Miðlungs',
+  reyndur: 'Reyndur',
+};
+
+const STATUS_ORDER: Record<Status, number> = {
+  perfect: 0,
+  flyable: 1,
+  marginal: 2,
+  nogo: 3,
+  unknown: 4,
+};
+
+type Tab = 'map' | 'wind' | 'rain';
+
+export default function App() {
+  const stored = useRef(loadStore());
+  const now = useRef(reykjavikNow());
+  const [preset, setPreset] = useState<PresetId>(stored.current.preset);
+  const [overrides, setOverrides] = useState(stored.current.overrides);
+  const [favorites, setFavorites] = useState<string[]>(stored.current.favorites);
+  const [custom, setCustom] = useState<CustomSpot[]>(stored.current.custom);
+  const [selectedId, setSelectedId] = useState(stored.current.selectedId ?? DEFAULT_SPOT_ID);
+  const [panToken, setPanToken] = useState(0);
+  const [day, setDay] = useState(now.current.day);
+  const [hour, setHour] = useState(now.current.hour);
+  const [onlyFlyable, setOnlyFlyable] = useState(false);
+  const [showTo, setShowTo] = useState(true);
+  const [showStations, setShowStations] = useState(true);
+  const [query, setQuery] = useState('');
+  const [tab, setTab] = useState<Tab>('map');
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [forecasts, setForecasts] = useState<Awaited<ReturnType<typeof fetchSurfaceForecasts>> | null>(null);
+  const [forecastError, setForecastError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [reload, setReload] = useState(0);
+  const [stations, setStations] = useState<StationObservation[]>([]);
+  const [atmosphere, setAtmosphere] = useState<Atmosphere | null>(null);
+  const [modelSeries, setModelSeries] = useState<ModelSeries[]>([]);
+  const [profileFailed, setProfileFailed] = useState(false);
+
+  const spots = useMemo(() => [...TAKEOFFS, ...custom.map(customTakeoff)], [custom]);
+  const spotKey = spots.map((spot) => `${spot.id}:${spot.lat.toFixed(4)}:${spot.lon.toFixed(4)}`).join('|');
+  const spotsRef = useRef(spots);
+  spotsRef.current = spots;
+
+  const today = reykjavikNow().day;
+  const days = useMemo(() => upcomingDays(7, today), [today]);
+  const thresholds = useMemo(() => applyOverride(PRESETS[preset], overrides[preset]), [preset, overrides]);
+  const selected = spots.find((spot) => spot.id === selectedId) ?? spots[0] ?? null;
 
   useEffect(() => {
-    saveSettings(settings);
-  }, [settings]);
-
-  const spots = useMemo(
-    () => [...SPOTS.map((spot) => applySector(spot, settings.sectorOverrides)), ...settings.customSpots],
-    [settings.customSpots, settings.sectorOverrides],
-  );
-  const spot = spots.find((item) => item.id === settings.spotId) ?? SPOTS[0];
-  const thresholds = settings.thresholds[settings.presetId];
-  const weather = useWeather(spot.lat, spot.lon);
+    saveStore({ preset, overrides, favorites, custom, selectedId: selected?.id ?? null });
+  }, [preset, overrides, favorites, custom, selected]);
 
   useEffect(() => {
-    if (!spots.some((item) => item.id === settings.spotId) && spots[0]) {
-      setSettings((current) => ({ ...current, spotId: spots[0].id }));
+    let cancel = false;
+    setLoading(true);
+    setForecastError('');
+    fetchSurfaceForecasts(spotsRef.current.map((spot) => ({ id: spot.id, lat: spot.lat, lon: spot.lon })))
+      .then((data) => { if (!cancel) setForecasts(data); })
+      .catch(() => { if (!cancel) setForecastError('Ekki tókst að sækja spá.'); })
+      .finally(() => { if (!cancel) setLoading(false); });
+    return () => { cancel = true; };
+  }, [spotKey, reload]);
+
+  useEffect(() => {
+    let cancel = false;
+    loadStations().then((rows) => { if (!cancel) setStations(rows); }).catch(() => { if (!cancel) setStations([]); });
+    return () => { cancel = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!selected) return;
+    let cancel = false;
+    setAtmosphere(null);
+    setModelSeries([]);
+    setProfileFailed(false);
+    Promise.all([
+      fetchAtmosphere(selected.lat, selected.lon),
+      fetchModels(selected.lat, selected.lon),
+    ]).then(([air, models]) => {
+      if (cancel) return;
+      setAtmosphere(air);
+      setModelSeries(models);
+    }).catch(() => { if (!cancel) setProfileFailed(true); });
+    return () => { cancel = true; };
+  }, [selected?.id, selected?.lat, selected?.lon]);
+
+  const summaries = useMemo(() => {
+    const focus = new Set(favorites.length ? favorites.filter((id) => spots.some((spot) => spot.id === id)) : spots.map((spot) => spot.id));
+    if (!forecasts) {
+      return days.map((item) => ({
+        day: item, status: 'unknown' as Status, from: null, to: null, bestHour: null, topId: null, topName: null, workingCount: 0,
+      }));
     }
-  }, [settings.spotId, spots]);
+    const names = new Map(spots.map((spot) => [spot.id, spot.name]));
+    const points: HourPoint[] = [];
+    for (const spot of spots) {
+      if (!focus.has(spot.id)) continue;
+      const forecast = forecasts.get(spot.id);
+      if (!forecast) continue;
+      for (const sample of forecast.hours) {
+        const sampleDay = sample.time.slice(0, 10);
+        const sampleHour = Number(sample.time.slice(11, 13));
+        if (!days.includes(sampleDay) || !WINDOW_HOURS.includes(sampleHour)) continue;
+        points.push({
+          spotId: spot.id,
+          day: sampleDay,
+          hour: sampleHour,
+          status: rateConditions(sample, spot.sectors, thresholds).status,
+          wind: sample.wind,
+        });
+      }
+    }
+    return summarizeDays(days, points, names);
+  }, [forecasts, spots, favorites, days, thresholds]);
 
-  const day = useMemo(() => {
-    const bundle = weather.bundle;
-    const chosen = bundle?.surface.find((model) => model.id === settings.primaryModel);
-    const primary = chosen?.status === "ok" ? chosen : undefined;
-    const chosenAloft = bundle?.aloft.find((model) => model.id === settings.aloftModel);
-    const aloft = chosenAloft?.status === "ok" ? chosenAloft : undefined;
+  function sampleFor(spot: Takeoff) {
+    return forecasts?.get(spot.id)?.hours.find((item) => item.time.startsWith(hourKey(day, hour))) ?? null;
+  }
+
+  const rated = useMemo(() => spots.map((spot) => {
+    const sample = forecasts?.get(spot.id)?.hours.find((item) => item.time.startsWith(hourKey(day, hour))) ?? null;
+    const rating = sample ? rateConditions(sample, spot.sectors, thresholds) : null;
+    return { spot, sample, rating, status: rating?.status ?? ('unknown' as Status) };
+  }), [spots, forecasts, day, hour, thresholds]);
+
+  const needle = fold(query.trim());
+  const visible = rated.filter((row) => {
+    if (needle && row.spot.id !== selected?.id && !fold(row.spot.name).includes(needle)) return false;
+    if (onlyFlyable && row.spot.id !== selected?.id && row.status !== 'perfect' && row.status !== 'flyable') return false;
+    return true;
+  });
+
+  const mapSpots: MapSpot[] = visible.map((row) => ({ ...row.spot, status: row.status }));
+  const listRows: ListRow[] = visible
+    .slice()
+    .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.spot.name.localeCompare(b.spot.name, 'is'))
+    .map((row) => ({ spot: row.spot, status: row.status, wind: row.sample?.wind ?? null, dir: row.sample?.dir ?? null }));
+
+  const current = selected ? rated.find((row) => row.spot.id === selected.id) : undefined;
+  const timeline: TimelineHour[] = useMemo(() => {
+    if (!selected) return [];
+    const forecast = forecasts?.get(selected.id);
     return Array.from({ length: 24 }, (_, hourOfDay) => {
-      const key = hourKey(date, hourOfDay);
-      const point = primary?.hours.find((item) => item.time === key) ?? null;
-      const peers = (bundle?.surface ?? []).map((model) => {
-        const row = model.hours.find((item) => item.time === key);
-        return { label: model.label, speed: row?.wind_speed_10m ?? null, direction: row?.wind_direction_10m ?? null };
-      });
-      const aloftHour = aloft?.hours.find((item) => item.time === key) ?? null;
-      const shear = buildShear(aloftHour, aloft?.elevation ?? null, thresholds.shearSpeedMarginal, thresholds.shearDirMarginal);
-      const rating = rateHour({
-        hour: point,
-        sector: spot.sector,
-        thresholds,
-        presetLabel: PRESET_LABEL[settings.presetId],
-        unit: settings.unit,
-        peers,
-        shear,
-      });
-      return {
-        hour: hourOfDay,
-        past: isPastHour(date, hourOfDay, clock),
-        point,
-        rating,
-        shear,
-        primary,
-        aloft,
-      };
+      const sample = forecast?.hours.find((item) => item.time.startsWith(hourKey(day, hourOfDay))) ?? null;
+      const rating = sample ? rateConditions(sample, selected.sectors, thresholds) : null;
+      return { hour: hourOfDay, status: rating?.status ?? 'unknown', wind: sample?.wind ?? null, dir: sample?.dir ?? null };
     });
-  }, [weather.bundle, date, settings.primaryModel, settings.aloftModel, settings.presetId, settings.unit, thresholds, spot, clock.iso, clock.hour]);
+  }, [selected, forecasts, day, thresholds]);
 
-  const selected = day.find((item) => item.hour === hour) ?? day[0];
-  const windows = summarizeWindows(day.map((item) => item.rating.level));
-  const requested = weather.bundle?.surface.find((model) => model.id === settings.primaryModel);
-  const awaiting = weather.loading && !weather.bundle;
-  const sunModel =
-    weather.bundle?.surface.find((model) => model.id === "ecmwf" && model.status === "ok") ??
-    weather.bundle?.surface.find((model) => model.status === "ok");
-  const sun = sunModel?.sun.find((item) => item.date === date) ?? null;
-  const dates = Array.from({ length: 8 }, (_, index) => addDays(clock.iso, index));
+  const profileSlot = atmosphere?.hours.find((item) => item.time.startsWith(hourKey(day, hour))) ?? null;
+  const elevation = atmosphere?.elevation ?? (selected ? forecasts?.get(selected.id)?.elevation ?? null : null);
+  const profileRows = atmosphere ? buildProfile(profileSlot?.levels ?? [], elevation) : null;
+  const shear = profileRows ? detectShear(profileRows, elevation) : null;
 
-  function patch(partial: Partial<Settings>) {
-    setSettings((current) => ({ ...current, ...partial }));
+  const models: ModelWind[] = ['ECMWF', 'GFS', 'ICON'].map((label) => {
+    const series = modelSeries.find((item) => item.label === label);
+    const slot = series?.hours.find((item) => item.time.startsWith(hourKey(day, hour)));
+    return { id: label.toLowerCase(), label, wind: slot?.wind ?? null, gust: slot?.gust ?? null, dir: slot?.dir ?? null };
+  });
+
+  function choose(id: string) {
+    setSelectedId(id);
+    setPanToken((token) => token + 1);
   }
 
-  function saveSpot(next: Spot) {
-    setSettings((current) => {
-      const exists = current.customSpots.some((item) => item.id === next.id);
-      const customSpots = exists
-        ? current.customSpots.map((item) => (item.id === next.id ? next : item))
-        : [...current.customSpots, next];
-      return { ...current, customSpots, spotId: next.id };
-    });
-    setPickerOpen(false);
-  }
-
-  function saveSector(id: string, sector: Sector) {
-    const original = SPOTS.find((item) => item.id === id);
-    setSettings((current) => {
-      const sectorOverrides = { ...current.sectorOverrides };
-      if (original && sameSector(original.sector, sector)) delete sectorOverrides[id];
-      else sectorOverrides[id] = sector;
-      return { ...current, sectorOverrides };
-    });
+  function toggleFavorite(id: string) {
+    setFavorites((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id]);
   }
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" width="36" height="36" />
-          <div>
-            <p className="eyebrow">Svifvængir og paramotor</p>
-            <h1>PPG Veður</h1>
-          </div>
+    <div className="shell">
+      <header className="top">
+        <h1>PPG Veður</h1>
+        <div className="presets" role="group" aria-label="Reynsla">
+          {(Object.keys(PRESET_LABEL) as PresetId[]).map((id) => (
+            <button key={id} type="button" aria-pressed={preset === id} onClick={() => setPreset(id)}>{PRESET_LABEL[id]}</button>
+          ))}
         </div>
-        <div className="top-actions">
-          <button type="button" className="btn ghost only-mobile" onClick={() => setPickerOpen(true)}>
-            Staðir
-          </button>
-          <div className="seg" role="group" aria-label="Eining vinds">
-            <button type="button" aria-pressed={settings.unit === "ms"} onClick={() => patch({ unit: "ms" })}>
-              m/s
-            </button>
-            <button type="button" aria-pressed={settings.unit === "kt"} onClick={() => patch({ unit: "kt" })}>
-              kt
-            </button>
-          </div>
-          <button type="button" className="btn" onClick={weather.reload} disabled={weather.loading}>
-            {weather.loading ? "Sæki…" : "Endurnýja"}
-          </button>
-        </div>
+        <button type="button" onClick={() => setSettingsOpen(true)}>Stillingar</button>
+        <InstallButton />
       </header>
 
-      <div className="layout">
-        <aside className={pickerOpen ? "side open" : "side"}>
-          <button type="button" className="btn ghost only-mobile close-picker" onClick={() => setPickerOpen(false)}>
-            Loka staðalista
-          </button>
-          <SpotPanel
-            spots={spots}
-            selectedId={spot.id}
-            favorites={settings.favorites}
-            onSelect={(id) => {
-              patch({ spotId: id });
-              setPickerOpen(false);
-            }}
-            onToggleFavorite={(id) =>
-              patch({
-                favorites: settings.favorites.includes(id)
-                  ? settings.favorites.filter((item) => item !== id)
-                  : [...settings.favorites, id],
-              })
-            }
-            onSave={saveSpot}
-            onDelete={(id) =>
-              setSettings((current) => ({
-                ...current,
-                customSpots: current.customSpots.filter((item) => item.id !== id),
-                favorites: current.favorites.filter((item) => item !== id),
-                spotId: current.spotId === id ? SPOTS[0].id : current.spotId,
-              }))
-            }
-            onSaveSector={saveSector}
-          />
-        </aside>
+      <DayStrip
+        days={summaries}
+        favoritesOnly={favorites.length > 0}
+        selectedDay={day}
+        onSelect={(summary) => {
+          setDay(summary.day);
+          if (summary.bestHour != null) setHour(summary.bestHour);
+          if (summary.topId) choose(summary.topId);
+        }}
+      />
 
-        <main>
-          <section className="hero" data-level={awaiting ? "ENGIN GÖGN" : (selected?.rating.level ?? "ENGIN GÖGN")}>
-            <div className="hero-copy">
-              <p className="eyebrow">{PRESET_LABEL[settings.presetId]}</p>
-              <p className="rating-word">{awaiting ? "Sæki…" : (selected?.rating.level ?? "ENGIN GÖGN")}</p>
-              <p className="rating-meaning">{awaiting ? "Bíð eftir lifandi svari" : selected ? levelLabel(selected.rating.level) : "Engin gögn"}</p>
-              <p className="summary">
-                {awaiting ? "Engin tala er sýnd fyrr en svar berst frá veðurlíkönunum." : (selected?.rating.summary ?? weather.problem ?? "Engin tala er sýnd fyrr en svar berst.")}
-              </p>
-              {requested?.status === "error" && (
-                <p className="callout">
-                  {requested.label}: {requested.message} Veldu annað líkan í töflunni til að reikna einkunn.
-                </p>
-              )}
-              {selected?.past && <p className="callout">Þessi klukkustund er liðin. Tölurnar eru úr veðurlíkani, ekki athugun.</p>}
+      {forecastError && (
+        <p className="banner">
+          {forecastError}
+          <button type="button" onClick={() => setReload((value) => value + 1)}>Reyna aftur</button>
+        </p>
+      )}
+
+      <div className="stage">
+        <section className="card map-card">
+          <div className="tabs" role="tablist" aria-label="Kort">
+            <button type="button" role="tab" aria-selected={tab === 'map'} onClick={() => setTab('map')}>Kort</button>
+            <button type="button" role="tab" aria-selected={tab === 'wind'} onClick={() => setTab('wind')}>Vindkort</button>
+            <button type="button" role="tab" aria-selected={tab === 'rain'} onClick={() => setTab('rain')}>Úrkomukort</button>
+          </div>
+          {tab === 'map' && (
+            <div className="toolbar">
+              <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Leita" aria-label="Leita að stað" type="search" />
+              <button type="button" className="go" aria-pressed={onlyFlyable} onClick={() => setOnlyFlyable((value) => !value)}>Bara fljúganleg</button>
+              <button type="button" aria-pressed={showTo} onClick={() => setShowTo((value) => !value)}>Tökustaðir</button>
+              <button type="button" aria-pressed={showStations} onClick={() => setShowStations((value) => !value)}>Veðurstöðvar</button>
             </div>
-            <div className="hero-readout">
-              <div className="wind-readout">
-                <WindArrow direction={selected?.point?.wind_direction_10m ?? null} size={42} />
-                <div>
-                  <strong>
-                    {fmtSpeed(selected?.point?.wind_speed_10m, settings.unit)} <small>{unitLabel(settings.unit)}</small>
-                  </strong>
-                  <span>
-                    {isNum(selected?.point?.wind_direction_10m)
-                      ? `frá ${compass(selected.point.wind_direction_10m)} ${fmt(selected.point.wind_direction_10m, 0)}°`
-                      : "átt vantar"}
-                    {isNum(selected?.point?.wind_gusts_10m)
-                      ? ` · hviða ${fmtSpeed(selected.point.wind_gusts_10m, settings.unit)}`
-                      : ""}
-                  </span>
-                </div>
-              </div>
-              <dl>
-                <div>
-                  <dt>Staður</dt>
-                  <dd>
-                    {spot.name}
-                    <small>
-                      {spot.lat.toFixed(3)}, {spot.lon.toFixed(3)} · {sectorLabel(spot.sector)}
-                    </small>
-                  </dd>
-                </div>
-                <div>
-                  <dt>Tími</dt>
-                  <dd>
-                    {date === clock.iso ? "Í dag" : weekdayLong(date)} {Number(date.slice(8))} kl. {String(hour).padStart(2, "0")} GMT
-                  </dd>
-                </div>
-                <div>
-                  <dt>Hiti</dt>
-                  <dd>{isNum(selected?.point?.temperature_2m) ? `${fmt(selected.point.temperature_2m, 1)} °C` : "—"}</dd>
-                </div>
-                <div>
-                  <dt>Aðallíkan</dt>
-                  <dd>
-                    {selected?.primary ? selected.primary.label : "—"}
-                    {isNum(selected?.primary?.elevation) ? <small>Landhæð líkans {fmt(selected.primary.elevation, 0)} m</small> : null}
-                  </dd>
-                </div>
-              </dl>
-              <p className="fetched">{weather.fetchedAt ? `Síðast sótt ${formatFetched(weather.fetchedAt)}` : "Engin sókn enn"}</p>
-            </div>
-          </section>
-
-          {spot.note && <p className="spot-note">{spot.note}</p>}
-
-          <div className="seg presets" role="group" aria-label="Reynslustig">
-            {PRESET_ORDER.map((id) => (
-              <button key={id} type="button" aria-pressed={settings.presetId === id} onClick={() => patch({ presetId: id })}>
-                {PRESET_LABEL[id]}
-              </button>
-            ))}
-          </div>
-          <div className="preset-row">
-            <p>{PRESET_BLURB[settings.presetId]}</p>
-            <button type="button" className="btn ghost small" onClick={() => setThresholdsOpen(true)}>
-              Breyta mörkum
-            </button>
-          </div>
-
-          <div className="day-row" role="list">
-            {dates.map((iso) => {
-              const chip = dayChip(iso, clock.iso);
-              return (
-                <button key={iso} type="button" className="day-chip" aria-pressed={iso === date} onClick={() => setDate(iso)}>
-                  <span>{chip.kicker}</span>
-                  <strong>{chip.date}</strong>
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              className="btn ghost small"
-              onClick={() => {
-                const now = icelandNow();
-                setDate(now.iso);
-                setHour(now.hour);
-              }}
-            >
-              Núna
-            </button>
-          </div>
-
-          <Timeline
-            items={day.map((item) => ({ hour: item.hour, past: item.past, level: item.rating.level, point: item.point }))}
-            selected={hour}
-            unit={settings.unit}
-            windows={windows}
-            onSelect={setHour}
+          )}
+          <FlyMap
+            spots={mapSpots}
+            stations={stations}
+            showTo={showTo}
+            showStations={showStations}
+            selectedId={selected?.id ?? null}
+            panToken={panToken}
+            visible={tab === 'map'}
+            onSelect={choose}
           />
+          {tab === 'wind' && <VedurPane kind="wind" spot={selected} />}
+          {tab === 'rain' && <VedurPane kind="precipitation" spot={selected} />}
+          {tab === 'map' && (
+            <SpotList
+              rows={listRows}
+              selectedId={selected?.id ?? null}
+              favorites={favorites}
+              onSelect={choose}
+              onToggleFavorite={toggleFavorite}
+            />
+          )}
+          {loading && tab === 'map' && <p className="quiet loading">Sæki gögn…</p>}
+        </section>
 
-          {selected && <Factors rating={selected.rating} />}
-
-          <Models
-            models={weather.bundle?.surface ?? []}
-            date={date}
-            hour={hour}
-            primaryId={settings.primaryModel}
-            unit={settings.unit}
-            onSelect={(id: ModelId) => patch({ primaryModel: id })}
-          />
-
-          <Aloft
-            models={weather.bundle?.aloft ?? []}
-            selectedId={settings.aloftModel}
-            shear={selected?.shear ?? emptyShear}
-            elevation={selected?.aloft?.elevation ?? null}
-            statusMessage={
-              weather.bundle?.aloft.find((model) => model.id === settings.aloftModel)?.status === "error"
-                ? weather.bundle.aloft.find((model) => model.id === settings.aloftModel)?.message
-                : undefined
-            }
-            unit={settings.unit}
-            roughSpeed={thresholds.shearSpeedMarginal}
-            roughDir={thresholds.shearDirMarginal}
-            onSelect={(id: AloftId) => patch({ aloftModel: id })}
-          />
-
-          <Briefing
-            sun={sun}
-            sunSource={sunModel?.label ?? null}
-            hour={hour}
-            vedur={weather.vedur}
-            reports={weather.reports}
-            spot={spot}
-            unit={settings.unit}
-          />
-
-          <MapPanel lat={spot.lat} lon={spot.lon} name={spot.name} />
-
-          <footer className="disclaimer">
-            Ákvörðun um flug er alltaf flugmannsins. PPG Veður reiknar einkunn í vafranum úr lifandi svörum Open-Meteo,
-            Veðurstofu Íslands og MET Norway og úr mörkunum sem þú stillir. Hún er ekki opinber flugveðurspá. Berðu
-            saman við vedur.is, METAR/TAF og aðstæður á staðnum.
-          </footer>
-        </main>
+        <Detail
+          spot={selected}
+          presetLabel={PRESET_LABEL[preset]}
+          rating={current?.rating ?? null}
+          sample={current?.sample ?? (selected ? sampleFor(selected) : null)}
+          elevation={elevation}
+          day={day}
+          hour={hour}
+          timeline={timeline}
+          favorite={selected ? favorites.includes(selected.id) : false}
+          onHour={setHour}
+          onToggleFavorite={() => { if (selected) toggleFavorite(selected.id); }}
+          rows={profileRows}
+          shear={shear}
+          profileLoading={!atmosphere && !profileFailed && selected != null}
+          profileFailed={profileFailed}
+          models={models}
+          disagree={modelsDisagree(models)}
+          loading={loading}
+        />
       </div>
 
-      <ThresholdDialog
-        open={thresholdsOpen}
-        presetId={settings.presetId}
-        thresholds={thresholds}
-        onClose={() => setThresholdsOpen(false)}
-        onChange={(key: keyof Thresholds, value: number) =>
-          setSettings((current) => ({
-            ...current,
-            thresholds: {
-              ...current.thresholds,
-              [current.presetId]: { ...current.thresholds[current.presetId], [key]: value },
-            },
-          }))
-        }
-        onReset={() =>
-          setSettings((current) => ({
-            ...current,
-            thresholds: {
-              ...current.thresholds,
-              [current.presetId]: { ...DEFAULT_THRESHOLDS[current.presetId] },
-            },
-          }))
-        }
-      />
+      <footer>
+        <p>
+          Spá: <a href="https://open-meteo.com/">Open-Meteo</a>.
+          Athuganir: <a href="https://www.vedur.is/">Veðurstofa Íslands</a>.
+          Kort: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://opentopomap.org/">OpenTopoMap</a>.
+          Tökustaðir: <a href="https://hopp.la/ice/">hopp.la</a>.
+        </p>
+      </footer>
+
+      {settingsOpen && (
+        <SettingsDialog
+          preset={preset}
+          override={overrides[preset]}
+          custom={custom}
+          onOverride={(next: ThresholdOverride) => setOverrides((current) => ({ ...current, [preset]: next }))}
+          onReset={() => setOverrides((current) => ({ ...current, [preset]: {} }))}
+          onAdd={(spot) => {
+            setCustom((current) => [...current, spot]);
+            choose(spot.id);
+          }}
+          onRemove={(id) => {
+            setCustom((current) => current.filter((spot) => spot.id !== id));
+            setFavorites((current) => current.filter((item) => item !== id));
+            if (selectedId === id) setSelectedId(DEFAULT_SPOT_ID);
+          }}
+          onClose={() => setSettingsOpen(false)}
+        />
+      )}
     </div>
   );
 }
-
-const emptyShear = buildShear(null, null, 0, 0);

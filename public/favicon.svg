@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PPG Veður">
-  <rect width="64" height="64" fill="#07141c"/>
-  <path d="M12 31c6.2-12 13.4-16.5 20-16.5S45.8 19 52 31c-6.4 3.6-13.2 5.4-20 5.4S18.4 34.6 12 31z" fill="#8ee7d2"/>
-  <path d="M20 31.2c3.6-5.6 8.2-8 12-8s8.4 2.4 12 8" fill="none" stroke="#07141c" stroke-width="1.7" stroke-linecap="round"/>
-  <path d="M14 48h14" stroke="#d7e4ec" stroke-width="2" stroke-linecap="round"/>
-  <path d="M16 53h10" stroke="#d7e4ec" stroke-width="2" stroke-linecap="round"/>
-  <path d="M18 58h7" stroke="#e6b15a" stroke-width="2" stroke-linecap="round"/>
-</svg>

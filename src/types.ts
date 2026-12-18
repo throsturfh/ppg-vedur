@@ -1,241 +1,90 @@
-export type Level = "PERFECT" | "GOOD" | "MARGINAL" | "NO-GO";
+export type Status = 'perfect' | 'flyable' | 'marginal' | 'nogo' | 'unknown';
 
-export type FactorStatus = Level | "MISSING";
+export type PresetId = 'kennsla' | 'midlungs' | 'reyndur';
 
-export type Unit = "ms" | "kt";
+export interface Sector {
+  /** Degrees clockwise from north, inclusive. */
+  start: number;
+  /** Degrees clockwise from north, exclusive. An interval of 0–360 is every direction. */
+  end: number;
+}
 
-export type PresetId = "kennsla" | "midlungs" | "reyndur";
-
-export type ModelId = "ecmwf" | "gfs" | "icon" | "metno";
-
-export type AloftId = "ecmwf025" | "gfs" | "icon";
-
-export type Terrain = "hill" | "flat" | "coast";
-
-export type Sector = { kind: "any" } | { kind: "sector"; from: number; to: number };
-
-export type Spot = {
+export interface Takeoff {
   id: string;
   name: string;
-  region: string;
   lat: number;
   lon: number;
-  terrain: Terrain;
-  sector: Sector;
-  note?: string;
-  custom?: boolean;
-};
+  sectors: Sector[];
+  /** Icelandic compass list, e.g. "NV·V". */
+  dirLabel: string;
+  /** Original hopp.la direction string, kept so custom spots round-trip. */
+  dir: string;
+  note: string;
+  source: 'hopp' | 'listed' | 'custom';
+}
 
-export type Thresholds = {
-  windPerfect: number;
-  windGood: number;
-  windMarginal: number;
-  gustPerfect: number;
-  gustGood: number;
-  gustMarginal: number;
-  gustSpreadPerfect: number;
-  gustSpreadGood: number;
-  gustSpreadMarginal: number;
-  popPerfect: number;
-  popGood: number;
-  popMarginal: number;
-  rainPerfect: number;
-  rainGood: number;
-  rainMarginal: number;
-  rhPerfect: number;
-  rhGood: number;
-  rhMarginal: number;
-  dewPerfect: number;
-  dewGood: number;
-  dewMarginal: number;
-  basePerfect: number;
-  baseGood: number;
-  baseMarginal: number;
-  lowCloudPerfect: number;
-  lowCloudGood: number;
-  lowCloudMarginal: number;
-  cloudPerfect: number;
-  cloudGood: number;
-  cloudMarginal: number;
-  visPerfect: number;
-  visGood: number;
-  visMarginal: number;
-  shearSpeedPerfect: number;
-  shearSpeedGood: number;
-  shearSpeedMarginal: number;
-  shearDirPerfect: number;
-  shearDirGood: number;
-  shearDirMarginal: number;
-  capePerfect: number;
-  capeGood: number;
-  capeMarginal: number;
-  lapsePerfect: number;
-  lapseGood: number;
-  lapseMarginal: number;
-  modelSpreadPerfect: number;
-  modelSpreadGood: number;
-  modelSpreadMarginal: number;
-  modelDirPerfect: number;
-  modelDirGood: number;
-  modelDirMarginal: number;
-  dirInsidePerfect: number;
-  dirOutsideMarginal: number;
-};
-
-export type HourPoint = {
+export interface HourSample {
   time: string;
-  temperature_2m: number | null;
-  relative_humidity_2m: number | null;
-  dew_point_2m: number | null;
-  precipitation: number | null;
-  rain: number | null;
-  precipitation_probability: number | null;
-  cloud_cover: number | null;
-  cloud_cover_low: number | null;
-  cloud_cover_mid: number | null;
-  cloud_cover_high: number | null;
-  visibility: number | null;
-  wind_speed_10m: number | null;
-  wind_direction_10m: number | null;
-  wind_gusts_10m: number | null;
-  cape: number | null;
-  surface_pressure: number | null;
-  boundary_layer_height: number | null;
-};
-
-export type SunTimes = {
-  date: string;
-  sunrise: string | null;
-  sunset: string | null;
-};
-
-export type SurfaceModel = {
-  id: ModelId;
-  label: string;
-  detail: string;
-  status: "ok" | "error";
-  message?: string;
-  href?: string;
-  elevation: number | null;
-  hours: HourPoint[];
-  sun: SunTimes[];
-};
-
-export type AloftLevel = {
-  hPa: number;
-  windSpeed: number | null;
-  windDirection: number | null;
-  temperature: number | null;
-  heightMsl: number | null;
-};
-
-export type AloftHour = {
-  time: string;
-  surfaceWind: number | null;
-  surfaceDir: number | null;
-  surfaceTemp: number | null;
-  levels: AloftLevel[];
-};
-
-export type AloftModel = {
-  id: AloftId;
-  label: string;
-  detail: string;
-  status: "ok" | "error";
-  message?: string;
-  elevation: number | null;
-  hours: AloftHour[];
-};
-
-export type ForecastBundle = {
-  surface: SurfaceModel[];
-  aloft: AloftModel[];
-};
-
-export type VedurObs = {
-  time: string | null;
-  f: number | null;
-  fx: number | null;
-  fg: number | null;
-  d: number | null;
-  dTxt: string | null;
-  t: number | null;
+  wind: number | null;
+  gust: number | null;
+  dir: number | null;
+  precip: number | null;
   rh: number | null;
-  td: number | null;
-  r: number | null;
-  p: number | null;
-};
+  temp: number | null;
+  dew: number | null;
+  cloud: number | null;
+}
 
-export type VedurReport = {
-  status: "ok" | "error" | "empty";
-  message?: string;
-  station: {
-    id: number;
-    name: string;
-    lat: number;
-    lon: number;
-    elevation: number | null;
-    distanceKm: number;
-  } | null;
-  tenMin: VedurObs | null;
-  hour: VedurObs | null;
-};
-
-export type MetarParsed = {
-  icao: string;
-  raw: string;
-  windDir: number | "VRB" | null;
-  windKt: number | null;
-  gustKt: number | null;
-  visibility: string | null;
-  tempC: number | null;
-  dewC: number | null;
-  qnh: number | null;
-  cavok: boolean;
-};
-
-export type AirportReport = {
-  icao: string;
-  name: string;
-  distanceKm: number;
-  nearest: boolean;
-  metar: { status: "ok" | "error"; message?: string; raw: string | null; parsed: MetarParsed | null };
-  taf: { status: "ok" | "error" | "skipped"; message?: string; raw: string | null };
-};
-
-export type MetarBundle = {
-  aviationWeather: {
-    status: "blocked";
-    message: string;
-  };
-  airports: AirportReport[];
-};
-
-export type Factor = {
+export interface SpotForecast {
   id: string;
-  title: string;
-  level: FactorStatus;
-  valueText: string;
-  ruleText: string;
-  note?: string;
-};
+  elevation: number | null;
+  hours: HourSample[];
+}
 
-export type RatingResult = {
-  level: Level | "ENGIN GÖGN";
-  factors: Factor[];
-  summary: string;
-  missing: string[];
-};
+export interface Thresholds {
+  windIdealMax: number;
+  windMax: number;
+  gustMax: number;
+  gustSpreadMax: number;
+  precipMax: number;
+  precipMarginal: number;
+  rhMarginal: number;
+  rhMax: number;
+  cloudClearanceMin: number;
+  cloudClearanceGood: number;
+  dirMarginDeg: number;
+}
 
-export type Settings = {
-  version: 1;
-  spotId: string;
-  unit: Unit;
-  presetId: PresetId;
-  thresholds: Record<PresetId, Thresholds>;
-  favorites: string[];
-  customSpots: Spot[];
-  sectorOverrides: Record<string, Sector>;
-  primaryModel: ModelId;
-  aloftModel: AloftId;
-};
+export type ThresholdOverride = Partial<
+  Pick<Thresholds, 'windMax' | 'gustMax' | 'precipMax' | 'cloudClearanceMin' | 'dirMarginDeg'>
+>;
+
+export type FactorId = 'wind' | 'gust' | 'dir' | 'precip' | 'rh' | 'cloud';
+export type FactorState = 'pass' | 'marginal' | 'fail' | 'unknown';
+
+export interface Rating {
+  status: Status;
+  factors: Record<FactorId, FactorState>;
+  cloudBaseAgl: number | null;
+  direction: 'in' | 'edge' | 'out' | 'unknown';
+}
+
+export interface StationObservation {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+  windMs: number | null;
+  gustMs: number | null;
+  dirDeg: number | null;
+  time: string | null;
+  source: string;
+}
+
+export interface StationProvider {
+  readonly id: string;
+  readonly label: string;
+  /** False when the feed has no CORS header and must not be called from the browser. */
+  readonly browserAccessible: boolean;
+  fetchStations(): Promise<StationObservation[]>;
+}
