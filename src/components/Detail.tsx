@@ -179,7 +179,7 @@ export function Detail({
             {spot.dirLabel !== '—' && <>Átt staðar {spot.dirLabel}. </>}
             Hæð líkans {formatM(elevation)} m.
             {' '}{spot.lat.toFixed(5)}, {spot.lon.toFixed(5)}.
-            {spot.source === 'custom' ? ' Eigin staður.' : ' Tökustaður frá hopp.la.'}
+            {spot.source === 'custom' ? ' Eigin staður.' : spot.source === 'listed' ? ' Skráður staður.' : ' Tökustaður frá hopp.la.'}
           </p>
         )}
       </details>

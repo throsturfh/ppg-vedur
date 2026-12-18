@@ -3,7 +3,7 @@ import { TAKEOFFS } from './catalog';
 
 describe('takeoff catalog', () => {
   it('keeps real Icelandic sites with coordinates and a wind sector', () => {
-    const wanted = ['Úlfarsfell', 'Esja 1', 'Undirhlíðar', 'Hlíðarendi', 'Sandfell', 'Kambar', 'Hafrafell 1', 'Reynisfjall vestur', 'Fljótshlíð - Hella', 'Skógafoss', 'Seljalandsfoss'];
+    const wanted = ['Úlfarsfell', 'Esja 1', 'Undirhlíðar', 'Hlíðarendi', 'Sandfell', 'Sandskeið', 'Kambar', 'Þorlákshöfn', 'Hella', 'Hafrafell 1', 'Reynisfjall vestur', 'Fljótshlíð - Hella', 'Skógafoss', 'Seljalandsfoss', 'Dyrhólaey'];
     for (const name of wanted) {
       const spot = TAKEOFFS.find((item) => item.name === name);
       expect(spot, name).toBeTruthy();

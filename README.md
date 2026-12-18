@@ -21,4 +21,4 @@ npm run dev
 - Tökustaðir: [hopp.la/ice](https://hopp.la/ice/) ásamt eigin stöðum í `localStorage`.
 - Kort: © OpenStreetMap, SRTM, © OpenTopoMap (CC-BY-SA).
 
-Vegagerðin (`gagnaveita.vegagerdin.is`) skilar JSON en sendir ekki `Access-Control-Allow-Origin`, svo vafrinn les það ekki. Veðurstofan ber margar sömu stöðvar. PixWeather er tilbúið sem provider þegar lykill kemur (`VITE_PIXWEATHER_KEY`).
+Vegagerðin (`gagnaveita.vegagerdin.is`) skilar JSON en sendir ekki `Access-Control-Allow-Origin`, svo vafrinn les það ekki. Veðurstofan ber margar sömu stöðvar. PixWeather (`https://api.pixweather.io/v1/latest`, haus `X-API-Key`) er sótt aðeins þegar `VITE_PIXWEATHER_KEY` er sett.

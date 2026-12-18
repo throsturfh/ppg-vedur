@@ -93,14 +93,14 @@ function parseVegagerdinTime(value: string): string | null {
 }
 
 /**
- * PixWeather is not connected yet. When the key arrives, set PIXWEATHER_URL
- * and this mapper reads the same lat/lon/wind fields the map already plots.
+ * PixWeather latest feed. It needs X-API-Key and is not called until
+ * VITE_PIXWEATHER_KEY is set, so a missing key never hits the network.
  * Unknown payloads return an empty list — numbers are never guessed.
  */
-export const PIXWEATHER_URL: string | null = null;
+export const PIXWEATHER_URL = 'https://api.pixweather.io/v1/latest';
 
 function pixWeatherEndpoint(): string | null {
-  return PIXWEATHER_URL;
+  return PIXWEATHER_URL || null;
 }
 
 export function mapPixWeather(data: unknown): StationObservation[] {
@@ -176,8 +176,7 @@ export const pixWeatherProvider: StationProvider = {
     const key = import.meta.env.VITE_PIXWEATHER_KEY;
     const endpoint = pixWeatherEndpoint();
     if (!key || !endpoint) return [];
-    const join = endpoint.includes('?') ? '&' : '?';
-    const response = await fetch(`${endpoint}${join}key=${encodeURIComponent(key)}`);
+    const response = await fetch(endpoint, { headers: { 'X-API-Key': key } });
     if (!response.ok) throw new Error(`pixweather ${response.status}`);
     return mapPixWeather(await response.json());
   },

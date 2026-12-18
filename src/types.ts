@@ -20,7 +20,7 @@ export interface Takeoff {
   /** Original hopp.la direction string, kept so custom spots round-trip. */
   dir: string;
   note: string;
-  source: 'hopp' | 'custom';
+  source: 'hopp' | 'listed' | 'custom';
 }
 
 export interface HourSample {
