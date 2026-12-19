@@ -53,9 +53,9 @@ export function createWeatherLayer(): WeatherLayerHandle {
     if (mode !== 'wind') return;
     const zoom = map.getZoom();
     const stride = zoom < 7 ? 2 : 1;
-    ctx.strokeStyle = 'rgba(17,24,39,0.72)';
-    ctx.fillStyle = 'rgba(17,24,39,0.72)';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(17,24,39,0.82)';
+    ctx.fillStyle = 'rgba(17,24,39,0.82)';
+    ctx.lineWidth = 1.4;
     samples.forEach((sample, index) => {
       if (index % stride !== 0) return;
       const dir = sample.dir ?? idwDir(sample.lat, sample.lon, samples);

@@ -205,20 +205,23 @@ export function FlyMap({
 
     const selected = data.spots.find((spot) => spot.id === data.selectedId) ?? null;
     if (selected && data.showTo) {
+      const zoom = map.getZoom();
+      const sectorKm = zoom < 7 ? 32 : zoom < 9 ? 18 : 10;
+      const arrowKm = zoom < 7 ? 22 : zoom < 9 ? 12 : 7;
       for (const sector of data.selectedSectors) {
-        L.polygon(sectorRing(selected.lat, selected.lon, sector, 9), {
+        L.polygon(sectorRing(selected.lat, selected.lon, sector, sectorKm), {
           color: '#111827',
-          weight: 1,
+          weight: 1.5,
           fillColor: '#111827',
-          fillOpacity: 0.08,
+          fillOpacity: 0.14,
         }).addTo(marks);
       }
       if (data.selectedDir != null) {
-        const tip = destination(selected.lat, selected.lon, data.selectedDir + 180, 6);
-        L.polyline([[selected.lat, selected.lon], tip], { color: '#111827', weight: 2 }).addTo(marks);
-        const left = destination(tip[0], tip[1], data.selectedDir + 180 + 150, 1.4);
-        const right = destination(tip[0], tip[1], data.selectedDir + 180 - 150, 1.4);
-        L.polygon([tip, left, right], { color: '#111827', weight: 1, fillColor: '#111827', fillOpacity: 0.9 }).addTo(marks);
+        const tip = destination(selected.lat, selected.lon, data.selectedDir + 180, arrowKm);
+        L.polyline([[selected.lat, selected.lon], tip], { color: '#111827', weight: 2.5 }).addTo(marks);
+        const left = destination(tip[0], tip[1], data.selectedDir + 180 + 150, arrowKm * 0.22);
+        const right = destination(tip[0], tip[1], data.selectedDir + 180 - 150, arrowKm * 0.22);
+        L.polygon([tip, left, right], { color: '#111827', weight: 1, fillColor: '#111827', fillOpacity: 0.95 }).addTo(marks);
       }
     }
 
