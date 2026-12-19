@@ -1,6 +1,6 @@
 {
-  "name": "PPG Veður",
-  "short_name": "PPG Veður",
+  "name": "Veðurgluggi",
+  "short_name": "Veðurgluggi",
   "description": "Flugskilyrði fyrir svifvæng og PPG á Íslandi.",
   "start_url": "./",
   "scope": "./",

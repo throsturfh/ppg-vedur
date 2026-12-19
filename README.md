@@ -1,6 +1,6 @@
-# PPG Veður
+# Veðurgluggi
 
-Flugskilyrði fyrir svifvæng og PPG á Íslandi. Vikan, tökustaðir, veðurstöðvar og lifandi vindstraumar á einum skjá.
+Flugskilyrði fyrir svifvæng og PPG á Íslandi. Kortið, tökustaðir, veðurstöðvar, vefmyndavélar og lifandi vindstraumar á einum skjá.
 
 ## Keyrsla
 
@@ -17,8 +17,9 @@ npm run dev
 
 - Spá: [Open-Meteo](https://open-meteo.com/). Tölur eru aldrei áætlaðar þegar líkanið skilar engu. ECMWF, GFS og ICON eru aðeins notuð til að sýna `Óvissa í spá` þegar líkön greinir á.
 - Athuganir: [Veðurstofa Íslands](https://api.vedur.is/weather/).
-- Vindkort: [vedur.is/kort](https://www.vedur.is/kort/) í innfelldum glugga, án tengils sem opnar nýjan flipa. Kortið sjálft er án veðurspáyfirlags. Lifandi vindstraumar á Korti eru reiknaðir úr sjálfvirkum stöðvum Veðurstofunnar.
+- Vefmyndavélar: staðfestar JPEG-myndir frá [Vegagerðinni](https://www.vegagerdin.is/vgdata/vefmyndavelar/) á völdum veðurstöðvum.
+- Vindspá: [vedur.is/kort](https://www.vedur.is/kort/) í innfelldum glugga, án tengils sem opnar nýjan flipa. Lifandi vindstraumar á `Athugun & TO` eru reiknaðir úr sjálfvirkum stöðvum Veðurstofunnar og litaðir eftir vindhraða með litakvarða vedur.is.
 - Tökustaðir: [hopp.la/ice](https://hopp.la/ice/) ásamt eigin stöðum í `localStorage`.
 - Kort: © OpenStreetMap, SRTM, © OpenTopoMap (CC-BY-SA). Í Nótt er sama kort dökkt með síu á `.leaflet-tile-pane`.
 
-Vegagerðin (`gagnaveita.vegagerdin.is`) skilar JSON en sendir ekki `Access-Control-Allow-Origin`, svo vafrinn les það ekki. Veðurstofan ber margar sömu stöðvar. PixWeather (`https://api.pixweather.io/v1/latest`, haus `X-API-Key`) er sótt aðeins þegar `VITE_PIXWEATHER_KEY` er sett.
+Vegagerðin (`gagnaveita.vegagerdin.is`) skilar JSON en sendir ekki `Access-Control-Allow-Origin`, svo vafrinn les það ekki. JPEG-myndir vefmyndavéla hlaðast hins vegar beint í `<img>`. Veðurstofan ber margar sömu stöðvar. PixWeather (`https://api.pixweather.io/v1/latest`, haus `X-API-Key`) er sótt aðeins þegar `VITE_PIXWEATHER_KEY` er sett.
