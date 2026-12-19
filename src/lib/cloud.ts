@@ -1,6 +1,7 @@
 import type { RealtimeChannel, User } from '@supabase/supabase-js';
 import { parseChallengeRow, STARTER_CHALLENGES, type ChallengeDef } from './challenges';
-import type { FlightRecord } from './flights';
+import { flightVisibility, type FlightRecord } from './flights';
+import { authRedirectUrl } from './authRedirect';
 import { getSupabase, isSchemaMissing, SCHEMA_MISSING_IS } from './supabase';
 import type { RemoteUserState } from './userLocal';
 import type { PresetId } from '../types';
@@ -112,6 +113,20 @@ export async function signOutCloud(): Promise<void> {
   await getSupabase().auth.signOut();
 }
 
+export async function requestPasswordReset(email: string): Promise<CloudResult<boolean>> {
+  const { error } = await getSupabase().auth.resetPasswordForEmail(email, {
+    redirectTo: authRedirectUrl(),
+  });
+  if (error) return fail(false, error, 'Ekki tókst að senda endurstillingarpóst.');
+  return ok(true);
+}
+
+export async function updatePassword(password: string): Promise<CloudResult<boolean>> {
+  const { error } = await getSupabase().auth.updateUser({ password });
+  if (error) return fail(false, error, 'Ekki tókst að vista nýtt lykilorð.');
+  return ok(true);
+}
+
 export async function loadProfile(userId: string): Promise<CloudResult<CloudProfile | null>> {
   const { data, error } = await getSupabase().from('ppg_profiles').select('*').eq('id', userId).maybeSingle();
   if (error) return fail(null, error, 'Ekki tókst að sækja notanda.');
@@ -169,6 +184,7 @@ function flightFromRow(row: Record<string, unknown>): FlightRecord {
     toId: typeof row.to_id === 'string' ? row.to_id : null,
     toName: typeof row.to_name === 'string' ? row.to_name : null,
     notes: typeof row.notes === 'string' ? row.notes : '',
+    visibility: row.visibility === 'public' ? 'public' : 'private',
   };
 }
 
@@ -194,6 +210,7 @@ export async function saveFlights(userId: string, flights: FlightRecord[]): Prom
     to_id: flight.toId,
     to_name: flight.toName,
     notes: flight.notes,
+    visibility: flightVisibility(flight),
   }));
   const { error } = await getSupabase().from('ppg_flights').upsert(rows);
   if (error) return fail(false, error, 'Ekki tókst að vista flug.');
@@ -263,6 +280,17 @@ export async function loadFriendFlights(ids: string[]): Promise<CloudResult<Arra
   const { data, error } = await getSupabase().from('ppg_flights').select('*').in('user_id', ids);
   if (error) return fail([], error, 'Ekki tókst að sækja flug vina.');
   return ok(((data ?? []) as Record<string, unknown>[]).map((row) => ({ ...flightFromRow(row), userId: String(row.user_id) })));
+}
+
+export async function loadPublicFlights(userId: string): Promise<CloudResult<FlightRecord[]>> {
+  const { data, error } = await getSupabase()
+    .from('ppg_flights')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('visibility', 'public')
+    .order('flown_on', { ascending: false });
+  if (error) return fail([], error, 'Ekki tókst að sækja opinber flug.');
+  return ok(((data ?? []) as Record<string, unknown>[]).map(flightFromRow));
 }
 
 export async function loadMessages(userId: string, friendId: string): Promise<CloudResult<MessageRow[]>> {
@@ -405,9 +433,9 @@ export function subscribeNotifications(userId: string, onRow: (row: Notification
 }
 
 export function flightlogUrl(userId: string): string {
-  return `https://www.flightlog.org/fl.html?l=1&a=${encodeURIComponent(userId)}`;
+  return `https://flightlog.org/fl.html?l=1&a=${encodeURIComponent(userId)}`;
 }
 
 export function syrideUrl(username: string): string {
-  return `https://www.syride.com/fr/profil/${encodeURIComponent(username)}`;
+  return `https://www.syride.com/en/profil/${encodeURIComponent(username)}`;
 }

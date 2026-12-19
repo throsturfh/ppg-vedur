@@ -16,6 +16,9 @@ import { VedurPane } from './components/VedurPane';
 import { WindDirFilter } from './components/WindDirFilter';
 import { DEFAULT_SPOT_ID, TAKEOFFS, customTakeoff } from './data/catalog';
 import { APP_NAME } from './lib/app';
+import { headerAccountLabel } from './lib/accountLabel';
+import { isRecoveryUrl } from './lib/authRedirect';
+import { deserializeForecasts, forecastAgeLabel, loadForecastCache, saveForecastCache } from './lib/forecastCache';
 import {
   currentUser,
   loadFlights,
@@ -46,7 +49,7 @@ import { slotIndex, upcomingHours } from './lib/hours';
 import { modelsDisagree, type ModelWind } from './lib/models';
 import { applyNearbyWindLimit, nearestLiveWindMs, nearbyStrongWind, nearbyWindReason } from './lib/nearbyWind';
 import { alertWindows, flyableWindowCount, loadNotifyPrefs, notifySignature, saveNotifyPrefs, type NotifyPrefs } from './lib/notify';
-import { onsitePixWeather } from './lib/onsitePix';
+import { onsitePixWeather, takeoffPixWeather } from './lib/onsitePix';
 import { buildProfile, detectShear } from './lib/profile';
 import { PRESETS, applyOverride, rateConditions } from './lib/rating';
 import { inArea, type AreaFilter } from './lib/regions';
@@ -151,6 +154,8 @@ export default function App() {
   const [bounds, setBounds] = useState<MapBounds | null>(null);
   const [forecasts, setForecasts] = useState<Awaited<ReturnType<typeof fetchSurfaceForecasts>> | null>(null);
   const [forecastError, setForecastError] = useState('');
+  const [forecastStale, setForecastStale] = useState(false);
+  const [forecastFetchedAt, setForecastFetchedAt] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   const [stations, setStations] = useState<StationObservation[]>([]);
@@ -171,6 +176,7 @@ export default function App() {
   const [chatFriendId, setChatFriendId] = useState<string | null>(null);
   const [authUserId, setAuthUserId] = useState<string | null>(null);
   const [authEmail, setAuthEmail] = useState<string | null>(null);
+  const [recovery, setRecovery] = useState(() => typeof window !== 'undefined' && isRecoveryUrl(window.location.href));
   const [schemaNote, setSchemaNote] = useState('');
   const [unread, setUnread] = useState(0);
   const [toast, setToast] = useState('');
@@ -274,7 +280,13 @@ export default function App() {
       setCloudReady(true);
     };
     void applySession();
-    const { data } = getSupabase().auth.onAuthStateChange(() => { void applySession(); });
+    const { data } = getSupabase().auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setRecovery(true);
+        setUserOpen(true);
+      }
+      void applySession();
+    });
     return () => {
       alive = false;
       data.subscription.unsubscribe();
@@ -326,12 +338,44 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    if (recovery) setUserOpen(true);
+  }, [recovery]);
+
+  useEffect(() => {
     let cancel = false;
     setLoading(true);
     setForecastError('');
+    const cached = loadForecastCache();
+    if (cached) {
+      const restored = deserializeForecasts(cached);
+      if (restored.size) {
+        setForecasts(restored);
+        setForecastFetchedAt(cached.fetchedAt);
+        setForecastStale(true);
+      }
+    }
     fetchSurfaceForecasts(spotsRef.current.map((spot) => ({ id: spot.id, lat: spot.lat, lon: spot.lon })))
-      .then((data) => { if (!cancel) setForecasts(data); })
-      .catch(() => { if (!cancel) setForecastError('Ekki tókst að sækja spá.'); })
+      .then((data) => {
+        if (cancel) return;
+        setForecasts(data);
+        const fetchedAt = new Date().toISOString();
+        saveForecastCache(data, localStorage, fetchedAt);
+        setForecastFetchedAt(fetchedAt);
+        setForecastStale(false);
+      })
+      .catch(() => {
+        if (cancel) return;
+        const fallback = loadForecastCache();
+        const restored = deserializeForecasts(fallback);
+        if (restored.size) {
+          setForecasts(restored);
+          setForecastFetchedAt(fallback?.fetchedAt ?? null);
+          setForecastStale(true);
+          setForecastError('');
+        } else {
+          setForecastError('Ekki tókst að sækja spá.');
+        }
+      })
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
   }, [spotKey, reload]);
@@ -438,6 +482,7 @@ export default function App() {
   const selectedSample = current?.sample ?? (selected ? sampleFor(selected) : null);
   const selectedNearby = current?.nearby ?? (selected && viewingNow ? nearbyStrongWind(selected.lat, selected.lon, stations) : null);
   const selectedOnsite = selected && viewingNow ? onsitePixWeather(selected, stations) : null;
+  const selectedPix = selected ? takeoffPixWeather(selected, stations) : null;
   const selectedRatingRaw = current?.rating ?? (selected && selectedSample ? rateConditions(selectedSample, selected.sectors, thresholds) : null);
   const selectedRating: Rating | null = selectedRatingRaw
     ? { ...selectedRatingRaw, status: applyNearbyWindLimit(selectedRatingRaw.status, selectedNearby) }
@@ -640,8 +685,8 @@ export default function App() {
             {windowCount > 0 && <span className="flug-badge num">{windowCount}</span>}
           </button>
           <button type="button" className="flug-btn" onClick={() => setPixOpen(true)}>PIXWeather</button>
-          <button type="button" className="flug-btn" onClick={() => { setUserTab('adgangur'); setUserOpen(true); }}>
-            {authUserId ? 'Notandi' : 'Innskráning'}
+          <button type="button" className="flug-btn header-user" onClick={() => { setUserTab('adgangur'); setUserOpen(true); }}>
+            {headerAccountLabel({ signedIn: Boolean(authUserId), username: profile.username, displayName: profile.displayName })}
             {unread > 0 && <span className="flug-badge num">{unread}</span>}
           </button>
           <button
@@ -665,6 +710,9 @@ export default function App() {
           {forecastError}
           <button type="button" onClick={() => setReload((value) => value + 1)}>Reyna aftur</button>
         </p>
+      )}
+      {forecastStale && forecasts && (
+        <p className="quiet forecast-stale" role="status">{forecastAgeLabel(forecastFetchedAt)}</p>
       )}
       {toast && (
         <p className="banner toast-banner" role="status">
@@ -790,7 +838,8 @@ export default function App() {
           nearbyWindNote={selectedNearby ? nearbyWindReason(selectedNearby) : null}
           rotorReady={selectedRotor != null}
           onShowRotor={showRotor}
-          onsitePix={selectedOnsite}
+          onsitePix={selectedPix}
+          theme={theme}
           compareOn={compareForecast}
           onToggleCompare={() => setCompareForecast((value) => !value)}
           liveMeasuredMs={liveMeasuredMs}
@@ -879,9 +928,11 @@ export default function App() {
           unread={unread}
           startTab={userTab}
           startFriendId={chatFriendId}
+          recovery={recovery}
           onProfile={setProfile}
           onFlights={applyFlights}
-          onSignedIn={() => { setUserOpen(true); }}
+          onSignedIn={() => { setUserOpen(false); }}
+          onRecoveryDone={() => { setRecovery(false); setUserOpen(false); }}
           onSignedOut={() => { setAuthUserId(null); setAuthEmail(null); setUnread(0); setCloudReady(false); }}
           onClose={() => { setUserOpen(false); setChatFriendId(null); }}
         />

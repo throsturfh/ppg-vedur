@@ -22,7 +22,8 @@ npm run dev
 - Vindspá: [vedur.is/kort](https://www.vedur.is/kort/) í innfelldum glugga, án tengils sem opnar nýjan flipa. Lifandi vindstraumar á `Athugun & TO` eru reiknaðir úr sjálfvirkum stöðvum Veðurstofunnar og PIXWeather og litaðir eftir vindhraða með litakvarða vedur.is.
 - Tökustaðir: [hopp.la/ice](https://hopp.la/ice/) ásamt eigin stöðum í `localStorage`.
 - Notendur: innskráning með netfangi og lykilorði í gegnum Supabase. Án innskráningar vistast flognir staðir, PIXWeather-uppáhöld og flugbók í `localStorage`. Ef `ppg_*` töflur vantar birtist íslensk ábending og appið helst nothæft.
-- Gagnagrunnur: keyrðu `supabase/migrations/20261219_ppg_vedurgluggi_v10_schema.sql` í Supabase SQL editor ef töflurnar eru ekki þegar til.
+- Gagnagrunnur: keyrðu `supabase/migrations/20261219_ppg_vedurgluggi_v10_schema.sql` í Supabase SQL editor ef töflurnar eru ekki þegar til. Keyrðu síðan `supabase/migrations/20261219_ppg_vedurgluggi_v11_flight_visibility.sql` svo hvert flug geti verið Opið eða Lokað og RLS feli lokuð flug.
+- Syride og Flightlog.org: ekkert opinbert API. Tengdu notandanafn, opnaðu prófílinn, og flyttu inn IGC/CSV/KML. Síðan biður aldrei um lykilorð þessara þjónusta.
 - Kort: © OpenStreetMap, SRTM, © OpenTopoMap (CC-BY-SA). Í Nótt er sama kort dökkt með síu á `.leaflet-tile-pane`.
 
 Vegagerðin (`gagnaveita.vegagerdin.is`) skilar JSON en sendir ekki `Access-Control-Allow-Origin`, svo vafrinn les það ekki. JPEG-myndir vefmyndavéla hlaðast hins vegar beint í `<img>`. Veðurstofan ber margar sömu stöðvar. PIXWeather-gögn og myndir: [pixweather.io](https://pixweather.io).

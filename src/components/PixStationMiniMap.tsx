@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { formatMs } from '../lib/format';
 import type { Theme } from '../lib/theme';
+import { windsockMarkerHtml } from '../lib/windsock';
 
 export function PixStationMiniMap({
   lat,
@@ -28,20 +29,11 @@ export function PixStationMiniMap({
       subdomains: 'abc',
       maxZoom: 17,
     }).addTo(map);
-    const downwind = dirDeg == null ? 0 : (dirDeg + 180) % 360;
     const sock = L.divIcon({
       className: 'pix-windsock-icon',
       iconSize: [54, 54],
-      iconAnchor: [27, 27],
-      html: `<div class="pix-windsock" style="transform:rotate(${downwind}deg)" aria-hidden="true">
-        <svg viewBox="0 0 54 54" width="54" height="54">
-          <circle cx="27" cy="42" r="3.5" fill="#0F172A"/>
-          <path d="M27 42 L27 10" stroke="#0F172A" stroke-width="2"/>
-          <path d="M27 12 L46 18 L27 24 Z" fill="#DC2626" stroke="#7F1D1D" stroke-width="1"/>
-          <path d="M33 14.2 L33 21.8" stroke="#fff" stroke-width="2"/>
-          <path d="M39 16.1 L39 20.1" stroke="#fff" stroke-width="2"/>
-        </svg>
-      </div>`,
+      iconAnchor: [27, 42],
+      html: windsockMarkerHtml(dirDeg),
     });
     L.marker([lat, lon], { icon: sock, keyboard: false, interactive: false }).addTo(map);
     mapRef.current = map;

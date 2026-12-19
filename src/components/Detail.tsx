@@ -4,16 +4,14 @@ import { formatHourClock, formatM, formatMs } from '../lib/format';
 import { forecastActualDelta } from '../lib/forecastCompare';
 import { lclCloudBaseM } from '../lib/pixweather';
 import { directionPhrase, STATUS_LABEL } from '../lib/rating';
-import { formatStationAge } from '../lib/stationAge';
+import type { Theme } from '../lib/theme';
 import { daylightLabel, hourIsDaylight, hourSolarMarker, twilightLabel, type SolarDay } from '../lib/solar';
 import { deepLinkUrl, shareSummary } from '../lib/share';
 import type { ProfileRow, Shear } from '../lib/profile';
 import { formatDurationMin, type ToFlightStats } from '../lib/flights';
-import { stationPhotos } from '../lib/pixPhotos';
 import type { HourSample, Rating, StationObservation, Status, Takeoff } from '../types';
 import { Star, WindArrow } from './icons';
-import { PhotoCarousel } from './PhotoCarousel';
-import { WebcamLightbox } from './WebcamLightbox';
+import { PixStationDetail } from './PixStationDetail';
 import { WindProfile } from './WindProfile';
 
 export interface TimelineHour {
@@ -61,6 +59,7 @@ export function Detail({
   flighttrackOn,
   flightStats,
   friendsHere,
+  theme,
 }: {
   spot: Takeoff | null;
   rating: Rating | null;
@@ -91,12 +90,10 @@ export function Detail({
   flighttrackOn: boolean;
   flightStats: ToFlightStats | null;
   friendsHere: Array<{ id: string; name: string; bestKm: number | null; bestMin: number | null }>;
+  theme: Theme;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
-  const [camId, setCamId] = useState(1);
-  const [lightbox, setLightbox] = useState<{ src: string; title: string } | null>(null);
-  const [carousel, setCarousel] = useState(false);
   useEffect(() => {
     const root = scroller.current;
     const node = root?.querySelector<HTMLElement>(`[data-hour="${hour}"]`);
@@ -108,16 +105,10 @@ export function Detail({
     return () => cancelAnimationFrame(frame);
   }, [hour, day, spot?.id]);
 
-  useEffect(() => {
-    setCamId(onsitePix?.cameras?.[0]?.id ?? 1);
-  }, [onsitePix?.id]);
-
   const status: Status = rating?.status ?? 'unknown';
   const word = loading && !sample ? 'Sæki gögn…' : !sample && !loading ? 'Gögn vantar' : STATUS_LABEL[status];
   const twilight = solar ? twilightLabel(solar) : null;
   const compare = compareOn ? forecastActualDelta(sample?.wind ?? null, liveMeasuredMs) : null;
-  const cameras = onsitePix?.cameras?.slice().sort((a, b) => a.id - b.id) ?? [];
-  const activeCam = cameras.find((camera) => camera.id === camId) ?? cameras[0] ?? null;
   const pixLcl = onsitePix ? lclCloudBaseM(onsitePix.tempC, onsitePix.dewpointC) : null;
 
   async function share() {
@@ -222,48 +213,8 @@ export function Detail({
       {onsitePix && (
         <section className="pix-live">
           <h3>PIXWeather á staðnum · {onsitePix.name}</h3>
-          <p className="num">
-            {formatMs(onsitePix.windMs)} m/s
-            {onsitePix.gustMs != null ? ` · hviða ${formatMs(onsitePix.gustMs)} m/s` : ''}
-            {onsitePix.dirDeg != null ? ` · ${compassIs(onsitePix.dirDeg)} ${Math.round(onsitePix.dirDeg)}°` : ''}
-          </p>
-          <p className="metric-sub num">
-            {onsitePix.tempC != null ? `${formatMs(onsitePix.tempC)} °C` : '—'}
-            {pixLcl != null ? ` · skýjahæð ${pixLcl} m` : ''}
-            {onsitePix.time ? ` · ${formatStationAge(onsitePix.time)}` : ''}
-          </p>
-          {cameras.length > 1 && (
-            <div className="cam-switch" role="tablist" aria-label="Myndavélar">
-              {cameras.map((camera, index) => (
-                <span key={camera.id}>
-                  {index > 0 && <span className="cam-switch-sep">|</span>}
-                  <button
-                    type="button"
-                    className="cam-switch-btn"
-                    role="tab"
-                    aria-selected={camera.id === (activeCam?.id ?? camId)}
-                    onClick={() => setCamId(camera.id)}
-                  >
-                    Myndavél {camera.id}
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-          {activeCam && (
-            <button
-              type="button"
-              className="webcam-open"
-              onClick={() => setCarousel(true)}
-            >
-              <span className="webcam-frame">
-                <img className="webcam-shot" src={activeCam.photoUrl} alt={`Vefmyndavél ${onsitePix.name}`} />
-              </span>
-            </button>
-          )}
-          <p className="popup-attr">
-            <a href="https://pixweather.io" target="_blank" rel="noreferrer">Gögn og myndir: PIXWeather</a>
-          </p>
+          {pixLcl != null && <p className="metric-sub num">skýjahæð {pixLcl} m</p>}
+          <PixStationDetail station={onsitePix} theme={theme} />
         </section>
       )}
 
@@ -336,14 +287,6 @@ export function Detail({
           </p>
         )}
       </details>
-      {lightbox && <WebcamLightbox src={lightbox.src} title={lightbox.title} onClose={() => setLightbox(null)} />}
-      {carousel && onsitePix && (
-        <PhotoCarousel
-          photos={stationPhotos(onsitePix)}
-          title={`${onsitePix.name} · 24 klst`}
-          onClose={() => setCarousel(false)}
-        />
-      )}
     </section>
   );
 }
