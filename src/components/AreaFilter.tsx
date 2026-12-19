@@ -30,15 +30,6 @@ export function AreaFilterBar({
 
   return (
     <div className="area-filter">
-      <div className="area-modes" role="group" aria-label="Svæði">
-        <span className="area-label">Svæði</span>
-        <button type="button" aria-pressed={area.mode === 'landshlutar'} onClick={() => onChange({ ...area, mode: 'landshlutar' })}>
-          Landshlutar
-        </button>
-        <button type="button" aria-pressed={area.mode === 'radius'} onClick={() => onChange({ ...area, mode: 'radius' })}>
-          Hringur
-        </button>
-      </div>
       {area.mode === 'landshlutar' ? (
         <div className="chips" role="group" aria-label="Landshlutar">
           {LANDSHLUTAR.map((id) => (
@@ -54,9 +45,10 @@ export function AreaFilterBar({
         </div>
       ) : (
         <div className="radius-row">
-          <button type="button" onClick={onGps}>Mín staðsetning</button>
+          <button type="button" className="pill" onClick={onGps}>Mín staðsetning</button>
           <button
             type="button"
+            className="pill"
             disabled={!selected}
             onClick={() => {
               if (!selected) return;
@@ -94,7 +86,7 @@ export function AreaFilterBar({
               ))}
             </select>
           </label>
-          <button type="button" aria-pressed={picking} onClick={onPickMap}>Velja punkt á korti</button>
+          <button type="button" className="pill" aria-pressed={picking} onClick={onPickMap}>Velja punkt á korti</button>
           <label className="radius-slider">
             <span>Radíus</span>
             <strong className="num">{area.radiusKm} km</strong>

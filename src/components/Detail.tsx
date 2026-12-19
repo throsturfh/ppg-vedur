@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { compassIs } from '../lib/direction';
-import { formatHour, formatM, formatMs, formatWhen } from '../lib/format';
+import { formatHour, formatM, formatMs } from '../lib/format';
 import { directionPhrase, STATUS_LABEL } from '../lib/rating';
-import { daylightLabel, type SolarDay } from '../lib/solar';
+import { daylightLabel, twilightLabel, type SolarDay } from '../lib/solar';
 import { deepLinkUrl, shareSummary } from '../lib/share';
 import type { ProfileRow, Shear } from '../lib/profile';
-import type { FactorState, HourSample, Rating, Status, Takeoff } from '../types';
+import type { HourSample, Rating, Status, Takeoff } from '../types';
 import { Star, WindArrow } from './icons';
 import { WindProfile } from './WindProfile';
 
@@ -13,19 +13,19 @@ export interface TimelineHour {
   hour: number;
   status: Status;
   wind: number | null;
+  gust: number | null;
   dir: number | null;
 }
 
-function tone(states: FactorState[]): string {
-  if (states.includes('fail')) return 'nogo';
-  if (states.includes('marginal')) return 'marginal';
-  if (states.length > 0 && states.every((state) => state === 'pass')) return 'flyable';
+function pillClass(status: Status): string {
+  if (status === 'perfect' || status === 'flyable') return 'flyable';
+  if (status === 'marginal') return 'marginal';
+  if (status === 'nogo') return 'nogo';
   return 'unknown';
 }
 
 export function Detail({
   spot,
-  presetLabel,
   rating,
   sample,
   elevation,
@@ -44,7 +44,6 @@ export function Detail({
   loading,
 }: {
   spot: Takeoff | null;
-  presetLabel: string;
   rating: Rating | null;
   sample: HourSample | null;
   elevation: number | null;
@@ -68,11 +67,16 @@ export function Detail({
     const root = scroller.current;
     const node = root?.querySelector<HTMLElement>(`[data-hour="${hour}"]`);
     if (!root || !node) return;
-    root.scrollTo({ left: node.offsetLeft - root.clientWidth / 2 + node.clientWidth / 2, behavior: 'smooth' });
+    const frame = requestAnimationFrame(() => {
+      const left = node.offsetLeft - root.clientWidth / 2 + node.clientWidth / 2;
+      root.scrollTo({ left: Math.max(0, left), behavior: 'auto' });
+    });
+    return () => cancelAnimationFrame(frame);
   }, [hour, day, spot?.id]);
 
   const status: Status = rating?.status ?? 'unknown';
   const word = loading && !sample ? 'Sæki gögn…' : !sample && !loading ? 'Gögn vantar' : STATUS_LABEL[status];
+  const twilight = solar ? twilightLabel(solar) : null;
 
   async function share() {
     if (!spot) return;
@@ -95,69 +99,84 @@ export function Detail({
     }
   }
 
+  const cloudSummary = [
+    sample?.cloud != null ? `ský ${Math.round(sample.cloud)}%` : null,
+    sample?.cloud != null && sample.cloud < 20 ? 'heiðskírt' : null,
+  ].filter(Boolean).join(' · ');
+
   return (
     <section className="card detail" aria-label="Valinn staður">
-      <div className={`rating s-${sample ? status : 'unknown'}`}>
-        <p className="word">{word}</p>
-        {spot && (
-          <p className="place">
+      <header className="detail-head">
+        <div className="detail-title">
+          {spot && (
             <button type="button" className="star" aria-pressed={favorite} aria-label={favorite ? 'Taka stjörnu af' : 'Stjörnumerkja'} onClick={onToggleFavorite}>
               <Star on={favorite} />
             </button>
-            <strong>{spot.name}</strong>
-            <span>{presetLabel}</span>
-            {disagree && <span className="badge">Óvissa í spá</span>}
-            <button type="button" className="share" onClick={() => void share()}>{copied ? 'Afritað' : 'Deila'}</button>
-          </p>
+          )}
+          <h2>{spot?.name ?? 'Veldu stað'}</h2>
+          <span className={`status-pill s-${pillClass(sample ? status : 'unknown')}`}>
+            <i />
+            {word}
+          </span>
+          {disagree && <span className="badge">Óvissa í spá</span>}
+        </div>
+        {spot && (
+          <button type="button" className="share" onClick={() => void share()}>{copied ? 'Afritað' : 'Deila'}</button>
         )}
-        <p className="when">{formatWhen(day, hour)}</p>
-        {solar && <p className="when">{daylightLabel(solar)}{solar.civilDawnMin != null && solar.polar == null ? ` · rökkur ${daylightLabel({ ...solar, sunriseMin: solar.civilDawnMin, sunsetMin: solar.civilDuskMin }).replace('Birta ', '')}` : ''}</p>}
-      </div>
-
-      <div className="hours" ref={scroller}>
-        {timeline.map((slot) => (
-          <button
-            key={slot.hour}
-            type="button"
-            data-hour={slot.hour}
-            className={`hour s-${slot.status}`}
-            aria-pressed={slot.hour === hour}
-            onClick={() => onHour(slot.hour)}
-          >
-            <span className="num">{formatHour(slot.hour)}</span>
-            <span className="num">{formatMs(slot.wind)}</span>
-            <span>{slot.dir == null ? '—' : compassIs(slot.dir)}</span>
-          </button>
-        ))}
-      </div>
+      </header>
+      {solar && (
+        <p className="when num">
+          {daylightLabel(solar)}
+          {twilight ? ` · ${twilight}` : ''}
+        </p>
+      )}
 
       {spot && sample && rating && (
-        <dl className="metrics">
-          <div className={`metric ${tone([rating.factors.wind, rating.factors.gust, rating.factors.dir])}`}>
-            <dt>Vindur, hviður og vindátt</dt>
-            <dd className="num">
-              {formatMs(sample.wind)} m/s
-              <span> · hviða {formatMs(sample.gust)}</span>
+        <div className="metrics">
+          <article className="metric">
+            <h3>Vindur</h3>
+            <p className="metric-value num">{formatMs(sample.wind)} <span>m/s</span></p>
+            <p className="metric-sub num">
+              hviða {formatMs(sample.gust)}
               {sample.dir != null && (
-                <span> · <WindArrow deg={sample.dir} /> {compassIs(sample.dir)} {Math.round(sample.dir)}°</span>
+                <> · <WindArrow deg={sample.dir} /> {compassIs(sample.dir)} {Math.round(sample.dir)}°</>
               )}
-              <span> · {directionPhrase(rating.direction)}</span>
-            </dd>
-          </div>
-          <div className={`metric ${tone([rating.factors.precip, rating.factors.rh])}`}>
-            <dt>Rigning og raki</dt>
-            <dd className="num">{formatMs(sample.precip)} mm · raki {sample.rh == null ? '—' : `${Math.round(sample.rh)}%`}</dd>
-          </div>
-          <div className={`metric ${tone([rating.factors.cloud])}`}>
-            <dt>Skýjahæð</dt>
-            <dd className="num">
-              {rating.cloudBaseAgl == null ? '—' : `${formatM(rating.cloudBaseAgl)} m yfir stað`}
-              {sample.cloud != null && <span> · ský {Math.round(sample.cloud)}%</span>}
-              {sample.cloud != null && sample.cloud < 20 && <span> · heiðskírt</span>}
-            </dd>
-          </div>
-        </dl>
+              {' · '}{directionPhrase(rating.direction)}
+            </p>
+          </article>
+          <article className="metric">
+            <h3>Úrkoma</h3>
+            <p className="metric-value num">{formatMs(sample.precip)} <span>mm</span></p>
+            <p className="metric-sub num">raki {sample.rh == null ? '—' : `${Math.round(sample.rh)}%`}</p>
+          </article>
+          <article className="metric">
+            <h3>Skýjahæð</h3>
+            <p className="metric-value num">{rating.cloudBaseAgl == null ? '—' : formatM(rating.cloudBaseAgl)} <span>m</span></p>
+            <p className="metric-sub num">{cloudSummary || 'skýjahula óþekkt'}</p>
+          </article>
+        </div>
       )}
+
+      <section className="hours-block">
+        <h3>Klukkustundir</h3>
+        <div className="hours" ref={scroller}>
+          {timeline.map((slot) => (
+            <button
+              key={slot.hour}
+              type="button"
+              data-hour={slot.hour}
+              className={`hour s-${pillClass(slot.status)}`}
+              aria-pressed={slot.hour === hour}
+              onClick={() => onHour(slot.hour)}
+            >
+              <span className="num">{formatHour(slot.hour)}</span>
+              {slot.dir == null ? <span className="arrow-slot">—</span> : <WindArrow deg={slot.dir} size={13} />}
+              <strong className="num">{formatMs(slot.wind)}</strong>
+              <span className="gust num">{formatMs(slot.gust)}</span>
+            </button>
+          ))}
+        </div>
+      </section>
 
       <WindProfile rows={rows} shear={shear} loading={profileLoading} failed={profileFailed} />
 

@@ -16,7 +16,6 @@ export function TimeSlider({
   return (
     <div className="time-slider">
       <label>
-        <span>Tími</span>
         <strong className="num">{label}</strong>
         <input
           type="range"
@@ -27,6 +26,7 @@ export function TimeSlider({
           aria-label="Spátími næstu 72 klukkustunda"
           onChange={(event) => onIndex(Number(event.target.value))}
         />
+        <span className="num">72 klst</span>
       </label>
     </div>
   );

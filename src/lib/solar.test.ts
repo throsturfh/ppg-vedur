@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daylightLabel, formatClock, hourIsCivil, hourIsDaylight, solarDay } from './solar';
+import { daylightLabel, formatClock, hourIsCivil, hourIsDaylight, solarDay, twilightLabel } from './solar';
 
 describe('solarDay', () => {
   it('matches a short December day in Reykjavík', () => {
@@ -12,6 +12,7 @@ describe('solarDay', () => {
     expect(solar.civilDawnMin).toBeLessThan(solar.sunriseMin ?? 0);
     expect(solar.civilDuskMin).toBeGreaterThan(solar.sunsetMin ?? 0);
     expect(daylightLabel(solar)).toMatch(/^Birta \d{2}:\d{2}–\d{2}:\d{2}$/);
+    expect(twilightLabel(solar)).toMatch(/^rökkur \d{2}:\d{2}–\d{2}:\d{2}$/);
   });
 
   it('counts only hours that overlap sunrise and sunset', () => {
