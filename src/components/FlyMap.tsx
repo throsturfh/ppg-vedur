@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { destination, inwardWindArrow } from '../lib/arrow';
+import {
+  ROTOR_PANE,
+  ROTOR_PANE_Z,
+  STATION_PANE,
+  STATION_PANE_Z,
+  STREAM_PANE,
+  STREAM_PANE_Z,
+  TAKEOFF_PANE,
+  TAKEOFF_PANE_Z,
+} from '../lib/mapPanes';
+import { rotorChipLabel, rotorCorridorRing, type RotorHit } from '../lib/rotor';
 import { isStationStale } from '../lib/stationAge';
 import { stationMarkerHtml, stationPopup, webcamDotHtml } from '../lib/stationPopup';
 import { WindStreamlines } from '../lib/streamlines';
@@ -52,6 +63,20 @@ function addBasemap(map: L.Map): L.TileLayer {
   }).addTo(map);
 }
 
+function ensurePane(map: L.Map, name: string, zIndex: number): HTMLElement {
+  const pane = map.getPane(name) ?? map.createPane(name);
+  pane.style.zIndex = String(zIndex);
+  return pane;
+}
+
+function preparePanes(map: L.Map): void {
+  const stream = ensurePane(map, STREAM_PANE, STREAM_PANE_Z);
+  stream.style.pointerEvents = 'none';
+  ensurePane(map, STATION_PANE, STATION_PANE_Z);
+  ensurePane(map, TAKEOFF_PANE, TAKEOFF_PANE_Z);
+  ensurePane(map, ROTOR_PANE, ROTOR_PANE_Z);
+}
+
 function locateMessage(error: GeolocationPositionError | null): string {
   if (!error) return 'Staðsetning er ekki í boði.';
   if (error.code === error.PERMISSION_DENIED) return 'Staðsetning ekki leyfð.';
@@ -74,9 +99,12 @@ export function FlyMap({
   radius,
   picking,
   theme,
+  rotor,
+  rotorToken,
   onSelect,
   onPick,
   onBounds,
+  onHideRotor,
 }: {
   spots: MapSpot[];
   stations: StationObservation[];
@@ -92,9 +120,12 @@ export function FlyMap({
   radius: { lat: number; lon: number; km: number } | null;
   picking: boolean;
   theme: Theme;
+  rotor: RotorHit | null;
+  rotorToken: number;
   onSelect: (id: string) => void;
   onPick: (lat: number, lon: number) => void;
   onBounds: (bounds: MapBounds) => void;
+  onHideRotor: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -103,16 +134,17 @@ export function FlyMap({
   const stLayer = useRef<L.LayerGroup | null>(null);
   const markLayer = useRef<L.LayerGroup | null>(null);
   const userLayer = useRef<L.LayerGroup | null>(null);
+  const rotorLayer = useRef<L.LayerGroup | null>(null);
   const streamsRef = useRef<WindStreamlines | null>(null);
   const locateBtn = useRef<HTMLButtonElement | null>(null);
   const userPos = useRef<{ lat: number; lon: number } | null>(null);
   const [locateNote, setLocateNote] = useState('');
   const [lightbox, setLightbox] = useState<{ src: string; title: string } | null>(null);
   const dataRef = useRef({
-    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, theme, onSelect, onPick, onBounds,
+    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, onSelect, onPick, onBounds, onHideRotor,
   });
   dataRef.current = {
-    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, theme, onSelect, onPick, onBounds,
+    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, onSelect, onPick, onBounds, onHideRotor,
   };
 
   useEffect(() => {
@@ -120,11 +152,13 @@ export function FlyMap({
     if (!el || mapRef.current) return;
     const map = L.map(el, { zoomControl: true, attributionControl: true, zoomSnap: 0.5 });
     map.setView([ICELAND_VIEW.lat, ICELAND_VIEW.lon], ICELAND_VIEW.zoom);
+    preparePanes(map);
     tilesRef.current = addBasemap(map);
     markLayer.current = L.layerGroup().addTo(map);
-    toLayer.current = L.layerGroup().addTo(map);
     stLayer.current = L.layerGroup().addTo(map);
+    toLayer.current = L.layerGroup().addTo(map);
     userLayer.current = L.layerGroup().addTo(map);
+    rotorLayer.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     const streams = new WindStreamlines(map);
     streams.setTheme(dataRef.current.theme);
@@ -202,12 +236,14 @@ export function FlyMap({
       stLayer.current = null;
       markLayer.current = null;
       userLayer.current = null;
+      rotorLayer.current = null;
       locateBtn.current = null;
     };
   }, []);
 
   const spotSig = spots.map((spot) => `${spot.id}:${spot.status}:${spot.sectors.map((sector) => `${sector.start}-${sector.end}`).join(',')}`).join('|')
-    + `#${selectedId ?? ''}:${showTo}:${selectedDir ?? ''}:${radius ? `${radius.lat}:${radius.lon}:${radius.km}` : ''}:${picking}:${theme}`;
+    + `#${selectedId ?? ''}:${showTo}:${selectedDir ?? ''}:${radius ? `${radius.lat}:${radius.lon}:${radius.km}` : ''}:${picking}:${theme}`
+    + `:rotor:${rotor ? `${rotor.ridgeLat}:${rotor.ridgeLon}:${rotor.reachM}:${rotor.windMs}` : ''}`;
   const stationSig = `${showStations}:${stations.map((station) => `${station.id}:${station.windMs}:${station.dirDeg}:${station.tempC}:${station.time}`).join(',')}`;
 
   useEffect(() => {
@@ -258,6 +294,15 @@ export function FlyMap({
     map.setView([ICELAND_VIEW.lat, ICELAND_VIEW.lon], ICELAND_VIEW.zoom);
   }, [resetToken]);
 
+  useEffect(() => {
+    if (rotorToken === 0) return;
+    const map = mapRef.current;
+    const hit = dataRef.current.rotor;
+    if (!map || !hit) return;
+    const ring = rotorCorridorRing(hit);
+    map.flyToBounds(L.latLngBounds(ring), { padding: [36, 36], duration: 0.55, maxZoom: 12 });
+  }, [rotorToken]);
+
   function paintUser() {
     const layer = userLayer.current;
     const pos = userPos.current;
@@ -269,7 +314,7 @@ export function FlyMap({
       iconSize: [18, 18],
       iconAnchor: [9, 9],
     });
-    L.marker([pos.lat, pos.lon], { icon, keyboard: false, interactive: false }).addTo(layer);
+    L.marker([pos.lat, pos.lon], { icon, keyboard: false, interactive: false, pane: TAKEOFF_PANE }).addTo(layer);
   }
 
   function requestLocate() {
@@ -303,7 +348,8 @@ export function FlyMap({
     const takeoffs = toLayer.current;
     const stationLayer = stLayer.current;
     const marks = markLayer.current;
-    if (!map || !takeoffs || !stationLayer || !marks) return;
+    const rotorMarks = rotorLayer.current;
+    if (!map || !takeoffs || !stationLayer || !marks || !rotorMarks) return;
     const data = dataRef.current;
     const night = data.theme === 'nott';
     const ink = night ? '#E2E8F0' : '#0F172A';
@@ -311,6 +357,7 @@ export function FlyMap({
     takeoffs.clearLayers();
     stationLayer.clearLayers();
     marks.clearLayers();
+    rotorMarks.clearLayers();
 
     if (data.radius) {
       L.circle([data.radius.lat, data.radius.lon], {
@@ -352,17 +399,19 @@ export function FlyMap({
           color: accent,
           weight: 1.25,
           fillColor: accent,
-          fillOpacity: night ? 0.2 : 0.16,
+            fillOpacity: night ? 0.2 : 0.16,
+          pane: TAKEOFF_PANE,
         }).addTo(marks);
       }
       if (data.selectedDir != null) {
         const arrow = inwardWindArrow(selected.lat, selected.lon, data.selectedDir, arrowKm);
-        L.polyline([arrow.start, arrow.tip], { color: ink, weight: 2.5, lineCap: 'round' }).addTo(marks);
+        L.polyline([arrow.start, arrow.tip], { color: ink, weight: 2.5, lineCap: 'round', pane: TAKEOFF_PANE }).addTo(marks);
         L.polygon([arrow.tip, arrow.left, arrow.right], {
           color: ink,
           weight: 1,
           fillColor: ink,
           fillOpacity: 0.95,
+          pane: TAKEOFF_PANE,
         }).addTo(marks);
       }
     }
@@ -388,6 +437,7 @@ export function FlyMap({
             iconAnchor: [size / 2, size / 2],
           }),
           keyboard: false,
+          pane: TAKEOFF_PANE,
           zIndexOffset: isSelected ? 400 : 0,
         });
         marker.on('click', (event) => {
@@ -402,9 +452,10 @@ export function FlyMap({
             offset: [10, 0],
             opacity: 1,
             className: 'to-label',
+            pane: 'tooltipPane',
           });
         } else {
-          marker.bindTooltip(spot.name, { direction: 'top', opacity: 1, sticky: true });
+          marker.bindTooltip(spot.name, { direction: 'top', opacity: 1, sticky: true, pane: 'tooltipPane' });
         }
         marker.addTo(takeoffs);
         if (showLabel && !isSelected) {
@@ -417,6 +468,22 @@ export function FlyMap({
         }
       }
     }
+    if (data.rotor) {
+      const ring = rotorCorridorRing(data.rotor);
+      L.polygon(ring, {
+        pane: ROTOR_PANE,
+        color: night ? '#FCA5A5' : '#B91C1C',
+        weight: 2,
+        fillColor: night ? '#F87171' : '#DC2626',
+        fillOpacity: night ? 0.28 : 0.22,
+      }).bindTooltip(rotorChipLabel(data.rotor), {
+        permanent: true,
+        direction: 'center',
+        className: 'rotor-tip',
+        opacity: 1,
+      }).addTo(rotorMarks);
+    }
+
     if (!data.showStations) return;
     const zoom = map.getZoom();
     const now = Date.now();
@@ -426,6 +493,7 @@ export function FlyMap({
       const webcam = webcamForStation(station.id) != null;
       if (zoom < 8 && !webcam) {
         const dot = L.circleMarker([station.lat, station.lon], {
+          pane: STATION_PANE,
           radius: 3.5,
           color: stale ? (night ? '#64748B' : '#94A3B8') : ink,
           weight: 1,
@@ -433,7 +501,7 @@ export function FlyMap({
           fillOpacity: stale ? 0.55 : 1,
           opacity: stale ? 0.7 : 1,
         });
-        dot.bindPopup(stationPopup(station, now));
+        dot.bindPopup(stationPopup(station, now), { autoPanPaddingTopLeft: L.point(52, 92), autoPanPaddingBottomRight: L.point(24, 36) });
         dot.addTo(stationLayer);
       } else if (zoom < 8 && webcam) {
         const icon = L.divIcon({
@@ -442,8 +510,8 @@ export function FlyMap({
           iconSize: [18, 18],
           iconAnchor: [9, 9],
         });
-        const marker = L.marker([station.lat, station.lon], { icon, keyboard: false, zIndexOffset: 200 });
-        marker.bindPopup(stationPopup(station, now));
+        const marker = L.marker([station.lat, station.lon], { icon, keyboard: false, pane: STATION_PANE, zIndexOffset: 200 });
+        marker.bindPopup(stationPopup(station, now), { autoPanPaddingTopLeft: L.point(52, 92), autoPanPaddingBottomRight: L.point(24, 36) });
         marker.addTo(stationLayer);
       } else {
         const icon = L.divIcon({
@@ -452,8 +520,8 @@ export function FlyMap({
           iconSize: webcam ? [58, 18] : [46, 18],
           iconAnchor: [8, 9],
         });
-        const marker = L.marker([station.lat, station.lon], { icon, keyboard: false, zIndexOffset: webcam ? 200 : 0 });
-        marker.bindPopup(stationPopup(station, now));
+        const marker = L.marker([station.lat, station.lon], { icon, keyboard: false, pane: STATION_PANE, zIndexOffset: webcam ? 200 : 0 });
+        marker.bindPopup(stationPopup(station, now), { autoPanPaddingTopLeft: L.point(52, 92), autoPanPaddingBottomRight: L.point(24, 36) });
         marker.addTo(stationLayer);
       }
     }
@@ -472,6 +540,12 @@ export function FlyMap({
         </div>
       )}
       {visible && locateNote && <p className="locate-note" role="status">{locateNote}</p>}
+      {visible && rotor && (
+        <div className="rotor-chip" role="status">
+          <span>{rotorChipLabel(rotor)}</span>
+          <button type="button" onClick={onHideRotor}>Fela rótor</button>
+        </div>
+      )}
       {lightbox && <WebcamLightbox src={lightbox.src} title={lightbox.title} onClose={() => setLightbox(null)} />}
     </div>
   );

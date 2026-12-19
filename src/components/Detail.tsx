@@ -42,6 +42,9 @@ export function Detail({
   profileLoading,
   profileFailed,
   loading,
+  nearbyWindNote,
+  rotorReady,
+  onShowRotor,
 }: {
   spot: Takeoff | null;
   rating: Rating | null;
@@ -60,6 +63,9 @@ export function Detail({
   profileLoading: boolean;
   profileFailed: boolean;
   loading: boolean;
+  nearbyWindNote: string | null;
+  rotorReady: boolean;
+  onShowRotor: () => void;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
@@ -129,6 +135,13 @@ export function Detail({
           {daylightLabel(solar)}
           {twilight ? ` · ${twilight}` : ''}
         </p>
+      )}
+
+      {nearbyWindNote && <p className="safety-note" role="status">{nearbyWindNote}</p>}
+      {rotorReady && (
+        <button type="button" className="rotor-warn" onClick={onShowRotor}>
+          Rótor-viðvörun
+        </button>
       )}
 
       {spot && sample && rating && (
