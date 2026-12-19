@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { daylightLabel, formatClock, hourIsCivil, hourIsDaylight, solarDay, twilightLabel } from './solar';
+import { daylightLabel, formatClock, hourIsCivil, hourIsDaylight, hourSolarMarker, solarDay, twilightLabel } from './solar';
 
 describe('solarDay', () => {
   it('matches a short December day in Reykjavík', () => {
@@ -25,6 +25,15 @@ describe('solarDay', () => {
 
   it('formats clock minutes', () => {
     expect(formatClock(11 * 60 + 22)).toBe('11:22');
+  });
+
+  it('marks the hour that contains sunrise or sunset', () => {
+    const solar = solarDay('2026-12-19', 64.1466, -21.9426);
+    const sunriseHour = Math.floor((solar.sunriseMin ?? 0) / 60);
+    const sunsetHour = Math.floor((solar.sunsetMin ?? 0) / 60);
+    expect(hourSolarMarker(sunriseHour, solar)).toBe('sunrise');
+    expect(hourSolarMarker(sunsetHour, solar)).toBe('sunset');
+    expect(hourSolarMarker(3, solar)).toBeNull();
   });
 
   it('keeps late June evenings daylight when sunset falls after midnight', () => {

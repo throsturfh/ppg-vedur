@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { compassIs } from '../lib/direction';
-import { formatHour, formatM, formatMs } from '../lib/format';
+import { formatHourClock, formatM, formatMs } from '../lib/format';
+import { forecastActualDelta } from '../lib/forecastCompare';
+import { lclCloudBaseM } from '../lib/pixweather';
 import { directionPhrase, STATUS_LABEL } from '../lib/rating';
-import { daylightLabel, twilightLabel, type SolarDay } from '../lib/solar';
+import { formatStationAge } from '../lib/stationAge';
+import { daylightLabel, hourIsDaylight, hourSolarMarker, twilightLabel, type SolarDay } from '../lib/solar';
 import { deepLinkUrl, shareSummary } from '../lib/share';
 import type { ProfileRow, Shear } from '../lib/profile';
-import type { HourSample, Rating, Status, Takeoff } from '../types';
+import type { HourSample, Rating, StationObservation, Status, Takeoff } from '../types';
 import { Star, WindArrow } from './icons';
+import { WebcamLightbox } from './WebcamLightbox';
 import { WindProfile } from './WindProfile';
 
 export interface TimelineHour {
@@ -45,6 +49,10 @@ export function Detail({
   nearbyWindNote,
   rotorReady,
   onShowRotor,
+  onsitePix,
+  compareOn,
+  onToggleCompare,
+  liveMeasuredMs,
 }: {
   spot: Takeoff | null;
   rating: Rating | null;
@@ -66,9 +74,15 @@ export function Detail({
   nearbyWindNote: string | null;
   rotorReady: boolean;
   onShowRotor: () => void;
+  onsitePix: StationObservation | null;
+  compareOn: boolean;
+  onToggleCompare: () => void;
+  liveMeasuredMs: number | null;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
+  const [camId, setCamId] = useState(1);
+  const [lightbox, setLightbox] = useState<{ src: string; title: string } | null>(null);
   useEffect(() => {
     const root = scroller.current;
     const node = root?.querySelector<HTMLElement>(`[data-hour="${hour}"]`);
@@ -80,9 +94,17 @@ export function Detail({
     return () => cancelAnimationFrame(frame);
   }, [hour, day, spot?.id]);
 
+  useEffect(() => {
+    setCamId(onsitePix?.cameras?.[0]?.id ?? 1);
+  }, [onsitePix?.id]);
+
   const status: Status = rating?.status ?? 'unknown';
   const word = loading && !sample ? 'Sæki gögn…' : !sample && !loading ? 'Gögn vantar' : STATUS_LABEL[status];
   const twilight = solar ? twilightLabel(solar) : null;
+  const compare = compareOn ? forecastActualDelta(sample?.wind ?? null, liveMeasuredMs) : null;
+  const cameras = onsitePix?.cameras?.slice().sort((a, b) => a.id - b.id) ?? [];
+  const activeCam = cameras.find((camera) => camera.id === camId) ?? cameras[0] ?? null;
+  const pixLcl = onsitePix ? lclCloudBaseM(onsitePix.tempC, onsitePix.dewpointC) : null;
 
   async function share() {
     if (!spot) return;
@@ -170,24 +192,85 @@ export function Detail({
         </div>
       )}
 
+      <div className="compare-row">
+        <button type="button" className="pill" aria-pressed={compareOn} onClick={onToggleCompare}>
+          Spá vs. raunveruleiki
+        </button>
+        {compare && <p className="compare-line num">{compare.label}</p>}
+        {compareOn && !compare && <p className="quiet compare-line">Raunmæling vantar fyrir þennan tíma.</p>}
+      </div>
+
+      {onsitePix && (
+        <section className="pix-live">
+          <h3>PIXWeather á staðnum · {onsitePix.name}</h3>
+          <p className="num">
+            {formatMs(onsitePix.windMs)} m/s
+            {onsitePix.gustMs != null ? ` · hviða ${formatMs(onsitePix.gustMs)} m/s` : ''}
+            {onsitePix.dirDeg != null ? ` · ${compassIs(onsitePix.dirDeg)} ${Math.round(onsitePix.dirDeg)}°` : ''}
+          </p>
+          <p className="metric-sub num">
+            {onsitePix.tempC != null ? `${formatMs(onsitePix.tempC)} °C` : '—'}
+            {pixLcl != null ? ` · skýjahæð ${pixLcl} m` : ''}
+            {onsitePix.time ? ` · ${formatStationAge(onsitePix.time)}` : ''}
+          </p>
+          {cameras.length > 1 && (
+            <div className="cam-switch" role="tablist" aria-label="Myndavélar">
+              {cameras.map((camera, index) => (
+                <span key={camera.id}>
+                  {index > 0 && <span className="cam-switch-sep">|</span>}
+                  <button
+                    type="button"
+                    className="cam-switch-btn"
+                    role="tab"
+                    aria-selected={camera.id === (activeCam?.id ?? camId)}
+                    onClick={() => setCamId(camera.id)}
+                  >
+                    Myndavél {camera.id}
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          {activeCam && (
+            <button
+              type="button"
+              className="webcam-open"
+              onClick={() => setLightbox({ src: activeCam.photoUrl, title: `${onsitePix.name} · Myndavél ${activeCam.id}` })}
+            >
+              <span className="webcam-frame">
+                <img className="webcam-shot" src={activeCam.photoUrl} alt={`Vefmyndavél ${onsitePix.name}`} />
+              </span>
+            </button>
+          )}
+          <p className="popup-attr">
+            <a href="https://pixweather.io" target="_blank" rel="noreferrer">Gögn og myndir: PIXWeather</a>
+          </p>
+        </section>
+      )}
+
       <section className="hours-block">
         <h3>Klukkustundir</h3>
         <div className="hours" ref={scroller}>
-          {timeline.map((slot) => (
-            <button
-              key={slot.hour}
-              type="button"
-              data-hour={slot.hour}
-              className={`hour s-${pillClass(slot.status)}`}
-              aria-pressed={slot.hour === hour}
-              onClick={() => onHour(slot.hour)}
-            >
-              <span className="num">{formatHour(slot.hour)}</span>
-              {slot.dir == null ? <span className="arrow-slot">—</span> : <WindArrow deg={slot.dir} size={13} />}
-              <strong className="num">{formatMs(slot.wind)}</strong>
-              <span className="gust num">{formatMs(slot.gust)}</span>
-            </button>
-          ))}
+          {timeline.map((slot) => {
+            const daylight = solar ? hourIsDaylight(slot.hour, solar) : true;
+            const marker = solar ? hourSolarMarker(slot.hour, solar) : null;
+            return (
+              <button
+                key={slot.hour}
+                type="button"
+                data-hour={slot.hour}
+                className={`hour s-${pillClass(slot.status)}${daylight ? '' : ' hour-night'}`}
+                aria-pressed={slot.hour === hour}
+                onClick={() => onHour(slot.hour)}
+              >
+                <span className="num">{formatHourClock(slot.hour)}</span>
+                {marker && <span className="hour-sun">{marker === 'sunrise' ? 'Sólarupprás' : 'Sólsetur'}</span>}
+                {slot.dir == null ? <span className="arrow-slot">—</span> : <WindArrow deg={slot.dir} size={13} />}
+                <strong className="num">{formatMs(slot.wind)} m/s</strong>
+                <span className="gust num">Hviða {formatMs(slot.gust)} m/s</span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -205,6 +288,7 @@ export function Detail({
           </p>
         )}
       </details>
+      {lightbox && <WebcamLightbox src={lightbox.src} title={lightbox.title} onClose={() => setLightbox(null)} />}
     </section>
   );
 }

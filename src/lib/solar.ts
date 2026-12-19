@@ -97,6 +97,15 @@ function hourOverlaps(hour: number, fromMin: number, toMin: number): boolean {
   return start < toMin || end > fromMin;
 }
 
+export function hourSolarMarker(hour: number, solar: SolarDay): 'sunrise' | 'sunset' | null {
+  if (solar.polar != null) return null;
+  const start = hour * 60;
+  const end = start + 60;
+  if (solar.sunriseMin != null && solar.sunriseMin >= start && solar.sunriseMin < end) return 'sunrise';
+  if (solar.sunsetMin != null && solar.sunsetMin >= start && solar.sunsetMin < end) return 'sunset';
+  return null;
+}
+
 /** Hour H covers [H:00, H+1:00). It counts as daylight when that span overlaps sunrise–sunset. */
 export function hourIsDaylight(hour: number, solar: SolarDay): boolean {
   if (solar.polar === 'night') return false;

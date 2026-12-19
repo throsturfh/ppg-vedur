@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AreaFilterControl } from './components/AreaFilter';
 import { Detail, type TimelineHour } from './components/Detail';
+import { FavoritesPanel } from './components/FavoritesPanel';
 import { FlyMap, type MapSpot } from './components/FlyMap';
 import { FluggluggarModal } from './components/FluggluggarModal';
 import { Gear, Moon, Sun } from './components/icons';
+import { MapSearch } from './components/MapSearch';
 import { SettingsDialog } from './components/SettingsDialog';
 import { SpotList, type ListRow } from './components/SpotList';
 import { TimeSlider } from './components/TimeSlider';
@@ -12,15 +14,18 @@ import { VedurPane } from './components/VedurPane';
 import { WindDirFilter } from './components/WindDirFilter';
 import { DEFAULT_SPOT_ID, TAKEOFFS, customTakeoff } from './data/catalog';
 import { APP_NAME } from './lib/app';
+import { toggleFavoriteId } from './lib/favorites';
 import { fold, hourKey, reykjavikNow, upcomingDays } from './lib/format';
 import { slotIndex, upcomingHours } from './lib/hours';
 import { modelsDisagree, type ModelWind } from './lib/models';
-import { applyNearbyWindLimit, nearbyStrongWind, nearbyWindReason } from './lib/nearbyWind';
+import { applyNearbyWindLimit, nearestLiveWindMs, nearbyStrongWind, nearbyWindReason } from './lib/nearbyWind';
 import { alertWindows, flyableWindowCount, loadNotifyPrefs, notifySignature, saveNotifyPrefs, type NotifyPrefs } from './lib/notify';
+import { onsitePixWeather } from './lib/onsitePix';
 import { buildProfile, detectShear } from './lib/profile';
 import { PRESETS, applyOverride, rateConditions } from './lib/rating';
 import { inArea, type AreaFilter } from './lib/regions';
 import { detectLeeRotor, type RotorHit } from './lib/rotor';
+import type { SearchHit } from './lib/search';
 import { parseDeepLink } from './lib/share';
 import { hourIsDaylight, solarDay } from './lib/solar';
 import { sortSpotRows } from './lib/spotSort';
@@ -78,6 +83,10 @@ function buildSummaries(opts: {
   return summarizeDays(days, points, names);
 }
 
+function layerLabel(active: boolean, label: string): string {
+  return active ? `✓ ${label}` : label;
+}
+
 export default function App() {
   const stored = useRef(loadStore());
   const now = useRef(reykjavikNow());
@@ -85,11 +94,15 @@ export default function App() {
   const [preset, setPreset] = useState<PresetId>(stored.current.preset);
   const [overrides, setOverrides] = useState(stored.current.overrides);
   const [favorites, setFavorites] = useState<string[]>(stored.current.favorites);
+  const [stationFavorites, setStationFavorites] = useState<string[]>(stored.current.stationFavorites);
+  const [compareForecast, setCompareForecast] = useState(stored.current.compareForecast);
   const [custom, setCustom] = useState<CustomSpot[]>(stored.current.custom);
   const [selectedId, setSelectedId] = useState(link.current.spot ?? stored.current.selectedId ?? DEFAULT_SPOT_ID);
   const [detailOpen, setDetailOpen] = useState(Boolean(link.current.spot));
   const [panToken, setPanToken] = useState(0);
   const [resetToken, setResetToken] = useState(0);
+  const [stationFocusId, setStationFocusId] = useState<string | null>(null);
+  const [stationFocusToken, setStationFocusToken] = useState(0);
   const [day, setDay] = useState(link.current.day ?? now.current.day);
   const [hour, setHour] = useState(link.current.hour ?? now.current.hour);
   const [onlyFlyable, setOnlyFlyable] = useState(false);
@@ -103,6 +116,7 @@ export default function App() {
   const [areaOpen, setAreaOpen] = useState(false);
   const [dirFilter, setDirFilter] = useState<WindDirValue>('all');
   const [dirOpen, setDirOpen] = useState(false);
+  const [favOpen, setFavOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [flugOpen, setFlugOpen] = useState(false);
@@ -133,10 +147,13 @@ export default function App() {
   const watchThresholds = useMemo(() => applyOverride(PRESETS[notify.watch], overrides[notify.watch]), [notify.watch, overrides]);
   const selected = spots.find((spot) => spot.id === selectedId) ?? spots[0] ?? null;
   const sliderIndex = Math.max(0, slotIndex(slots, day, hour));
+  const favCount = favorites.length + stationFavorites.length;
 
   useEffect(() => {
-    saveStore({ preset, overrides, favorites, custom, selectedId: selected?.id ?? null, area, theme });
-  }, [preset, overrides, favorites, custom, selected, area, theme]);
+    saveStore({
+      preset, overrides, favorites, stationFavorites, custom, selectedId: selected?.id ?? null, area, theme, compareForecast,
+    });
+  }, [preset, overrides, favorites, stationFavorites, custom, selected, area, theme, compareForecast]);
 
   useEffect(() => {
     saveNotifyPrefs(notify);
@@ -159,8 +176,15 @@ export default function App() {
 
   useEffect(() => {
     let cancel = false;
-    loadStations().then((rows) => { if (!cancel) setStations(rows); }).catch(() => { if (!cancel) setStations([]); });
-    return () => { cancel = true; };
+    const pull = () => {
+      loadStations().then((rows) => { if (!cancel) setStations(rows); }).catch(() => { if (!cancel) setStations([]); });
+    };
+    pull();
+    const timer = window.setInterval(pull, 10 * 60 * 1000);
+    return () => {
+      cancel = true;
+      window.clearInterval(timer);
+    };
   }, []);
 
   useEffect(() => {
@@ -251,6 +275,7 @@ export default function App() {
   const current = selected ? rated.find((row) => row.spot.id === selected.id) : undefined;
   const selectedSample = current?.sample ?? (selected ? sampleFor(selected) : null);
   const selectedNearby = current?.nearby ?? (selected && viewingNow ? nearbyStrongWind(selected.lat, selected.lon, stations) : null);
+  const selectedOnsite = selected && viewingNow ? onsitePixWeather(selected, stations) : null;
   const selectedRatingRaw = current?.rating ?? (selected && selectedSample ? rateConditions(selectedSample, selected.sectors, thresholds) : null);
   const selectedRating: Rating | null = selectedRatingRaw
     ? { ...selectedRatingRaw, status: applyNearbyWindLimit(selectedRatingRaw.status, selectedNearby) }
@@ -293,6 +318,10 @@ export default function App() {
       samples: elevationProfile.samples,
     })
     : null;
+  const liveMeasuredMs = selected && viewingNow
+    ? (selectedOnsite?.windMs ?? nearestLiveWindMs(selected.lat, selected.lon, stations))
+    : null;
+  const mapDir = viewingNow && selectedOnsite?.dirDeg != null ? selectedOnsite.dirDeg : (selectedSample?.dir ?? null);
 
   useEffect(() => {
     if (!selected || selectedSample?.dir == null) {
@@ -317,6 +346,7 @@ export default function App() {
     setSelectedId(id);
     setDetailOpen(true);
     setPanToken((token) => token + 1);
+    setTab('map');
   }
 
   function closeDetail() {
@@ -331,7 +361,28 @@ export default function App() {
   }
 
   function toggleFavorite(id: string) {
-    setFavorites((currentFav) => currentFav.includes(id) ? currentFav.filter((item) => item !== id) : [...currentFav, id]);
+    setFavorites((currentFav) => toggleFavoriteId(currentFav, id));
+  }
+
+  function toggleStationFavorite(id: string) {
+    setStationFavorites((currentFav) => toggleFavoriteId(currentFav, id));
+  }
+
+  function jumpStation(id: string) {
+    setShowStations(true);
+    setStationFocusId(id);
+    setStationFocusToken((token) => token + 1);
+    setTab('map');
+    setFavOpen(false);
+    setDetailOpen(false);
+  }
+
+  function onSearchPick(hit: SearchHit) {
+    if (hit.kind === 'to') {
+      choose(hit.id);
+      return;
+    }
+    jumpStation(hit.id);
   }
 
   function setSlot(index: number) {
@@ -437,28 +488,41 @@ export default function App() {
       <div className="stage">
         <section className="card map-card">
           <div className="map-toolbar">
-            <div className="seg tabs" role="tablist" aria-label="Kort">
-              <button type="button" role="tab" aria-selected={tab === 'map'} onClick={() => setTab('map')}>Athugun & TO</button>
-              <button type="button" role="tab" aria-selected={tab === 'wind'} onClick={() => setTab('wind')}>Vindspá</button>
+            <div className="tool-group">
+              <span className="tool-label">Kort</span>
+              <div className="seg tabs" role="tablist" aria-label="Kort">
+                <button type="button" role="tab" aria-selected={tab === 'map'} onClick={() => setTab('map')}>Athugun & TO</button>
+                <button type="button" role="tab" aria-selected={tab === 'wind'} onClick={() => setTab('wind')}>Vindspá</button>
+              </div>
             </div>
             {tab === 'map' && (
               <>
-                <button type="button" className="pill" aria-pressed={showStreams} onClick={() => setShowStreams((value) => !value)}>Vindstraumar</button>
-                <button type="button" className="pill go" aria-pressed={onlyFlyable} onClick={() => setOnlyFlyable((value) => !value)}>Bara fljúganleg</button>
-                <button type="button" className="pill" aria-pressed={showTo} onClick={() => setShowTo((value) => !value)}>Tökustaðir</button>
-                <button type="button" className="pill" aria-pressed={showStations} onClick={() => setShowStations((value) => !value)}>Veðurstöðvar</button>
-                <WindDirFilter
-                  value={dirFilter}
-                  open={dirOpen}
-                  onToggle={() => setDirOpen((value) => !value)}
-                  onClose={() => setDirOpen(false)}
-                  onChange={setDirFilter}
-                />
+                <div className="tool-group">
+                  <span className="tool-label">Lög</span>
+                  <button type="button" className={`pill layer${showStreams ? ' on' : ''}`} aria-pressed={showStreams} onClick={() => setShowStreams((value) => !value)}>{layerLabel(showStreams, 'Vindstraumar')}</button>
+                  <button type="button" className={`pill layer${showTo ? ' on' : ''}`} aria-pressed={showTo} onClick={() => setShowTo((value) => !value)}>{layerLabel(showTo, 'Tökustaðir')}</button>
+                  <button type="button" className={`pill layer${showStations ? ' on' : ''}`} aria-pressed={showStations} onClick={() => setShowStations((value) => !value)}>{layerLabel(showStations, 'Veðurstöðvar')}</button>
+                </div>
+                <div className="tool-group">
+                  <span className="tool-label">Síur</span>
+                  <button type="button" className="pill go" aria-pressed={onlyFlyable} onClick={() => setOnlyFlyable((value) => !value)}>Bara fljúganleg</button>
+                  <WindDirFilter
+                    value={dirFilter}
+                    open={dirOpen}
+                    onToggle={() => setDirOpen((value) => !value)}
+                    onClose={() => setDirOpen(false)}
+                    onChange={setDirFilter}
+                  />
+                  <button type="button" className={`pill fav-pill${favCount ? ' on' : ''}`} aria-pressed={favOpen} onClick={() => setFavOpen(true)}>
+                    ★ Uppáhalds{favCount ? ` · ${favCount}` : ''}
+                  </button>
+                </div>
+                <MapSearch takeoffs={spots} stations={stations} onPick={onSearchPick} />
               </>
             )}
           </div>
           {picking && tab === 'map' && <p className="quiet pick-hint">Veldu miðju hringsins á kortinu.</p>}
-          <div className="map-wrap">
+          <div className={`map-wrap${tab === 'wind' ? ' wind-mode' : ''}`}>
             <FlyMap
               spots={mapSpots}
               stations={stations}
@@ -466,7 +530,7 @@ export default function App() {
               showStations={showStations}
               showStreams={showStreams}
               selectedId={selected?.id ?? null}
-              selectedDir={selectedSample?.dir ?? null}
+              selectedDir={mapDir}
               selectedSectors={selected?.sectors ?? []}
               panToken={panToken}
               resetToken={resetToken}
@@ -476,9 +540,13 @@ export default function App() {
               theme={theme}
               rotor={rotor}
               rotorToken={rotorToken}
+              stationFavorites={stationFavorites}
+              stationFocusId={stationFocusId}
+              stationFocusToken={stationFocusToken}
               onSelect={choose}
               onBounds={setBounds}
               onHideRotor={() => setRotor(null)}
+              onToggleStationFavorite={toggleStationFavorite}
               onPick={(lat, lon) => {
                 setArea((currentArea) => ({
                   ...currentArea,
@@ -490,8 +558,8 @@ export default function App() {
                 setPicking(false);
               }}
             />
+            {tab === 'wind' && <VedurPane spot={selected} />}
           </div>
-          {tab === 'wind' && <VedurPane spot={selected} />}
           {tab === 'map' && <TimeSlider slots={slots} index={sliderIndex} onIndex={setSlot} />}
           {tab === 'map' && (
             <SpotList
@@ -531,6 +599,10 @@ export default function App() {
           nearbyWindNote={selectedNearby ? nearbyWindReason(selectedNearby) : null}
           rotorReady={selectedRotor != null}
           onShowRotor={showRotor}
+          onsitePix={selectedOnsite}
+          compareOn={compareForecast}
+          onToggleCompare={() => setCompareForecast((value) => !value)}
+          liveMeasuredMs={liveMeasuredMs}
         />
       </ToDetailModal>
 
@@ -538,11 +610,30 @@ export default function App() {
         <p>
           Spá: <a href="https://open-meteo.com/">Open-Meteo</a>.
           Athuganir: <a href="https://www.vedur.is/">Veðurstofa Íslands</a>.
+          PIXWeather: <a href="https://pixweather.io">PIXWeather</a>.
           Vefmyndavélar: <a href="https://www.vegagerdin.is/">Vegagerðin</a>.
           Kort: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://opentopomap.org/">OpenTopoMap</a>.
           Tökustaðir: <a href="https://hopp.la/ice/">hopp.la</a>.
         </p>
       </footer>
+
+      {favOpen && (
+        <FavoritesPanel
+          takeoffs={spots}
+          stations={stations}
+          favoriteTakeoffs={favorites}
+          favoriteStations={stationFavorites}
+          liveWind={(spot) => {
+            const onsite = onsitePixWeather(spot, stations);
+            return onsite?.windMs ?? nearestLiveWindMs(spot.lat, spot.lon, stations) ?? sampleFor(spot)?.wind ?? null;
+          }}
+          onJumpTakeoff={(id) => { choose(id); setFavOpen(false); }}
+          onJumpStation={jumpStation}
+          onRemoveTakeoff={toggleFavorite}
+          onRemoveStation={toggleStationFavorite}
+          onClose={() => setFavOpen(false)}
+        />
+      )}
 
       {flugOpen && (
         <FluggluggarModal
@@ -575,6 +666,7 @@ export default function App() {
           theme={theme}
           override={overrides[preset]}
           custom={custom}
+          compareForecast={compareForecast}
           onPreset={setPreset}
           onTheme={setTheme}
           onOverride={(next: ThresholdOverride) => setOverrides((currentOverrides) => ({ ...currentOverrides, [preset]: next }))}
@@ -588,6 +680,7 @@ export default function App() {
             setFavorites((currentFav) => currentFav.filter((item) => item !== id));
             if (selectedId === id) setSelectedId(DEFAULT_SPOT_ID);
           }}
+          onCompareForecast={setCompareForecast}
           onClose={() => setSettingsOpen(false)}
         />
       )}

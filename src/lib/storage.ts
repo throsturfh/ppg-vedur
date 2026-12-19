@@ -18,20 +18,24 @@ export interface Store {
   preset: PresetId;
   overrides: Partial<Record<PresetId, ThresholdOverride>>;
   favorites: string[];
+  stationFavorites: string[];
   custom: CustomSpot[];
   selectedId: string | null;
   area: AreaFilter;
   theme: Theme;
+  compareForecast: boolean;
 }
 
 const EMPTY: Store = {
   preset: 'flugmadur',
   overrides: {},
   favorites: [],
+  stationFavorites: [],
   custom: [],
   selectedId: null,
   area: { ...DEFAULT_AREA, regions: ['allt'] },
   theme: 'dagur',
+  compareForecast: true,
 };
 
 function validCustom(value: unknown): value is CustomSpot {
@@ -75,7 +79,7 @@ export function migrateOverrides(value: unknown): Store['overrides'] {
 }
 
 function emptyStore(): Store {
-  return { ...EMPTY, overrides: {}, favorites: [], custom: [], area: { ...DEFAULT_AREA, regions: ['allt'] }, theme: 'dagur' };
+  return { ...EMPTY, overrides: {}, favorites: [], stationFavorites: [], custom: [], area: { ...DEFAULT_AREA, regions: ['allt'] }, theme: 'dagur', compareForecast: true };
 }
 
 function read(raw: string | null): Store {
@@ -85,10 +89,12 @@ function read(raw: string | null): Store {
     preset: migratePreset(parsed.preset),
     overrides: migrateOverrides(parsed.overrides),
     favorites: Array.isArray(parsed.favorites) ? parsed.favorites.filter((id): id is string => typeof id === 'string') : [],
+    stationFavorites: Array.isArray(parsed.stationFavorites) ? parsed.stationFavorites.filter((id): id is string => typeof id === 'string') : [],
     custom: Array.isArray(parsed.custom) ? parsed.custom.filter(validCustom) : [],
     selectedId: typeof parsed.selectedId === 'string' ? parsed.selectedId : null,
     area: validArea(parsed.area),
     theme: normalizeTheme(parsed.theme),
+    compareForecast: parsed.compareForecast !== false,
   };
 }
 

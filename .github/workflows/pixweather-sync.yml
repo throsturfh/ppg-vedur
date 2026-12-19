@@ -1,0 +1,41 @@
+name: PIXWeather sync
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pixweather-sync
+  cancel-in-progress: true
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch PIXWeather snapshot
+        env:
+          PIXWEATHER_API_KEY: ${{ secrets.PIXWEATHER_API_KEY }}
+        run: node scripts/pixweather-sync.mjs --out /tmp/pixweather.json
+      - name: Publish orphan pixweather-data branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          cp /tmp/pixweather.json "$work/pixweather.json"
+          cd "$work"
+          git init
+          git checkout -b pixweather-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pixweather.json
+          git commit -m "PIXWeather data snapshot"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" pixweather-data

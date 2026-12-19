@@ -17,6 +17,11 @@ export function formatHour(hour: number): string {
   return String(hour).padStart(2, '0');
 }
 
+/** Hour labels on Klukkustundir cards, e.g. 11:00. */
+export function formatHourClock(hour: number): string {
+  return `${formatHour(hour)}:00`;
+}
+
 export function formatSpan(from: number, to: number): string {
   return from === to ? String(from) : `${from}–${to}`;
 }
