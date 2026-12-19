@@ -4,6 +4,8 @@ import { Detail, type TimelineHour } from './components/Detail';
 import { FavoritesPanel } from './components/FavoritesPanel';
 import { FlyMap, type MapSpot } from './components/FlyMap';
 import { FluggluggarModal } from './components/FluggluggarModal';
+import { PixWeatherView } from './components/PixWeatherView';
+import { friendsOnTakeoff, UserModal } from './components/UserModal';
 import { Gear, Moon, Sun } from './components/icons';
 import { MapSearch } from './components/MapSearch';
 import { SettingsDialog } from './components/SettingsDialog';
@@ -14,7 +16,31 @@ import { VedurPane } from './components/VedurPane';
 import { WindDirFilter } from './components/WindDirFilter';
 import { DEFAULT_SPOT_ID, TAKEOFFS, customTakeoff } from './data/catalog';
 import { APP_NAME } from './lib/app';
+import {
+  currentUser,
+  loadFlights,
+  loadFriendFlights,
+  loadFriendships,
+  loadProfile,
+  loadProfilesByIds,
+  loadUserState,
+  saveFlights,
+  saveUserState,
+  subscribeMessages,
+  subscribeNotifications,
+  unreadMessageCount,
+  upsertProfile,
+} from './lib/cloud';
 import { toggleFavoriteId } from './lib/favorites';
+import { attachTakeoff, flownIdsFromFlights, statsForTakeoff, type FlightRecord } from './lib/flights';
+import { getSupabase } from './lib/supabase';
+import {
+  loadLocalUser,
+  mergeRemoteUserState,
+  saveLocalUser,
+  toggleFlownId,
+  type LocalProfile,
+} from './lib/userLocal';
 import { fold, hourKey, reykjavikNow, upcomingDays } from './lib/format';
 import { slotIndex, upcomingHours } from './lib/hours';
 import { modelsDisagree, type ModelWind } from './lib/models';
@@ -134,6 +160,22 @@ export default function App() {
   const [elevationProfile, setElevationProfile] = useState<ElevationProfile | null>(null);
   const [rotor, setRotor] = useState<RotorHit | null>(null);
   const [rotorToken, setRotorToken] = useState(0);
+  const localUser = useRef(loadLocalUser());
+  const [flownToIds, setFlownToIds] = useState<string[]>(localUser.current.flownToIds);
+  const [pixFavorites, setPixFavorites] = useState<string[]>(localUser.current.favoritePixweatherIds);
+  const [flights, setFlights] = useState<FlightRecord[]>(localUser.current.flights);
+  const [profile, setProfile] = useState<LocalProfile>(localUser.current.profile);
+  const [pixOpen, setPixOpen] = useState(false);
+  const [userOpen, setUserOpen] = useState(false);
+  const [userTab, setUserTab] = useState<'adgangur' | 'flugbok' | 'vinalisti' | 'skilabod' | 'askoranir'>('adgangur');
+  const [chatFriendId, setChatFriendId] = useState<string | null>(null);
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [authEmail, setAuthEmail] = useState<string | null>(null);
+  const [schemaNote, setSchemaNote] = useState('');
+  const [unread, setUnread] = useState(0);
+  const [toast, setToast] = useState('');
+  const [friendFlights, setFriendFlights] = useState<Array<{ id: string; name: string; flights: FlightRecord[] }>>([]);
+  const [cloudReady, setCloudReady] = useState(false);
 
   const spots = useMemo(() => [...TAKEOFFS, ...custom.map(customTakeoff)], [custom]);
   const spotKey = spots.map((spot) => `${spot.id}:${spot.lat.toFixed(4)}:${spot.lon.toFixed(4)}`).join('|');
@@ -158,6 +200,126 @@ export default function App() {
   useEffect(() => {
     saveNotifyPrefs(notify);
   }, [notify]);
+
+  useEffect(() => {
+    saveLocalUser({ flownToIds, favoritePixweatherIds: pixFavorites, flights, profile });
+  }, [flownToIds, pixFavorites, flights, profile]);
+
+  useEffect(() => {
+    let alive = true;
+    const applySession = async () => {
+      const user = await currentUser();
+      if (!alive) return;
+      setAuthUserId(user?.id ?? null);
+      setAuthEmail(user?.email ?? null);
+      if (!user) {
+        setCloudReady(false);
+        return;
+      }
+      const [remoteProfile, remoteState, remoteFlights] = await Promise.all([
+        loadProfile(user.id),
+        loadUserState(user.id),
+        loadFlights(user.id),
+      ]);
+      if (!alive) return;
+      if (remoteProfile.schemaMissing || remoteState.schemaMissing || remoteFlights.schemaMissing) {
+        setSchemaNote(remoteProfile.error || remoteState.error || remoteFlights.error);
+      } else {
+        setSchemaNote('');
+      }
+      if (remoteProfile.data) {
+        setProfile((current) => ({
+          username: remoteProfile.data?.username || current.username,
+          displayName: remoteProfile.data?.display_name || current.displayName,
+          flighttrackEnabled: remoteProfile.data?.flighttrack_enabled ?? current.flighttrackEnabled,
+          flightlogUserId: remoteProfile.data?.flightlog_user_id ?? current.flightlogUserId,
+          syrideUsername: remoteProfile.data?.syride_username ?? current.syrideUsername,
+          shareFlightsWithFriends: remoteProfile.data?.share_flights_with_friends ?? current.shareFlightsWithFriends,
+          challengeNotificationsEnabled: remoteProfile.data?.challenge_notifications_enabled ?? current.challengeNotificationsEnabled,
+        }));
+      }
+      const merged = mergeRemoteUserState({
+        localFlown: flownToIds,
+        localFavoriteTos: favorites,
+        localFavoriteStations: stationFavorites,
+        localFavoritePix: pixFavorites,
+        localPreset: preset,
+        localCompare: compareForecast,
+        remote: remoteState.data,
+      });
+      setFlownToIds(merged.flownToIds);
+      setFavorites(merged.favoriteToIds);
+      setStationFavorites(merged.favoriteStationIds);
+      setPixFavorites(merged.favoritePixweatherIds);
+      setPreset(merged.preset);
+      setCompareForecast(merged.compareForecast);
+      if (remoteFlights.data.length) {
+        setFlights((current) => {
+          const ids = new Set(remoteFlights.data.map((item) => item.id));
+          return [...remoteFlights.data, ...current.filter((item) => !ids.has(item.id))];
+        });
+      }
+      const friendships = await loadFriendships(user.id);
+      const accepted = friendships.data
+        .filter((row) => row.status === 'accepted')
+        .map((row) => (row.requester_id === user.id ? row.addressee_id : row.requester_id));
+      const [people, shared] = await Promise.all([loadProfilesByIds(accepted), loadFriendFlights(accepted)]);
+      if (!alive) return;
+      setFriendFlights(accepted.map((id) => ({
+        id,
+        name: people.data.find((item) => item.id === id)?.display_name || people.data.find((item) => item.id === id)?.username || 'Vinur',
+        flights: shared.data.filter((flight) => flight.userId === id),
+      })));
+      setUnread(await unreadMessageCount(user.id));
+      setCloudReady(true);
+    };
+    void applySession();
+    const { data } = getSupabase().auth.onAuthStateChange(() => { void applySession(); });
+    return () => {
+      alive = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!authUserId || !cloudReady) return;
+    void saveUserState(authUserId, {
+      flownToIds,
+      favoriteToIds: favorites,
+      favoriteStationIds: stationFavorites,
+      favoritePixweatherIds: pixFavorites,
+      preset,
+      compareForecast,
+    }).then((result) => { if (result.schemaMissing) setSchemaNote(result.error); });
+    void upsertProfile({
+      id: authUserId,
+      username: profile.username || `flugmadur_${authUserId.slice(0, 8)}`,
+      display_name: profile.displayName || profile.username || 'Flugmaður',
+      flighttrack_enabled: profile.flighttrackEnabled,
+      flightlog_user_id: profile.flightlogUserId || null,
+      syride_username: profile.syrideUsername || null,
+      share_flights_with_friends: profile.shareFlightsWithFriends,
+      challenge_notifications_enabled: profile.challengeNotificationsEnabled,
+    }).then((result) => { if (result.schemaMissing) setSchemaNote(result.error); });
+    void saveFlights(authUserId, flights);
+  }, [authUserId, cloudReady, flownToIds, favorites, stationFavorites, pixFavorites, preset, compareForecast, profile, flights]);
+
+  useEffect(() => {
+    if (!authUserId) return;
+    const messages = subscribeMessages(authUserId, () => {
+      void unreadMessageCount(authUserId).then(setUnread);
+    });
+    const notes = subscribeNotifications(authUserId, (row) => {
+      setToast(row.body);
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try { new Notification(APP_NAME, { body: row.body, lang: 'is' }); } catch { /* optional */ }
+      }
+    });
+    return () => {
+      void getSupabase().removeChannel(messages);
+      void getSupabase().removeChannel(notes);
+    };
+  }, [authUserId]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -368,6 +530,21 @@ export default function App() {
     setStationFavorites((currentFav) => toggleFavoriteId(currentFav, id));
   }
 
+  function toggleFlown(id: string) {
+    setFlownToIds((current) => toggleFlownId(current, id));
+  }
+
+  function togglePixFavorite(id: string) {
+    setPixFavorites((currentFav) => toggleFavoriteId(currentFav, id));
+  }
+
+  function applyFlights(next: FlightRecord[]) {
+    const matched = next.map((flight) => attachTakeoff(flight, spotsRef.current));
+    setFlights(matched);
+    const extra = flownIdsFromFlights(matched);
+    if (extra.length) setFlownToIds((current) => [...new Set([...current, ...extra])]);
+  }
+
   function jumpStation(id: string) {
     setShowStations(true);
     setStationFocusId(id);
@@ -462,6 +639,11 @@ export default function App() {
             Fluggluggar
             {windowCount > 0 && <span className="flug-badge num">{windowCount}</span>}
           </button>
+          <button type="button" className="flug-btn" onClick={() => setPixOpen(true)}>PIXWeather</button>
+          <button type="button" className="flug-btn" onClick={() => { setUserTab('adgangur'); setUserOpen(true); }}>
+            {authUserId ? 'Notandi' : 'Innskráning'}
+            {unread > 0 && <span className="flug-badge num">{unread}</span>}
+          </button>
           <button
             type="button"
             className="theme-toggle"
@@ -484,6 +666,12 @@ export default function App() {
           <button type="button" onClick={() => setReload((value) => value + 1)}>Reyna aftur</button>
         </p>
       )}
+      {toast && (
+        <p className="banner toast-banner" role="status">
+          {toast}
+          <button type="button" onClick={() => setToast('')}>Loka</button>
+        </p>
+      )}
 
       <div className="stage">
         <section className="card map-card">
@@ -495,31 +683,29 @@ export default function App() {
                 <button type="button" role="tab" aria-selected={tab === 'wind'} onClick={() => setTab('wind')}>Vindspá</button>
               </div>
             </div>
-            {tab === 'map' && (
-              <>
-                <div className="tool-group">
-                  <span className="tool-label">Lög</span>
-                  <button type="button" className={`pill layer${showStreams ? ' on' : ''}`} aria-pressed={showStreams} onClick={() => setShowStreams((value) => !value)}>{layerLabel(showStreams, 'Vindstraumar')}</button>
-                  <button type="button" className={`pill layer${showTo ? ' on' : ''}`} aria-pressed={showTo} onClick={() => setShowTo((value) => !value)}>{layerLabel(showTo, 'Tökustaðir')}</button>
-                  <button type="button" className={`pill layer${showStations ? ' on' : ''}`} aria-pressed={showStations} onClick={() => setShowStations((value) => !value)}>{layerLabel(showStations, 'Veðurstöðvar')}</button>
-                </div>
-                <div className="tool-group">
-                  <span className="tool-label">Síur</span>
-                  <button type="button" className="pill go" aria-pressed={onlyFlyable} onClick={() => setOnlyFlyable((value) => !value)}>Bara fljúganleg</button>
-                  <WindDirFilter
-                    value={dirFilter}
-                    open={dirOpen}
-                    onToggle={() => setDirOpen((value) => !value)}
-                    onClose={() => setDirOpen(false)}
-                    onChange={setDirFilter}
-                  />
-                  <button type="button" className={`pill fav-pill${favCount ? ' on' : ''}`} aria-pressed={favOpen} onClick={() => setFavOpen(true)}>
-                    ★ Uppáhalds{favCount ? ` · ${favCount}` : ''}
-                  </button>
-                </div>
-                <MapSearch takeoffs={spots} stations={stations} onPick={onSearchPick} />
-              </>
-            )}
+            <div className="map-toolbar-extra">
+              <div className="tool-group">
+                <span className="tool-label">Lög</span>
+                <button type="button" className={`pill layer${showStreams ? ' on' : ''}`} aria-pressed={showStreams} onClick={() => setShowStreams((value) => !value)}>{layerLabel(showStreams, 'Vindstraumar')}</button>
+                <button type="button" className={`pill layer${showTo ? ' on' : ''}`} aria-pressed={showTo} onClick={() => setShowTo((value) => !value)}>{layerLabel(showTo, 'Tökustaðir')}</button>
+                <button type="button" className={`pill layer${showStations ? ' on' : ''}`} aria-pressed={showStations} onClick={() => setShowStations((value) => !value)}>{layerLabel(showStations, 'Veðurstöðvar')}</button>
+              </div>
+              <div className="tool-group">
+                <span className="tool-label">Síur</span>
+                <button type="button" className="pill go" aria-pressed={onlyFlyable} onClick={() => setOnlyFlyable((value) => !value)}>Bara fljúganleg</button>
+                <WindDirFilter
+                  value={dirFilter}
+                  open={dirOpen}
+                  onToggle={() => setDirOpen((value) => !value)}
+                  onClose={() => setDirOpen(false)}
+                  onChange={setDirFilter}
+                />
+                <button type="button" className={`pill fav-pill${favCount ? ' on' : ''}`} aria-pressed={favOpen} onClick={() => setFavOpen(true)}>
+                  ★ Uppáhalds{favCount ? ` · ${favCount}` : ''}
+                </button>
+              </div>
+              <MapSearch takeoffs={spots} stations={stations} onPick={onSearchPick} />
+            </div>
           </div>
           {picking && tab === 'map' && <p className="quiet pick-hint">Veldu miðju hringsins á kortinu.</p>}
           <div className={`map-wrap${tab === 'wind' ? ' wind-mode' : ''}`}>
@@ -543,6 +729,7 @@ export default function App() {
               stationFavorites={stationFavorites}
               stationFocusId={stationFocusId}
               stationFocusToken={stationFocusToken}
+              flownIds={flownToIds}
               onSelect={choose}
               onBounds={setBounds}
               onHideRotor={() => setRotor(null)}
@@ -566,10 +753,14 @@ export default function App() {
               rows={listRows}
               selectedId={selected?.id ?? null}
               favorites={favorites}
+              flownIds={flownToIds}
+              flownCount={flownToIds.filter((id) => spots.some((spot) => spot.id === id)).length}
+              totalCount={spots.length}
               query={query}
               onQuery={setQuery}
               onSelect={choose}
               onToggleFavorite={toggleFavorite}
+              onToggleFlown={toggleFlown}
               onShowAll={() => setResetToken((token) => token + 1)}
             />
           )}
@@ -603,6 +794,11 @@ export default function App() {
           compareOn={compareForecast}
           onToggleCompare={() => setCompareForecast((value) => !value)}
           liveMeasuredMs={liveMeasuredMs}
+          flown={selected ? flownToIds.includes(selected.id) : false}
+          onToggleFlown={() => { if (selected) toggleFlown(selected.id); }}
+          flighttrackOn={profile.flighttrackEnabled}
+          flightStats={selected ? statsForTakeoff(flights, selected.id) : null}
+          friendsHere={selected ? friendsOnTakeoff(selected.id, friendFlights) : []}
         />
       </ToDetailModal>
 
@@ -657,6 +853,37 @@ export default function App() {
             setTab('map');
           }}
           onClose={() => { setFlugOpen(false); setAreaOpen(false); }}
+        />
+      )}
+
+      {pixOpen && (
+        <PixWeatherView
+          stations={stations}
+          favorites={pixFavorites}
+          theme={theme}
+          onToggleFavorite={togglePixFavorite}
+          onClose={() => setPixOpen(false)}
+        />
+      )}
+
+      {userOpen && (
+        <UserModal
+          open={userOpen}
+          userId={authUserId}
+          email={authEmail}
+          schemaNote={schemaNote}
+          profile={profile}
+          flights={flights}
+          takeoffs={spots}
+          today={today}
+          unread={unread}
+          startTab={userTab}
+          startFriendId={chatFriendId}
+          onProfile={setProfile}
+          onFlights={applyFlights}
+          onSignedIn={() => { setUserOpen(true); }}
+          onSignedOut={() => { setAuthUserId(null); setAuthEmail(null); setUnread(0); setCloudReady(false); }}
+          onClose={() => { setUserOpen(false); setChatFriendId(null); }}
         />
       )}
 

@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Fetch PIXWeather snapshot
+      - name: Fetch PIXWeather snapshot with 24h photos and observations
         env:
           PIXWEATHER_API_KEY: ${{ secrets.PIXWEATHER_API_KEY }}
         run: node scripts/pixweather-sync.mjs --out /tmp/pixweather.json

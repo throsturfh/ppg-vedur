@@ -1,0 +1,583 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  createChallenge,
+  flightlogUrl,
+  loadChallengeEntries,
+  loadChallenges,
+  loadFriendFlights,
+  loadFriendships,
+  loadFriendStates,
+  loadMessages,
+  loadProfilesByIds,
+  markConversationRead,
+  notifyFriends,
+  removeFriendship,
+  respondFriendRequest,
+  searchProfiles,
+  sendFriendRequest,
+  sendMessage,
+  signInEmail,
+  signOutCloud,
+  signUpEmail,
+  syrideUrl,
+  upsertChallengeEntry,
+  type ChallengeEntryRow,
+  type CloudProfile,
+  type FriendshipRow,
+  type MessageRow,
+} from '../lib/cloud';
+import { challengeProgress, metricLabel, STARTER_CHALLENGES, type ChallengeDef, type ChallengeMetric, type ChallengePeriod } from '../lib/challenges';
+import {
+  attachTakeoff,
+  formatDurationMin,
+  igcToFlight,
+  newFlightId,
+  parseFlightCsv,
+  statsForTakeoff,
+  type FlightRecord,
+} from '../lib/flights';
+import { formatMs } from '../lib/format';
+import type { LocalProfile } from '../lib/userLocal';
+import type { Takeoff } from '../types';
+
+type UserTab = 'adgangur' | 'flugbok' | 'vinalisti' | 'skilabod' | 'askoranir';
+
+export function UserModal({
+  open,
+  userId,
+  email,
+  schemaNote,
+  profile,
+  flights,
+  takeoffs,
+  today,
+  unread,
+  startTab,
+  startFriendId,
+  onProfile,
+  onFlights,
+  onSignedIn,
+  onSignedOut,
+  onClose,
+}: {
+  open: boolean;
+  userId: string | null;
+  email: string | null;
+  schemaNote: string;
+  profile: LocalProfile;
+  flights: FlightRecord[];
+  takeoffs: Takeoff[];
+  today: string;
+  unread: number;
+  startTab?: UserTab;
+  startFriendId?: string | null;
+  onProfile: (next: LocalProfile) => void;
+  onFlights: (next: FlightRecord[]) => void;
+  onSignedIn: () => void;
+  onSignedOut: () => void;
+  onClose: () => void;
+}) {
+  const [tab, setTab] = useState<UserTab>(startTab ?? 'adgangur');
+  const [mode, setMode] = useState<'inn' | 'nyskraning'>('inn');
+  const [formEmail, setFormEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState(profile.username);
+  const [displayName, setDisplayName] = useState(profile.displayName);
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [friendQuery, setFriendQuery] = useState('');
+  const [hits, setHits] = useState<CloudProfile[]>([]);
+  const [friendships, setFriendships] = useState<FriendshipRow[]>([]);
+  const [people, setPeople] = useState<CloudProfile[]>([]);
+  const [friendFlown, setFriendFlown] = useState<Record<string, number>>({});
+  const [chatFriend, setChatFriend] = useState<string | null>(startFriendId ?? null);
+  const [messages, setMessages] = useState<MessageRow[]>([]);
+  const [draft, setDraft] = useState('');
+  const [challenges, setChallenges] = useState<ChallengeDef[]>(STARTER_CHALLENGES);
+  const [openChallenge, setOpenChallenge] = useState<string | null>(null);
+  const [entries, setEntries] = useState<ChallengeEntryRow[]>([]);
+  const [manualValue, setManualValue] = useState('');
+  const [customTitle, setCustomTitle] = useState('');
+  const [customPeriod, setCustomPeriod] = useState<ChallengePeriod>('weekly');
+  const [customMetric, setCustomMetric] = useState<ChallengeMetric>('distance_km');
+  const [paste, setPaste] = useState('');
+  const [manual, setManual] = useState({ date: today, site: '', duration: '', distance: '', alt: '', lat: '', lon: '' });
+
+  useEffect(() => {
+    if (!open) return;
+    setTab(startTab ?? 'adgangur');
+    if (startFriendId) setChatFriend(startFriendId);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose, startTab, startFriendId]);
+
+  useEffect(() => {
+    if (!open || !userId) return;
+    void refreshSocial();
+    void loadChallenges().then((result) => {
+      setChallenges(result.data);
+      if (result.error) setNote(result.error);
+    });
+  }, [open, userId]);
+
+  useEffect(() => {
+    if (!userId || !chatFriend || tab !== 'skilabod') return;
+    void loadMessages(userId, chatFriend).then((result) => {
+      setMessages(result.data);
+      if (result.error) setNote(result.error);
+    });
+    void markConversationRead(userId, chatFriend);
+  }, [userId, chatFriend, tab]);
+
+  async function refreshSocial() {
+    if (!userId) return;
+    const rows = await loadFriendships(userId);
+    if (rows.error) setNote(rows.error);
+    setFriendships(rows.data);
+    const ids = [...new Set(rows.data.flatMap((row) => [row.requester_id, row.addressee_id]).filter((id) => id !== userId))];
+    const loaded = await loadProfilesByIds(ids);
+    setPeople(loaded.data);
+    const accepted = rows.data.filter((row) => row.status === 'accepted').map((row) => (row.requester_id === userId ? row.addressee_id : row.requester_id));
+    const states = await loadFriendStates(accepted);
+    const counts: Record<string, number> = {};
+    for (const state of states.data) counts[state.user_id] = state.flown_to_ids?.length ?? 0;
+    const friendFlights = await loadFriendFlights(accepted);
+    for (const flight of friendFlights.data) {
+      counts[flight.userId] = Math.max(counts[flight.userId] ?? 0, 0);
+    }
+    setFriendFlown(counts);
+  }
+
+  const acceptedFriends = useMemo(() => {
+    if (!userId) return [];
+    return friendships.filter((row) => row.status === 'accepted').map((row) => {
+      const id = row.requester_id === userId ? row.addressee_id : row.requester_id;
+      return { friendship: row, profile: people.find((item) => item.id === id) ?? null, id };
+    });
+  }, [friendships, people, userId]);
+
+  const incoming = friendships.filter((row) => row.status === 'pending' && row.addressee_id === userId);
+  const outgoing = friendships.filter((row) => row.status === 'pending' && row.requester_id === userId);
+
+  if (!open) return null;
+
+  async function submitAuth() {
+    setBusy(true);
+    setNote('');
+    const result = mode === 'inn'
+      ? await signInEmail(formEmail.trim(), password)
+      : await signUpEmail({ email: formEmail.trim(), password, username: username.trim(), displayName: displayName.trim() || username.trim() });
+    setBusy(false);
+    if (result.error) {
+      setNote(result.error);
+      return;
+    }
+    if (!result.data && mode === 'nyskraning') {
+      setNote('Staðfestu netfangið þitt og skráðu þig svo inn.');
+      return;
+    }
+    onSignedIn();
+  }
+
+  async function importText(text: string, source: FlightRecord['source']) {
+    const parsed = text.includes('HFDTE') || text.trim().startsWith('A')
+      ? [igcToFlight(text, source === 'syride' ? 'syride' : 'igc')].filter((item): item is FlightRecord => item != null)
+      : parseFlightCsv(text, source);
+    if (!parsed.length) {
+      setNote('Engin flug fundust í skránni.');
+      return;
+    }
+    const next = [...parsed.map((flight) => attachTakeoff({ ...flight, id: newFlightId() }, takeoffs)), ...flights];
+    onFlights(next);
+    setNote(`${parsed.length} flug flutt inn.`);
+    setPaste('');
+  }
+
+  async function onFile(file: File | null, source: FlightRecord['source']) {
+    if (!file) return;
+    const text = await file.text();
+    await importText(text, source);
+  }
+
+  function addManual() {
+    const flight = attachTakeoff({
+      id: newFlightId(),
+      source: 'manual',
+      flownOn: manual.date || today,
+      startedAt: manual.date ? `${manual.date}T12:00:00Z` : null,
+      durationMin: manual.duration ? Number(manual.duration.replace(',', '.')) : null,
+      maxAltM: manual.alt ? Number(manual.alt.replace(',', '.')) : null,
+      maxDistanceKm: manual.distance ? Number(manual.distance.replace(',', '.')) : null,
+      launchLat: manual.lat ? Number(manual.lat.replace(',', '.')) : null,
+      launchLon: manual.lon ? Number(manual.lon.replace(',', '.')) : null,
+      toId: null,
+      toName: manual.site || null,
+      notes: '',
+    }, takeoffs);
+    onFlights([flight, ...flights]);
+    setNote('Flug skráð.');
+  }
+
+  return (
+    <div className="modal user-modal" role="presentation" onClick={onClose}>
+      <div className="sheet user-sheet" role="dialog" aria-modal="true" aria-labelledby="user-title" onClick={(event) => event.stopPropagation()}>
+        <header className="sheet-head">
+          <h2 id="user-title">{userId ? 'Notandi' : 'Innskráning'}</h2>
+          <button type="button" onClick={onClose}>Loka</button>
+        </header>
+        {schemaNote && <p className="banner compact" role="status">{schemaNote}</p>}
+        {note && <p className="quiet" role="status">{note}</p>}
+
+        <div className="seg user-tabs" role="tablist" aria-label="Notandi">
+          <button type="button" role="tab" aria-selected={tab === 'adgangur'} onClick={() => setTab('adgangur')}>Aðgangur</button>
+          <button type="button" role="tab" aria-selected={tab === 'flugbok'} onClick={() => setTab('flugbok')}>Flugbók</button>
+          <button type="button" role="tab" aria-selected={tab === 'vinalisti'} onClick={() => setTab('vinalisti')}>Vinalisti</button>
+          <button type="button" role="tab" aria-selected={tab === 'skilabod'} onClick={() => setTab('skilabod')}>
+            Skilaboð{unread ? ` · ${unread}` : ''}
+          </button>
+          <button type="button" role="tab" aria-selected={tab === 'askoranir'} onClick={() => setTab('askoranir')}>Áskoranir</button>
+        </div>
+
+        {tab === 'adgangur' && (
+          <section>
+            {!userId ? (
+              <>
+                <div className="seg" role="tablist" aria-label="Aðgangur">
+                  <button type="button" aria-selected={mode === 'inn'} onClick={() => setMode('inn')}>Skrá inn</button>
+                  <button type="button" aria-selected={mode === 'nyskraning'} onClick={() => setMode('nyskraning')}>Nýskráning</button>
+                </div>
+                <form className="user-form" onSubmit={(event) => { event.preventDefault(); void submitAuth(); }}>
+                  <label>Netfang<input type="email" value={formEmail} onChange={(event) => setFormEmail(event.target.value)} required /></label>
+                  <label>Lykilorð<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={6} /></label>
+                  {mode === 'nyskraning' && (
+                    <>
+                      <label>Notandanafn<input type="text" value={username} onChange={(event) => setUsername(event.target.value)} required minLength={3} /></label>
+                      <label>Birtingarnafn<input type="text" value={displayName} onChange={(event) => setDisplayName(event.target.value)} /></label>
+                    </>
+                  )}
+                  <button type="submit" disabled={busy}>{mode === 'inn' ? 'Skrá inn' : 'Nýskrá'}</button>
+                </form>
+                <p className="quiet">Án innskráningar vistast flognir staðir, uppáhöld og flugbók í þessum vafra.</p>
+              </>
+            ) : (
+              <>
+                <p><strong>{profile.displayName || profile.username || email}</strong></p>
+                <p className="quiet-inline">{email}</p>
+                <label className="notify-toggle">
+                  <input
+                    type="checkbox"
+                    checked={profile.flighttrackEnabled}
+                    onChange={(event) => onProfile({ ...profile, flighttrackEnabled: event.target.checked })}
+                  />
+                  Virkja flugtrack
+                </label>
+                <label className="notify-toggle">
+                  <input
+                    type="checkbox"
+                    checked={profile.shareFlightsWithFriends}
+                    onChange={(event) => onProfile({ ...profile, shareFlightsWithFriends: event.target.checked })}
+                  />
+                  Deila flugtrack með vinum
+                </label>
+                <label className="notify-toggle">
+                  <input
+                    type="checkbox"
+                    checked={profile.challengeNotificationsEnabled}
+                    onChange={(event) => onProfile({ ...profile, challengeNotificationsEnabled: event.target.checked })}
+                  />
+                  Fá tilkynningu þegar vinur tekur áskorun eða bætir met
+                </label>
+                <button type="button" onClick={() => { void signOutCloud().then(onSignedOut); }}>Skrá út</button>
+              </>
+            )}
+            {!userId && (
+              <label className="notify-toggle">
+                <input
+                  type="checkbox"
+                  checked={profile.flighttrackEnabled}
+                  onChange={(event) => onProfile({ ...profile, flighttrackEnabled: event.target.checked })}
+                />
+                Virkja flugtrack
+              </label>
+            )}
+          </section>
+        )}
+
+        {tab === 'flugbok' && (
+          <section className="flightbook">
+            <h3>Flugbók & flugtrack</h3>
+            <label>Flightlog.org notandi
+              <input type="text" value={profile.flightlogUserId} onChange={(event) => onProfile({ ...profile, flightlogUserId: event.target.value })} />
+            </label>
+            {profile.flightlogUserId && (
+              <p><a href={flightlogUrl(profile.flightlogUserId)} target="_blank" rel="noreferrer">Opna Flightlog.org flugbók</a></p>
+            )}
+            <label>Syride notandi
+              <input type="text" value={profile.syrideUsername} onChange={(event) => onProfile({ ...profile, syrideUsername: event.target.value })} />
+            </label>
+            {profile.syrideUsername && (
+              <p><a href={syrideUrl(profile.syrideUsername)} target="_blank" rel="noreferrer">Opna Syride prófíl</a></p>
+            )}
+            <label>Líma Flightlog / CSV
+              <textarea value={paste} onChange={(event) => setPaste(event.target.value)} rows={4} />
+            </label>
+            <button type="button" onClick={() => void importText(paste, 'flightlog')}>Flytja inn límda skrá</button>
+            <label>Hlaða upp .igc / .csv
+              <input type="file" accept=".igc,.csv,text/csv,text/plain" onChange={(event) => void onFile(event.target.files?.[0] ?? null, 'igc')} />
+            </label>
+            <h3>Skrá flug handvirkt</h3>
+            <div className="pair">
+              <label>Dagur<input type="date" value={manual.date} onChange={(event) => setManual({ ...manual, date: event.target.value })} /></label>
+              <label>Tökustaður<input type="text" value={manual.site} onChange={(event) => setManual({ ...manual, site: event.target.value })} /></label>
+              <label>Tími (mín)<input type="text" value={manual.duration} onChange={(event) => setManual({ ...manual, duration: event.target.value })} /></label>
+              <label>Vegalengd (km)<input type="text" value={manual.distance} onChange={(event) => setManual({ ...manual, distance: event.target.value })} /></label>
+              <label>Hæð (m)<input type="text" value={manual.alt} onChange={(event) => setManual({ ...manual, alt: event.target.value })} /></label>
+              <label>Breidd<input type="text" value={manual.lat} onChange={(event) => setManual({ ...manual, lat: event.target.value })} /></label>
+              <label>Lengd<input type="text" value={manual.lon} onChange={(event) => setManual({ ...manual, lon: event.target.value })} /></label>
+            </div>
+            <button type="button" onClick={addManual}>Vista flug</button>
+            <ul className="flight-list">
+              {flights.map((flight) => (
+                <li key={flight.id}>
+                  <strong>{flight.toName ?? 'Óþekktur staður'}</strong>
+                  <span className="num">{flight.flownOn ?? '—'} · {formatDurationMin(flight.durationMin)} · {formatMs(flight.maxDistanceKm)} km</span>
+                </li>
+              ))}
+            </ul>
+            {!flights.length && <p className="quiet">Engin flug skráð enn.</p>}
+          </section>
+        )}
+
+        {tab === 'vinalisti' && (
+          <section>
+            {!userId ? <p className="quiet">Skráðu þig inn til að nota vinalista.</p> : (
+              <>
+                <form onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!userId) return;
+                  void searchProfiles(friendQuery, userId).then((result) => {
+                    setHits(result.data);
+                    if (result.error) setNote(result.error);
+                  });
+                }}>
+                  <label>Leita að flugmanni
+                    <input type="search" value={friendQuery} onChange={(event) => setFriendQuery(event.target.value)} />
+                  </label>
+                  <button type="submit">Leita</button>
+                </form>
+                <ul className="friend-list">
+                  {hits.map((hit) => (
+                    <li key={hit.id}>
+                      <span>{hit.display_name || hit.username}</span>
+                      <button type="button" onClick={() => { if (userId) void sendFriendRequest(userId, hit.id).then(() => refreshSocial()); }}>Senda vinabeiðni</button>
+                    </li>
+                  ))}
+                </ul>
+                {incoming.length > 0 && <h3>Vinabeiðnir</h3>}
+                <ul className="friend-list">
+                  {incoming.map((row) => {
+                    const person = people.find((item) => item.id === row.requester_id);
+                    return (
+                      <li key={row.id}>
+                        <span>{person?.display_name || person?.username || 'Flugmaður'}</span>
+                        <button type="button" onClick={() => void respondFriendRequest(row.id, 'accepted').then(() => refreshSocial())}>Samþykkja</button>
+                        <button type="button" onClick={() => void respondFriendRequest(row.id, 'declined').then(() => refreshSocial())}>Hafna</button>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {outgoing.length > 0 && <p className="quiet">{outgoing.length} beiðni bíður svars.</p>}
+                <h3>Vinir</h3>
+                <ul className="friend-list">
+                  {acceptedFriends.map((friend) => (
+                    <li key={friend.id}>
+                      <span>
+                        {friend.profile?.display_name || friend.profile?.username || 'Vinur'}
+                        <span className="quiet-inline"> · {friendFlown[friend.id] ?? 0} staðir flognir</span>
+                      </span>
+                      <button type="button" onClick={() => { setChatFriend(friend.id); setTab('skilabod'); }}>Senda skilaboð</button>
+                      <button type="button" onClick={() => void removeFriendship(friend.friendship.id).then(() => refreshSocial())}>Fjarlægja</button>
+                    </li>
+                  ))}
+                </ul>
+                {!acceptedFriends.length && <p className="quiet">Engir vinir enn.</p>}
+              </>
+            )}
+          </section>
+        )}
+
+        {tab === 'skilabod' && (
+          <section className="messenger">
+            {!userId ? <p className="quiet">Skráðu þig inn til að senda skilaboð.</p> : (
+              <>
+                <div className="seg messenger-friends">
+                  {acceptedFriends.map((friend) => (
+                    <button key={friend.id} type="button" aria-pressed={chatFriend === friend.id} onClick={() => setChatFriend(friend.id)}>
+                      {friend.profile?.display_name || friend.profile?.username || 'Vinur'}
+                    </button>
+                  ))}
+                </div>
+                {!chatFriend && <p className="quiet">Veldu vin til að spjalla.</p>}
+                {chatFriend && (
+                  <>
+                    <ol className="message-list">
+                      {messages.map((message) => (
+                        <li key={message.id} className={message.sender_id === userId ? 'mine' : 'theirs'}>
+                          {message.body}
+                        </li>
+                      ))}
+                    </ol>
+                    <form onSubmit={(event) => {
+                      event.preventDefault();
+                      if (!userId || !chatFriend || !draft.trim()) return;
+                      void sendMessage(userId, chatFriend, draft.trim()).then(() => {
+                        setDraft('');
+                        return loadMessages(userId, chatFriend).then((result) => setMessages(result.data));
+                      });
+                    }}>
+                      <label>Skilaboð
+                        <input type="text" value={draft} onChange={(event) => setDraft(event.target.value)} />
+                      </label>
+                      <button type="submit">Senda</button>
+                    </form>
+                  </>
+                )}
+              </>
+            )}
+          </section>
+        )}
+
+        {tab === 'askoranir' && (
+          <section>
+            {!userId && <p className="quiet">Áskoranir birtast hér. Skráðu þig inn til að taka þátt með vinum.</p>}
+            {(['weekly', 'monthly'] as const).map((period) => (
+              <div key={period}>
+                <h3>{period === 'weekly' ? 'Vikulegar' : 'Mánaðarlegar'}</h3>
+                <ul className="challenge-list">
+                  {challenges.filter((item) => item.period === period).map((challenge) => {
+                    const progress = challengeProgress(challenge, flights, today);
+                    return (
+                      <li key={challenge.id}>
+                        <button type="button" className="challenge-pick" onClick={() => {
+                          setOpenChallenge(challenge.id);
+                          void loadChallengeEntries(challenge.id).then((result) => setEntries(result.data));
+                        }}>
+                          <strong>{challenge.title}</strong>
+                          <span className="quiet-inline">{challenge.description}</span>
+                          <span className="num">Þitt gildi: {metricLabel(challenge.metric, progress)}</span>
+                        </button>
+                        {userId && (
+                          <button type="button" onClick={() => {
+                            void upsertChallengeEntry(challenge.id, userId, progress, true).then(async () => {
+                              await notifyFriends({
+                                actorId: userId,
+                                friendIds: acceptedFriends.map((friend) => friend.id),
+                                kind: 'challenge_join',
+                                challengeId: challenge.id,
+                                body: `${profile.displayName || profile.username || 'Vinur'} tók þátt í ${challenge.title}`,
+                              });
+                              setNote('Þátttaka skráð.');
+                            });
+                          }}>Taka þátt</button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+            {openChallenge && (
+              <div className="leaderboard">
+                <h3>Staðan</h3>
+                <ol>
+                  {entries.map((entry) => {
+                    const person = people.find((item) => item.id === entry.user_id);
+                    const challenge = challenges.find((item) => item.id === openChallenge);
+                    return (
+                      <li key={entry.id}>
+                        {person?.display_name || person?.username || (entry.user_id === userId ? 'Þú' : 'Flugmaður')}
+                        {' · '}
+                        {challenge ? metricLabel(challenge.metric, Number(entry.best_value)) : entry.best_value}
+                      </li>
+                    );
+                  })}
+                </ol>
+                {userId && (
+                  <form onSubmit={(event) => {
+                    event.preventDefault();
+                    const challenge = challenges.find((item) => item.id === openChallenge);
+                    const value = Number(manualValue.replace(',', '.'));
+                    if (!challenge || !Number.isFinite(value) || !userId) return;
+                    void upsertChallengeEntry(challenge.id, userId, value, true).then(async () => {
+                      await notifyFriends({
+                        actorId: userId,
+                        friendIds: acceptedFriends.map((friend) => friend.id),
+                        kind: 'challenge_record',
+                        challengeId: challenge.id,
+                        body: `${profile.displayName || profile.username || 'Vinur'} bætti met í ${challenge.title}`,
+                      });
+                      const result = await loadChallengeEntries(challenge.id);
+                      setEntries(result.data);
+                    });
+                  }}>
+                    <label>Skrá staðfesta tilraun
+                      <input type="text" value={manualValue} onChange={(event) => setManualValue(event.target.value)} />
+                    </label>
+                    <button type="submit">Uppfæra met</button>
+                  </form>
+                )}
+              </div>
+            )}
+            {userId && (
+              <form className="user-form" onSubmit={(event) => {
+                event.preventDefault();
+                if (!customTitle.trim() || !userId) return;
+                void createChallenge({
+                  title: customTitle.trim(),
+                  description: 'Sérsniðin áskorun með vinum.',
+                  period: customPeriod,
+                  metric: customMetric,
+                  createdBy: userId,
+                }).then(() => loadChallenges().then((result) => setChallenges(result.data)));
+                setCustomTitle('');
+              }}>
+                <h3>Ný áskorun</h3>
+                <label>Heiti<input type="text" value={customTitle} onChange={(event) => setCustomTitle(event.target.value)} /></label>
+                <label>Tímabil
+                  <select value={customPeriod} onChange={(event) => setCustomPeriod(event.target.value as ChallengePeriod)}>
+                    <option value="weekly">Vikuleg</option>
+                    <option value="monthly">Mánaðarleg</option>
+                  </select>
+                </label>
+                <label>Mælikvarði
+                  <select value={customMetric} onChange={(event) => setCustomMetric(event.target.value as ChallengeMetric)}>
+                    <option value="distance_km">Vegalengd</option>
+                    <option value="duration_min">Flugtími</option>
+                    <option value="flights_count">Fjöldi fluga</option>
+                    <option value="max_alt_m">Hæð</option>
+                    <option value="to_count">Tökustaðir</option>
+                  </select>
+                </label>
+                <button type="submit">Stofna áskorun</button>
+              </form>
+            )}
+          </section>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function friendsOnTakeoff(
+  toId: string,
+  friends: Array<{ id: string; name: string; flights: FlightRecord[] }>,
+): Array<{ id: string; name: string; bestKm: number | null; bestMin: number | null }> {
+  return friends.flatMap((friend) => {
+    const stats = statsForTakeoff(friend.flights, toId);
+    if (!stats.flightCount) return [];
+    return [{ id: friend.id, name: friend.name, bestKm: stats.longestKm, bestMin: stats.longestMin }];
+  });
+}

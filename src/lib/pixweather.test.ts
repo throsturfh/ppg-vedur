@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { knotsToMs, lclCloudBaseM, mapPixWeatherFeed, parsePixWeatherFeed } from './pixweather';
+import { knotsToMs, lclCloudBaseM, mapPixWeatherFeed, parsePixObservations, parsePixPhotos, parsePixWeatherFeed } from './pixweather';
 
 const sample = {
   fetchedAt: '2026-12-19T14:59:38Z',
@@ -88,5 +88,32 @@ describe('PIXWeather parsing', () => {
     expect(parsePixWeatherFeed(null)).toBeNull();
     expect(mapPixWeatherFeed({ stations: 'nope' })).toEqual([]);
     expect(mapPixWeatherFeed(sample).some((station) => station.name === 'Erlendis')).toBe(false);
+  });
+
+  it('parses 24h photos newest-first and recent observations', () => {
+    const photos = parsePixPhotos([
+      { cameraId: 2, photoUrl: 'https://photos.pixweather.io/b_2.jpg', thumbnailUrl: 'https://photos.pixweather.io/tb.jpg', timestampUtc: '2026-12-19T12:00:00Z' },
+      { cameraId: 1, photoUrl: 'https://photos.pixweather.io/a_1.jpg', thumbnailUrl: 'https://photos.pixweather.io/ta.jpg', timestampUtc: '2026-12-19T14:00:00Z' },
+    ]);
+    expect(photos[0].cameraId).toBe(1);
+    expect(photos).toHaveLength(2);
+    const observations = parsePixObservations([
+      { timestampUtc: '2026-12-19T13:00:00Z', temperatureC: -3, pressureQnhHpa: 990, pressureHpa: 988, windDirDeg: 80, windSpeedKts: 6, windGustKts: 8 },
+      { timestampUtc: '2026-12-19T14:00:00Z', temperatureC: -2, pressureQnhHpa: 991, pressureHpa: 989, windDirDeg: 90, windSpeedKts: 7, windGustKts: 9 },
+    ]);
+    expect(observations[0].timestampUtc).toBe('2026-12-19T14:00:00Z');
+    expect(observations[0].pressureQnhHpa).toBe(991);
+    const feed = parsePixWeatherFeed({
+      stations: [{
+        ...sample.stations[0],
+        photos,
+        observations,
+      }],
+    });
+    expect(feed?.stations[0].photos).toHaveLength(2);
+    expect(feed?.stations[0].observations[0].windSpeedKts).toBe(7);
+    const mapped = mapPixWeatherFeed({ stations: [{ ...sample.stations[0], photos, observations }] });
+    expect(mapped[0].photos).toHaveLength(2);
+    expect(mapped[0].observations).toHaveLength(2);
   });
 });

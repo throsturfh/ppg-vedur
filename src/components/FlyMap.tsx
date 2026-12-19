@@ -20,7 +20,9 @@ import type { Theme } from '../lib/theme';
 import { takeoffMarkerSize, takeoffPieSvg } from '../lib/toMarker';
 import type { MapBounds } from '../lib/viewport';
 import { WIND_LEGEND_TICKS, windLegendGradient } from '../lib/windColor';
-import type { Sector, StationObservation, Status, Takeoff } from '../types';
+import { stationPhotos } from '../lib/pixPhotos';
+import type { PixPhoto, Sector, StationObservation, Status, Takeoff } from '../types';
+import { PhotoCarousel } from './PhotoCarousel';
 import { WebcamLightbox } from './WebcamLightbox';
 
 export const ICELAND_VIEW = { lat: 64.9, lon: -18.6, zoom: 6 };
@@ -123,6 +125,7 @@ export function FlyMap({
   stationFavorites,
   stationFocusId,
   stationFocusToken,
+  flownIds,
   onSelect,
   onPick,
   onBounds,
@@ -148,6 +151,7 @@ export function FlyMap({
   stationFavorites: string[];
   stationFocusId: string | null;
   stationFocusToken: number;
+  flownIds: string[];
   onSelect: (id: string) => void;
   onPick: (lat: number, lon: number) => void;
   onBounds: (bounds: MapBounds) => void;
@@ -169,11 +173,14 @@ export function FlyMap({
   const pendingPopupId = useRef<string | null>(null);
   const [locateNote, setLocateNote] = useState('');
   const [lightbox, setLightbox] = useState<{ src: string; title: string } | null>(null);
+  const [carousel, setCarousel] = useState<{ photos: PixPhoto[]; title: string } | null>(null);
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
   const dataRef = useRef({
-    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
+    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
   });
   dataRef.current = {
-    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
+    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
   };
 
   useEffect(() => {
@@ -267,7 +274,11 @@ export function FlyMap({
           clickEvent.preventDefault();
           const src = open.dataset.webcam;
           const title = open.dataset.title || 'Vefmyndavél';
-          if (src) setLightbox({ src, title });
+          const stationId = root.querySelector<HTMLElement>('.popup')?.dataset.stationId;
+          const station = dataRef.current.stations.find((item) => item.id === stationId);
+          const photos = stationPhotos(station);
+          if (photos.length) setCarousel({ photos, title: station?.name ?? title });
+          else if (src) setLightbox({ src, title });
         });
       }
       root.querySelectorAll<HTMLButtonElement>('.cam-switch-btn').forEach((button) => {
@@ -326,13 +337,23 @@ export function FlyMap({
     let alive = true;
     const frame = requestAnimationFrame(() => {
       if (!alive || mapRef.current !== map) return;
-      map.invalidateSize();
+      map.invalidateSize({ animate: false });
       paint();
       report();
     });
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      if (!alive || mapRef.current !== map) return;
+      requestAnimationFrame(() => {
+        if (!alive || mapRef.current !== map) return;
+        map.invalidateSize({ animate: false });
+        streamsRef.current?.setTabVisible(visibleRef.current);
+      });
+    });
+    observer?.observe(el);
     return () => {
       alive = false;
       cancelAnimationFrame(frame);
+      observer?.disconnect();
       map.off('zoomend', redraw);
       map.off('moveend', report);
       map.off('zoomend', report);
@@ -355,7 +376,8 @@ export function FlyMap({
 
   const spotSig = spots.map((spot) => `${spot.id}:${spot.status}:${spot.sectors.map((sector) => `${sector.start}-${sector.end}`).join(',')}`).join('|')
     + `#${selectedId ?? ''}:${showTo}:${selectedDir ?? ''}:${radius ? `${radius.lat}:${radius.lon}:${radius.km}` : ''}:${picking}:${theme}`
-    + `:rotor:${rotor ? `${rotor.ridgeLat}:${rotor.ridgeLon}:${rotor.reachM}:${rotor.windMs}` : ''}`;
+    + `:rotor:${rotor ? `${rotor.ridgeLat}:${rotor.ridgeLon}:${rotor.reachM}:${rotor.windMs}` : ''}`
+    + `:flown:${flownIds.join(',')}`;
   const stationSig = `${showStations}:${stations.map((station) => `${station.id}:${station.windMs}:${station.dirDeg}:${station.tempC}:${station.time}:${station.cameras?.map((camera) => camera.photoUrl).join('+') ?? ''}`).join(',')}`;
 
   useEffect(() => {
@@ -385,7 +407,7 @@ export function FlyMap({
     if (!map) return;
     const frame = requestAnimationFrame(() => {
       if (mapRef.current !== map) return;
-      map.invalidateSize();
+      map.invalidateSize({ animate: false });
       streamsRef.current?.setTabVisible(true);
       dataRef.current.onBounds(readBounds(map));
     });
@@ -566,9 +588,11 @@ export function FlyMap({
           L.DomEvent.stopPropagation(event);
           dataRef.current.onSelect(spot.id);
         });
+        const flown = data.flownIds.includes(spot.id);
+        const tipName = flown ? `✓ ${spot.name}` : spot.name;
         const showLabel = isSelected || zoom >= 10 || (zoom >= 8.5 && data.spots.length < 18);
         if (showLabel) {
-          marker.bindTooltip(spot.name, {
+          marker.bindTooltip(tipName, {
             permanent: true,
             direction: 'right',
             offset: [10, 0],
@@ -577,7 +601,7 @@ export function FlyMap({
             pane: 'tooltipPane',
           });
         } else {
-          marker.bindTooltip(spot.name, { direction: 'top', opacity: 1, sticky: true, pane: 'tooltipPane' });
+          marker.bindTooltip(tipName, { direction: 'top', opacity: 1, sticky: true, pane: 'tooltipPane' });
         }
         marker.addTo(takeoffs);
         if (showLabel && !isSelected) {
@@ -656,8 +680,8 @@ export function FlyMap({
   }
 
   return (
-    <div className={`map-stage${visible ? '' : ' off'}`}>
-      <div ref={host} className={`${visible ? 'map-host' : 'map-host off'}${picking ? ' picking' : ''}`} />
+    <div className={`map-stage${visible ? '' : ' parked'}`}>
+      <div ref={host} className={`map-host${picking ? ' picking' : ''}`} />
       {visible && showStreams && (
         <div className="wind-legend" aria-hidden="true">
           <span className="wind-legend-bar" style={{ background: windLegendGradient() }} />
@@ -675,6 +699,7 @@ export function FlyMap({
         </div>
       )}
       {lightbox && <WebcamLightbox src={lightbox.src} title={lightbox.title} onClose={() => setLightbox(null)} />}
+      {carousel && <PhotoCarousel photos={carousel.photos} title={carousel.title} onClose={() => setCarousel(null)} />}
     </div>
   );
 }

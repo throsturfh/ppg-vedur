@@ -8,8 +8,11 @@ import { formatStationAge } from '../lib/stationAge';
 import { daylightLabel, hourIsDaylight, hourSolarMarker, twilightLabel, type SolarDay } from '../lib/solar';
 import { deepLinkUrl, shareSummary } from '../lib/share';
 import type { ProfileRow, Shear } from '../lib/profile';
+import { formatDurationMin, type ToFlightStats } from '../lib/flights';
+import { stationPhotos } from '../lib/pixPhotos';
 import type { HourSample, Rating, StationObservation, Status, Takeoff } from '../types';
 import { Star, WindArrow } from './icons';
+import { PhotoCarousel } from './PhotoCarousel';
 import { WebcamLightbox } from './WebcamLightbox';
 import { WindProfile } from './WindProfile';
 
@@ -53,6 +56,11 @@ export function Detail({
   compareOn,
   onToggleCompare,
   liveMeasuredMs,
+  flown,
+  onToggleFlown,
+  flighttrackOn,
+  flightStats,
+  friendsHere,
 }: {
   spot: Takeoff | null;
   rating: Rating | null;
@@ -78,11 +86,17 @@ export function Detail({
   compareOn: boolean;
   onToggleCompare: () => void;
   liveMeasuredMs: number | null;
+  flown: boolean;
+  onToggleFlown: () => void;
+  flighttrackOn: boolean;
+  flightStats: ToFlightStats | null;
+  friendsHere: Array<{ id: string; name: string; bestKm: number | null; bestMin: number | null }>;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
   const [camId, setCamId] = useState(1);
   const [lightbox, setLightbox] = useState<{ src: string; title: string } | null>(null);
+  const [carousel, setCarousel] = useState(false);
   useEffect(() => {
     const root = scroller.current;
     const node = root?.querySelector<HTMLElement>(`[data-hour="${hour}"]`);
@@ -149,7 +163,12 @@ export function Detail({
           {disagree && <span className="badge">Óvissa í spá</span>}
         </div>
         {spot && (
-          <button type="button" className="share" onClick={() => void share()}>{copied ? 'Afritað' : 'Deila'}</button>
+          <div className="detail-actions">
+            <button type="button" className={`pill flown-toggle${flown ? ' on' : ''}`} aria-pressed={flown} onClick={onToggleFlown}>
+              {flown ? '✓ Flogið hér' : 'Flogið hér'}
+            </button>
+            <button type="button" className="share" onClick={() => void share()}>{copied ? 'Afritað' : 'Deila'}</button>
+          </div>
         )}
       </header>
       {solar && (
@@ -235,7 +254,7 @@ export function Detail({
             <button
               type="button"
               className="webcam-open"
-              onClick={() => setLightbox({ src: activeCam.photoUrl, title: `${onsitePix.name} · Myndavél ${activeCam.id}` })}
+              onClick={() => setCarousel(true)}
             >
               <span className="webcam-frame">
                 <img className="webcam-shot" src={activeCam.photoUrl} alt={`Vefmyndavél ${onsitePix.name}`} />
@@ -274,6 +293,35 @@ export function Detail({
         </div>
       </section>
 
+      {flighttrackOn && flown && flightStats && (
+        <section className="flugtrack-card">
+          <h3>Flugtrack (þín met)</h3>
+          <dl>
+            <div><dt>Lengsta flug (km)</dt><dd className="num">{formatMs(flightStats.longestKm)}</dd></div>
+            <div><dt>Lengsti flugtími</dt><dd className="num">{formatDurationMin(flightStats.longestMin)}</dd></div>
+            <div><dt>Fjöldi fluga</dt><dd className="num">{flightStats.flightCount}</dd></div>
+            <div><dt>Hæsta hæð (m)</dt><dd className="num">{flightStats.highestM == null ? '—' : Math.round(flightStats.highestM)}</dd></div>
+            <div><dt>Síðasta flug</dt><dd className="num">{flightStats.lastFlight ?? '—'}</dd></div>
+          </dl>
+        </section>
+      )}
+      {flighttrackOn && friendsHere.length > 0 && (
+        <section className="friends-here">
+          <h3>Vinir á þessum TO</h3>
+          <ul>
+            {friendsHere.map((friend) => (
+              <li key={friend.id}>
+                {friend.name}
+                {' · '}
+                {formatMs(friend.bestKm)} km
+                {' · '}
+                {formatDurationMin(friend.bestMin)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <WindProfile rows={rows} shear={shear} loading={profileLoading} failed={profileFailed} />
 
       <details className="more">
@@ -289,6 +337,13 @@ export function Detail({
         )}
       </details>
       {lightbox && <WebcamLightbox src={lightbox.src} title={lightbox.title} onClose={() => setLightbox(null)} />}
+      {carousel && onsitePix && (
+        <PhotoCarousel
+          photos={stationPhotos(onsitePix)}
+          title={`${onsitePix.name} · 24 klst`}
+          onClose={() => setCarousel(false)}
+        />
+      )}
     </section>
   );
 }

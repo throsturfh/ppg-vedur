@@ -76,6 +76,23 @@ export interface PixCamera {
   timestampUtc: string;
 }
 
+export interface PixPhoto {
+  cameraId: 1 | 2;
+  photoUrl: string;
+  thumbnailUrl: string;
+  timestampUtc: string;
+}
+
+export interface PixObservation {
+  timestampUtc: string;
+  temperatureC: number | null;
+  pressureQnhHpa: number | null;
+  pressureHpa: number | null;
+  windDirDeg: number | null;
+  windSpeedKts: number | null;
+  windGustKts: number | null;
+}
+
 export interface StationObservation {
   id: string;
   name: string;
@@ -95,6 +112,8 @@ export interface StationObservation {
   dewpointC?: number | null;
   cameras?: PixCamera[];
   numCameras?: number;
+  photos?: PixPhoto[];
+  observations?: PixObservation[];
 }
 
 export interface StationProvider {

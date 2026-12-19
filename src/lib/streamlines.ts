@@ -70,7 +70,7 @@ export class WindStreamlines {
   setTabVisible(visible: boolean): void {
     this.tabVisible = visible;
     if (visible) {
-      this.map.invalidateSize();
+      this.map.invalidateSize({ animate: false });
       this.resize();
     }
     this.sync();

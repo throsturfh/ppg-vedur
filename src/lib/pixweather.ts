@@ -1,4 +1,4 @@
-import type { PixCamera, StationObservation } from '../types';
+import type { PixCamera, PixObservation, PixPhoto, StationObservation } from '../types';
 
 export const PIXWEATHER_FEED_URL = 'https://raw.githubusercontent.com/throsturfh/ppg-vedur/pixweather-data/pixweather.json';
 export const PIXWEATHER_SOURCE = 'PIXWeather';
@@ -29,6 +29,8 @@ export interface PixWeatherStation {
   numCameras: number;
   reading: PixWeatherReading | null;
   cameras: PixCamera[];
+  photos: PixPhoto[];
+  observations: PixObservation[];
 }
 
 export interface PixWeatherFeed {
@@ -90,6 +92,78 @@ export function cameraIdFromUrl(url: string): number | null {
   return null;
 }
 
+export function parsePixPhoto(value: unknown): PixPhoto | null {
+  if (!value || typeof value !== 'object') return null;
+  const row = value as Record<string, unknown>;
+  const photoUrl = text(row.photoUrl ?? row.photo_url ?? row.url);
+  if (!photoUrl) return null;
+  const rawId = num(row.cameraId ?? row.camera_id ?? row.id) ?? cameraIdFromUrl(photoUrl) ?? 1;
+  const cameraId: 1 | 2 = rawId === 2 ? 2 : 1;
+  return {
+    cameraId,
+    photoUrl,
+    thumbnailUrl: text(row.thumbnailUrl ?? row.thumbnail_url) || photoUrl,
+    timestampUtc: text(row.timestampUtc ?? row.timestampUTC ?? row.timestamp) || '',
+  };
+}
+
+export function parsePixPhotos(value: unknown, limit = 24): PixPhoto[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map(parsePixPhoto)
+    .filter((item): item is PixPhoto => item != null)
+    .sort((a, b) => String(b.timestampUtc).localeCompare(String(a.timestampUtc)))
+    .slice(0, limit);
+}
+
+export function photosFromCameras(cameras: PixCamera[]): PixPhoto[] {
+  return cameras.map((camera) => ({
+    cameraId: camera.id === 2 ? 2 : 1,
+    photoUrl: camera.photoUrl,
+    thumbnailUrl: camera.thumbnailUrl,
+    timestampUtc: camera.timestampUtc,
+  }));
+}
+
+export function parsePixObservation(value: unknown): PixObservation | null {
+  if (!value || typeof value !== 'object') return null;
+  const row = value as Record<string, unknown>;
+  const timestampUtc = text(row.timestampUtc ?? row.timestampUTC ?? row.timestamp);
+  const temperatureC = num(row.temperatureC ?? row.temperature);
+  const windSpeedKts = num(row.windSpeedKts);
+  if (!timestampUtc && temperatureC == null && windSpeedKts == null) return null;
+  const pressureQnhHpa = num(row.pressureQnhHpa ?? row.pressureQNH ?? row.pressureQnh);
+  const pressureHpa = num(row.pressureHpa ?? row.pressure) ?? pressureQnhHpa;
+  return {
+    timestampUtc,
+    temperatureC,
+    pressureQnhHpa: pressureQnhHpa ?? pressureHpa,
+    pressureHpa,
+    windDirDeg: num(row.windDirDeg ?? row.windAngle),
+    windSpeedKts,
+    windGustKts: num(row.windGustKts ?? row.windSpeedMaxKts),
+  };
+}
+
+export function parsePixObservations(value: unknown, limit = 10): PixObservation[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map(parsePixObservation)
+    .filter((item): item is PixObservation => item != null)
+    .sort((a, b) => String(b.timestampUtc).localeCompare(String(a.timestampUtc)))
+    .slice(0, limit);
+}
+
+export function observationsOrLatest(
+  observations: PixObservation[],
+  reading: PixWeatherReading | null,
+): PixObservation[] {
+  if (observations.length) return observations;
+  if (!reading) return [];
+  const fallback = parsePixObservation(reading);
+  return fallback ? [fallback] : [];
+}
+
 function parseReading(value: unknown): PixWeatherReading | null {
   if (!value || typeof value !== 'object') return null;
   const row = value as Record<string, unknown>;
@@ -116,6 +190,9 @@ export function parsePixWeatherStation(value: unknown): PixWeatherStation | null
   if (lat == null || lon == null || !shortName) return null;
   if (!inIceland(lat, lon)) return null;
   const cameras = Array.isArray(row.cameras) ? row.cameras.map(parseCamera).filter((item): item is PixCamera => item != null) : [];
+  const photos = parsePixPhotos(row.photos);
+  const reading = parseReading(row.reading);
+  const observations = observationsOrLatest(parsePixObservations(row.observations), reading);
   return {
     name: text(row.name ?? row.stationName) || shortName,
     shortName,
@@ -124,8 +201,10 @@ export function parsePixWeatherStation(value: unknown): PixWeatherStation | null
     lon,
     altitudeM: num(row.altitudeM ?? row.stationAltitude) ?? 0,
     numCameras: num(row.numCameras ?? row.stationNoCameras) ?? cameras.length,
-    reading: parseReading(row.reading),
+    reading,
     cameras,
+    photos: photos.length ? photos : photosFromCameras(cameras),
+    observations,
   };
 }
 
@@ -164,6 +243,8 @@ export function pixWeatherToObservation(station: PixWeatherStation): StationObse
     dewpointC: reading?.dewpointC ?? null,
     cameras: station.cameras,
     numCameras: station.numCameras,
+    photos: station.photos,
+    observations: station.observations,
   };
 }
 
