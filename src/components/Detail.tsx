@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { compassIs } from '../lib/direction';
 import { formatHour, formatM, formatMs, formatWhen } from '../lib/format';
 import { directionPhrase, STATUS_LABEL } from '../lib/rating';
-import type { ModelWind } from '../lib/models';
+import { daylightLabel, type SolarDay } from '../lib/solar';
+import { deepLinkUrl, shareSummary } from '../lib/share';
 import type { ProfileRow, Shear } from '../lib/profile';
 import type { FactorState, HourSample, Rating, Status, Takeoff } from '../types';
 import { Star, WindArrow } from './icons';
@@ -14,8 +15,6 @@ export interface TimelineHour {
   wind: number | null;
   dir: number | null;
 }
-
-const MODEL_ORDER = ['ECMWF', 'GFS', 'ICON'];
 
 function tone(states: FactorState[]): string {
   if (states.includes('fail')) return 'nogo';
@@ -34,14 +33,14 @@ export function Detail({
   hour,
   timeline,
   favorite,
+  solar,
+  disagree,
   onHour,
   onToggleFavorite,
   rows,
   shear,
   profileLoading,
   profileFailed,
-  models,
-  disagree,
   loading,
 }: {
   spot: Takeoff | null;
@@ -53,17 +52,18 @@ export function Detail({
   hour: number;
   timeline: TimelineHour[];
   favorite: boolean;
+  solar: SolarDay | null;
+  disagree: boolean;
   onHour: (hour: number) => void;
   onToggleFavorite: () => void;
   rows: ProfileRow[] | null;
   shear: Shear | null;
   profileLoading: boolean;
   profileFailed: boolean;
-  models: ModelWind[];
-  disagree: boolean;
   loading: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     const root = scroller.current;
     const node = root?.querySelector<HTMLElement>(`[data-hour="${hour}"]`);
@@ -73,6 +73,27 @@ export function Detail({
 
   const status: Status = rating?.status ?? 'unknown';
   const word = loading && !sample ? 'Sæki gögn…' : !sample && !loading ? 'Gögn vantar' : STATUS_LABEL[status];
+
+  async function share() {
+    if (!spot) return;
+    const url = deepLinkUrl(spot.id, day, hour);
+    const text = shareSummary({ spot, day, hour, status, sample, url });
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'PPG Veður', text, url });
+        return;
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
+    }
+  }
 
   return (
     <section className="card detail" aria-label="Valinn staður">
@@ -85,9 +106,12 @@ export function Detail({
             </button>
             <strong>{spot.name}</strong>
             <span>{presetLabel}</span>
+            {disagree && <span className="badge">Óvissa í spá</span>}
+            <button type="button" className="share" onClick={() => void share()}>{copied ? 'Afritað' : 'Deila'}</button>
           </p>
         )}
         <p className="when">{formatWhen(day, hour)}</p>
+        {solar && <p className="when">{daylightLabel(solar)}{solar.civilDawnMin != null && solar.polar == null ? ` · rökkur ${daylightLabel({ ...solar, sunriseMin: solar.civilDawnMin, sunsetMin: solar.civilDuskMin }).replace('Birta ', '')}` : ''}</p>}
       </div>
 
       <div className="hours" ref={scroller}>
@@ -137,42 +161,8 @@ export function Detail({
 
       <WindProfile rows={rows} shear={shear} loading={profileLoading} failed={profileFailed} />
 
-      {disagree && (
-        <p className="disagree">
-          Líkön greinir á
-          {models.map((model) => (
-            <span key={model.label}> · {model.label} {formatMs(model.wind)}{model.dir != null ? ` ${compassIs(model.dir)}` : ''}</span>
-          ))}
-          {' '}m/s
-        </p>
-      )}
-
       <details className="more">
         <summary>Nánar</summary>
-        <table className="models">
-          <thead>
-            <tr><th>Líkan</th><th>Vindur</th><th>Hviða</th><th>Átt</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th>Open-Meteo</th>
-              <td className="num">{formatMs(sample?.wind ?? null)}</td>
-              <td className="num">{formatMs(sample?.gust ?? null)}</td>
-              <td className="num">{sample?.dir == null ? '—' : `${compassIs(sample.dir)} ${Math.round(sample.dir)}°`}</td>
-            </tr>
-            {MODEL_ORDER.map((label) => {
-              const model = models.find((item) => item.label === label);
-              return (
-                <tr key={label}>
-                  <th>{label}</th>
-                  <td className="num">{formatMs(model?.wind ?? null)}</td>
-                  <td className="num">{formatMs(model?.gust ?? null)}</td>
-                  <td className="num">{model?.dir == null ? '—' : `${compassIs(model.dir)} ${Math.round(model.dir)}°`}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
         {spot?.note && <p className="note">{spot.note}</p>}
         {spot && (
           <p className="quiet">

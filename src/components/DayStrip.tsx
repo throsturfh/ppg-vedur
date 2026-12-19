@@ -14,7 +14,7 @@ export function DayStrip({
 }) {
   return (
     <section className="days" aria-label="Fluggluggar næstu daga">
-      <h2>Fluggluggar <span>{favoritesOnly ? 'stjörnur' : 'allir staðir'}</span></h2>
+      <h2>Fluggluggar <span>{favoritesOnly ? 'stjörnur' : 'dagsbirta'}</span></h2>
       <div className="day-row">
         {days.map((day) => {
           const date = Number(day.day.slice(8, 10));

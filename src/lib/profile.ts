@@ -22,7 +22,7 @@ export interface Shear {
   refAltitude: number | null;
 }
 
-export const PROFILE_STEPS = [0, 250, 500, 750, 1000, 1250, 1500, 1750, 2000];
+export const PROFILE_STEPS = [0, 300, 600, 1000, 1500, 2000];
 
 /** Drop a level that sits on top of another. Near the ground, keep the boundary-layer sample. */
 export function dedupeLevels(levels: LevelInput[], surfaceElevation: number | null): LevelInput[] {

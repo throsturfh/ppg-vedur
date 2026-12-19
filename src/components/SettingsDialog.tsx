@@ -6,9 +6,10 @@ import type { PresetId, ThresholdOverride } from '../types';
 const DIRS = ['N', 'NA', 'A', 'SA', 'S', 'SV', 'V', 'NV'] as const;
 
 const PRESET_NAME: Record<PresetId, string> = {
-  kennsla: 'Kennsla / byrjandi',
-  midlungs: 'Miðlungs',
-  reyndur: 'Reyndur',
+  kennsla: 'Kennsla',
+  byrjandi: 'Byrjandi',
+  medal: 'Meðal',
+  lengra: 'Lengra komnir',
 };
 
 function parseCoord(value: string): number | null {
@@ -20,6 +21,7 @@ export function SettingsDialog({
   preset,
   override,
   custom,
+  onPreset,
   onOverride,
   onReset,
   onAdd,
@@ -29,6 +31,7 @@ export function SettingsDialog({
   preset: PresetId;
   override: ThresholdOverride | undefined;
   custom: CustomSpot[];
+  onPreset: (preset: PresetId) => void;
   onOverride: (next: ThresholdOverride) => void;
   onReset: () => void;
   onAdd: (spot: CustomSpot) => void;
@@ -80,6 +83,11 @@ export function SettingsDialog({
           <h2 id="settings-title">Stillingar</h2>
           <button type="button" onClick={onClose}>Loka</button>
         </header>
+        <div className="presets settings-presets" role="group" aria-label="Reynsla">
+          {(Object.keys(PRESET_NAME) as PresetId[]).map((id) => (
+            <button key={id} type="button" aria-pressed={preset === id} onClick={() => onPreset(id)}>{PRESET_NAME[id]}</button>
+          ))}
+        </div>
         <p className="quiet">Mörk fyrir {PRESET_NAME[preset]}.</p>
         <Slider label="Hámarksvindur" unit="m/s" min={2} max={14} step={0.5} value={limits.windMax} onChange={(value) => setNumber('windMax', value)} />
         <Slider label="Hámarkshviða" unit="m/s" min={3} max={18} step={0.5} value={limits.gustMax} onChange={(value) => setNumber('gustMax', value)} />

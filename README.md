@@ -15,9 +15,10 @@ npm run dev
 
 ## Gögn
 
-- Spá: [Open-Meteo](https://open-meteo.com/) (ECMWF, GFS, ICON til samanburðar). Tölur eru aldrei áætlaðar þegar líkanið skilar engu.
+- Spá: [Open-Meteo](https://open-meteo.com/). Tölur eru aldrei áætlaðar þegar líkanið skilar engu. ECMWF, GFS og ICON eru aðeins notuð til að sýna `Óvissa í spá` þegar líkön greinir á.
+- Yfirlag á Korti: klukkustundarnet yfir Ísland (vindur og úrkoma) úr Open-Meteo.
 - Athuganir: [Veðurstofa Íslands](https://api.vedur.is/weather/).
-- Vind- og úrkomukort: [vedur.is/kort](https://www.vedur.is/kort/).
+- Vindkort: [vedur.is/kort](https://www.vedur.is/kort/) í innfelldum glugga, án tengils sem opnar nýjan flipa.
 - Tökustaðir: [hopp.la/ice](https://hopp.la/ice/) ásamt eigin stöðum í `localStorage`.
 - Kort: © OpenStreetMap, SRTM, © OpenTopoMap (CC-BY-SA).
 

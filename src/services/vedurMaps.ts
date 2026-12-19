@@ -1,4 +1,4 @@
-export type VedurMapKind = 'wind' | 'precipitation';
+export type VedurMapKind = 'wind';
 
 const ICELAND = { lat: 65.0608, lng: -19.175, zoom: 5.24 };
 
