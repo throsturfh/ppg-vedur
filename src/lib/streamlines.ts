@@ -2,17 +2,18 @@ import L from 'leaflet';
 import { STREAM_PANE, STREAM_PANE_Z } from './mapPanes';
 import { particleLife, particleStepPx, STREAMLINE_FADE } from './streamConfig';
 import { mapHasDrawSize, streamCanvasCssSize, streamCanvasPixelSize } from './streamPane';
+import {
+  spawnStreamParticle,
+  stepStreamParticle,
+  streamParticleOffCanvas,
+  type StreamParticle,
+} from './streamParticle';
 import type { Theme } from './theme';
 import { windParticleColor, windParticleOutline } from './windColor';
 import { buildWindGrid, particleScreenTravel, sampleWindGrid, stationsForWind, type WindGrid, type WindStation } from './windField';
 import type { StationObservation } from '../types';
 
-interface Particle {
-  lat: number;
-  lon: number;
-  age: number;
-  life: number;
-}
+type Particle = StreamParticle;
 
 export class WindStreamlines {
   private readonly map: L.Map;
@@ -188,10 +189,7 @@ export class WindStreamlines {
   }
 
   private fresh(): Particle {
-    const bounds = this.map.getBounds();
-    const lat = bounds.getSouth() + Math.random() * (bounds.getNorth() - bounds.getSouth());
-    const lon = bounds.getWest() + Math.random() * (bounds.getEast() - bounds.getWest());
-    return { lat, lon, age: 0, life: particleLife() };
+    return spawnStreamParticle(this.map.getSize(), particleLife());
   }
 
   private clear(): void {
@@ -211,22 +209,20 @@ export class WindStreamlines {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    const bounds = this.map.getBounds();
     const night = this.theme === 'nott';
 
     for (const particle of this.particles) {
-      const wind = this.grid ? sampleWindGrid(this.grid, particle.lat, particle.lon) : null;
+      const latLng = this.map.containerPointToLatLng([particle.x, particle.y]);
+      const wind = this.grid ? sampleWindGrid(this.grid, latLng.lat, latLng.lng) : null;
       if (!wind || wind.speed < 0.15) {
         Object.assign(particle, this.fresh());
         continue;
       }
-      const from = this.map.latLngToContainerPoint([particle.lat, particle.lon]);
       const px = particleStepPx(wind.speed);
       const step = particleScreenTravel(wind.u, wind.v, px);
-      const to = {
-        x: from.x + step.dx,
-        y: from.y + step.dy,
-      };
+      const next = stepStreamParticle(particle.x, particle.y, step.dx, step.dy);
+      const toX = next.x;
+      const toY = next.y;
       const color = windParticleColor(wind.speed, night);
       const outline = windParticleOutline(wind.speed, night);
       ctx.lineWidth = wind.speed >= 10 ? 1.85 : 1.35;
@@ -234,25 +230,23 @@ export class WindStreamlines {
         ctx.strokeStyle = outline;
         ctx.lineWidth += 1.1;
         ctx.beginPath();
-        ctx.moveTo(from.x, from.y);
-        ctx.lineTo(to.x, to.y);
+        ctx.moveTo(particle.x, particle.y);
+        ctx.lineTo(toX, toY);
         ctx.stroke();
         ctx.lineWidth -= 1.1;
       }
       ctx.strokeStyle = color;
       ctx.beginPath();
-      ctx.moveTo(from.x, from.y);
-      ctx.lineTo(to.x, to.y);
+      ctx.moveTo(particle.x, particle.y);
+      ctx.lineTo(toX, toY);
       ctx.stroke();
 
-      const next = this.map.containerPointToLatLng([to.x, to.y]);
-      particle.lat = next.lat;
-      particle.lon = next.lng;
+      particle.x = toX;
+      particle.y = toY;
       particle.age += 1;
-      const off = particle.lat < bounds.getSouth() || particle.lat > bounds.getNorth()
-        || particle.lon < bounds.getWest() || particle.lon > bounds.getEast()
-        || to.x < -8 || to.y < -8 || to.x > size.x + 8 || to.y > size.y + 8;
-      if (off || particle.age > particle.life) Object.assign(particle, this.fresh());
+      if (streamParticleOffCanvas(toX, toY, size) || particle.age > particle.life) {
+        Object.assign(particle, this.fresh());
+      }
     }
   }
 }

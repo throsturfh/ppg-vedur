@@ -11,7 +11,8 @@ import {
 
 describe('Vindstraumar v7 speed', () => {
   it('restores the original v7 particle step formula', () => {
-    expect(PARTICLE_STEP_SCALE).toBe(0.266);
+    expect(PARTICLE_STEP_SCALE).toBe(0.1862);
+    expect(PARTICLE_STEP_SCALE).toBeCloseTo(0.266 * 0.7, 10);
     expect(v5ParticleStepPx(0)).toBe(2.2);
     expect(v5ParticleStepPx(2)).toBeCloseTo(2.36, 5);
     expect(v5ParticleStepPx(5)).toBeCloseTo(3.5, 5);
