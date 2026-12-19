@@ -1,6 +1,6 @@
 export type Status = 'perfect' | 'flyable' | 'marginal' | 'nogo' | 'unknown';
 
-export type PresetId = 'kennsla' | 'byrjandi' | 'medal' | 'lengra';
+export type PresetId = 'kennsla' | 'flugmadur';
 
 export interface Sector {
   /** Degrees clockwise from north, inclusive. */

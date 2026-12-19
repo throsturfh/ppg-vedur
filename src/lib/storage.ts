@@ -23,7 +23,7 @@ export interface Store {
 }
 
 const EMPTY: Store = {
-  preset: 'medal',
+  preset: 'flugmadur',
   overrides: {},
   favorites: [],
   custom: [],
@@ -44,33 +44,42 @@ function validCustom(value: unknown): value is CustomSpot {
     && Number.isFinite(spot.lon);
 }
 
-function migratePreset(value: unknown): PresetId {
-  if (value === 'kennsla' || value === 'byrjandi' || value === 'medal' || value === 'lengra') return value;
-  if (value === 'midlungs') return 'medal';
-  if (value === 'reyndur') return 'lengra';
-  return 'medal';
+/** Keep Kennsla. Every older pilot preset becomes Flugmaður. */
+export function migratePreset(value: unknown): PresetId {
+  if (value === 'kennsla') return 'kennsla';
+  return 'flugmadur';
 }
 
-function migrateOverrides(value: unknown): Store['overrides'] {
+function asOverride(value: unknown): ThresholdOverride | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  return value as ThresholdOverride;
+}
+
+export function migrateOverrides(value: unknown): Store['overrides'] {
   if (!value || typeof value !== 'object') return {};
-  const raw = value as Record<string, ThresholdOverride>;
+  const raw = value as Record<string, unknown>;
   const next: Store['overrides'] = {};
-  if (raw.kennsla) next.byrjandi = raw.kennsla;
-  if (raw.midlungs) next.medal = raw.midlungs;
-  if (raw.reyndur) next.lengra = raw.reyndur;
-  if (raw.byrjandi) next.byrjandi = raw.byrjandi;
-  if (raw.medal) next.medal = raw.medal;
-  if (raw.lengra) next.lengra = raw.lengra;
-  if (raw.kennsla && !raw.byrjandi && (raw.byrjandi || raw.medal || raw.lengra)) next.kennsla = raw.kennsla;
+  const kennsla = asOverride(raw.kennsla);
+  if (kennsla) next.kennsla = kennsla;
+  const flugmadur = asOverride(raw.flugmadur)
+    ?? asOverride(raw.medal)
+    ?? asOverride(raw.midlungs)
+    ?? asOverride(raw.byrjandi)
+    ?? asOverride(raw.lengra)
+    ?? asOverride(raw.reyndur);
+  if (flugmadur) next.flugmadur = flugmadur;
   return next;
 }
 
-function read(raw: string | null, legacy: boolean): Store {
-  if (!raw) return { ...EMPTY, overrides: {}, favorites: [], custom: [], area: { ...DEFAULT_AREA, regions: ['allt'] } };
+function emptyStore(): Store {
+  return { ...EMPTY, overrides: {}, favorites: [], custom: [], area: { ...DEFAULT_AREA, regions: ['allt'] } };
+}
+
+function read(raw: string | null): Store {
+  if (!raw) return emptyStore();
   const parsed = JSON.parse(raw) as Partial<Store> & { preset?: string };
-  const preset = legacy && parsed.preset === 'kennsla' ? 'byrjandi' : migratePreset(parsed.preset);
   return {
-    preset,
+    preset: migratePreset(parsed.preset),
     overrides: migrateOverrides(parsed.overrides),
     favorites: Array.isArray(parsed.favorites) ? parsed.favorites.filter((id): id is string => typeof id === 'string') : [],
     custom: Array.isArray(parsed.custom) ? parsed.custom.filter(validCustom) : [],
@@ -80,17 +89,15 @@ function read(raw: string | null, legacy: boolean): Store {
 }
 
 export function loadStore(): Store {
-  if (typeof localStorage === 'undefined') {
-    return { ...EMPTY, overrides: {}, favorites: [], custom: [], area: { ...DEFAULT_AREA, regions: ['allt'] } };
-  }
+  if (typeof localStorage === 'undefined') return emptyStore();
   try {
     const current = localStorage.getItem(KEY);
-    if (current) return read(current, false);
+    if (current) return read(current);
     const legacy = localStorage.getItem(LEGACY);
-    if (legacy) return read(legacy, true);
-    return { ...EMPTY, overrides: {}, favorites: [], custom: [], area: { ...DEFAULT_AREA, regions: ['allt'] } };
+    if (legacy) return read(legacy);
+    return emptyStore();
   } catch {
-    return { ...EMPTY, overrides: {}, favorites: [], custom: [], area: { ...DEFAULT_AREA, regions: ['allt'] } };
+    return emptyStore();
   }
 }
 

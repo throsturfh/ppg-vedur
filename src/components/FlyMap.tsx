@@ -3,6 +3,8 @@ import L from 'leaflet';
 import { destination, inwardWindArrow } from '../lib/arrow';
 import { compassIs } from '../lib/direction';
 import { formatMs } from '../lib/format';
+import { WindStreamlines } from '../lib/streamlines';
+import type { MapBounds } from '../lib/viewport';
 import type { Sector, StationObservation, Status, Takeoff } from '../types';
 
 const STATUS_COLOR: Record<Status, string> = {
@@ -12,6 +14,8 @@ const STATUS_COLOR: Record<Status, string> = {
   nogo: '#DC2626',
   unknown: '#64748B',
 };
+
+export const ICELAND_VIEW = { lat: 64.9, lon: -18.6, zoom: 6 };
 
 export interface MapSpot extends Takeoff {
   status: Status;
@@ -52,52 +56,69 @@ function overlaps(a: DOMRect, b: DOMRect): boolean {
   return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
 }
 
+function readBounds(map: L.Map): MapBounds {
+  const bounds = map.getBounds();
+  return {
+    south: bounds.getSouth(),
+    west: bounds.getWest(),
+    north: bounds.getNorth(),
+    east: bounds.getEast(),
+  };
+}
+
 export function FlyMap({
   spots,
   stations,
   showTo,
   showStations,
+  showStreams,
   selectedId,
   selectedDir,
   selectedSectors,
   panToken,
+  resetToken,
   visible,
   radius,
   picking,
   onSelect,
   onPick,
+  onBounds,
 }: {
   spots: MapSpot[];
   stations: StationObservation[];
   showTo: boolean;
   showStations: boolean;
+  showStreams: boolean;
   selectedId: string | null;
   selectedDir: number | null;
   selectedSectors: Sector[];
   panToken: number;
+  resetToken: number;
   visible: boolean;
   radius: { lat: number; lon: number; km: number } | null;
   picking: boolean;
   onSelect: (id: string) => void;
   onPick: (lat: number, lon: number) => void;
+  onBounds: (bounds: MapBounds) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const toLayer = useRef<L.LayerGroup | null>(null);
   const stLayer = useRef<L.LayerGroup | null>(null);
   const markLayer = useRef<L.LayerGroup | null>(null);
+  const streamsRef = useRef<WindStreamlines | null>(null);
   const dataRef = useRef({
-    spots, stations, showTo, showStations, selectedId, selectedDir, selectedSectors, radius, picking, onSelect, onPick,
+    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, onSelect, onPick, onBounds,
   });
   dataRef.current = {
-    spots, stations, showTo, showStations, selectedId, selectedDir, selectedSectors, radius, picking, onSelect, onPick,
+    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, onSelect, onPick, onBounds,
   };
 
   useEffect(() => {
     const el = host.current;
     if (!el || mapRef.current) return;
     const map = L.map(el, { zoomControl: true, attributionControl: true, zoomSnap: 0.5 });
-    map.setView([64.9, -18.6], 6);
+    map.setView([ICELAND_VIEW.lat, ICELAND_VIEW.lon], ICELAND_VIEW.zoom);
     L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap, SRTM | &copy; OpenTopoMap (CC-BY-SA)',
       subdomains: 'abc',
@@ -107,20 +128,34 @@ export function FlyMap({
     toLayer.current = L.layerGroup().addTo(map);
     stLayer.current = L.layerGroup().addTo(map);
     mapRef.current = map;
-    const redraw = () => paint();
+    const streams = new WindStreamlines(map);
+    streamsRef.current = streams;
+    const redraw = () => { if (mapRef.current === map) paint(); };
+    const report = () => { if (mapRef.current === map) dataRef.current.onBounds(readBounds(map)); };
     const click = (event: L.LeafletMouseEvent) => {
       if (!dataRef.current.picking) return;
       dataRef.current.onPick(event.latlng.lat, event.latlng.lng);
     };
     map.on('zoomend', redraw);
+    map.on('moveend', report);
+    map.on('zoomend', report);
     map.on('click', click);
-    requestAnimationFrame(() => {
+    let alive = true;
+    const frame = requestAnimationFrame(() => {
+      if (!alive || mapRef.current !== map) return;
       map.invalidateSize();
       paint();
+      report();
     });
     return () => {
+      alive = false;
+      cancelAnimationFrame(frame);
       map.off('zoomend', redraw);
+      map.off('moveend', report);
+      map.off('zoomend', report);
       map.off('click', click);
+      streams.destroy();
+      streamsRef.current = null;
       map.remove();
       mapRef.current = null;
       toLayer.current = null;
@@ -131,17 +166,34 @@ export function FlyMap({
 
   const spotSig = spots.map((spot) => `${spot.id}:${spot.status}`).join('|')
     + `#${selectedId ?? ''}:${showTo}:${selectedDir ?? ''}:${radius ? `${radius.lat}:${radius.lon}:${radius.km}` : ''}:${picking}`;
-  const stationSig = `${showStations}:${stations.map((station) => station.id).join(',')}`;
+  const stationSig = `${showStations}:${stations.map((station) => `${station.id}:${station.windMs}:${station.dirDeg}`).join(',')}`;
 
   useEffect(() => {
     paint();
   }, [spotSig, stationSig, visible]);
 
   useEffect(() => {
+    streamsRef.current?.setStations(stations);
+  }, [stations]);
+
+  useEffect(() => {
+    streamsRef.current?.setEnabled(showStreams);
+  }, [showStreams]);
+
+  useEffect(() => {
+    streamsRef.current?.setTabVisible(visible);
+  }, [visible]);
+
+  useEffect(() => {
     if (!visible) return;
     const map = mapRef.current;
     if (!map) return;
-    requestAnimationFrame(() => map.invalidateSize());
+    const frame = requestAnimationFrame(() => {
+      if (mapRef.current !== map) return;
+      map.invalidateSize();
+      dataRef.current.onBounds(readBounds(map));
+    });
+    return () => cancelAnimationFrame(frame);
   }, [visible]);
 
   useEffect(() => {
@@ -151,6 +203,13 @@ export function FlyMap({
     if (!map || !spot) return;
     map.flyTo([spot.lat, spot.lon], Math.max(map.getZoom(), 8), { duration: 0.45 });
   }, [panToken, selectedId]);
+
+  useEffect(() => {
+    if (resetToken === 0) return;
+    const map = mapRef.current;
+    if (!map) return;
+    map.setView([ICELAND_VIEW.lat, ICELAND_VIEW.lon], ICELAND_VIEW.zoom);
+  }, [resetToken]);
 
   function paint() {
     const map = mapRef.current;
@@ -172,6 +231,25 @@ export function FlyMap({
         fillColor: '#0369A1',
         fillOpacity: 0.06,
       }).addTo(marks);
+      const center = L.circleMarker([data.radius.lat, data.radius.lon], {
+        radius: 7,
+        color: '#0369A1',
+        weight: 2,
+        fillColor: '#FFFFFF',
+        fillOpacity: 1,
+      });
+      center.addTo(marks);
+      const handle = L.marker([data.radius.lat, data.radius.lon], {
+        draggable: true,
+        autoPan: true,
+        icon: L.divIcon({ className: 'radius-handle', iconSize: [18, 18], iconAnchor: [9, 9] }),
+        keyboard: false,
+      });
+      handle.on('dragend', () => {
+        const point = handle.getLatLng();
+        dataRef.current.onPick(point.lat, point.lng);
+      });
+      handle.addTo(marks);
     }
 
     const selected = data.spots.find((spot) => spot.id === data.selectedId) ?? null;

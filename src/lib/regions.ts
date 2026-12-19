@@ -1,6 +1,7 @@
 export const LANDSHLUTAR = [
   'allt',
-  'sudvesturland',
+  'hofudborgarsvaedid',
+  'sudurnes',
   'sudurland',
   'vesturland',
   'nordurland',
@@ -12,12 +13,17 @@ export type Landshluti = (typeof LANDSHLUTAR)[number];
 
 export const LANDSHLUTI_LABEL: Record<Landshluti, string> = {
   allt: 'Allt landið',
-  sudvesturland: 'Suðvesturland',
+  hofudborgarsvaedid: 'Höfuðborgarsvæðið',
+  sudurnes: 'Suðurnes',
   sudurland: 'Suðurland',
   vesturland: 'Vesturland',
   nordurland: 'Norðurland',
   austurland: 'Austurland',
   vestfirdir: 'Vestfirðir',
+};
+
+const LEGACY_REGION: Record<string, Landshluti[]> = {
+  sudvesturland: ['hofudborgarsvaedid', 'sudurnes'],
 };
 
 export type AreaMode = 'landshlutar' | 'radius';
@@ -45,7 +51,7 @@ export function regionOf(lat: number, lon: number): Exclude<Landshluti, 'allt'> 
   if (lon >= -16.2) return 'austurland';
   if (lat >= 65.2 && lon > -20.9) return 'nordurland';
   if (lon <= -21.2 && lat >= 64.35) return 'vesturland';
-  if (lon <= -21.3 && lat < 64.4) return 'sudvesturland';
+  if (lon <= -21.3 && lat < 64.4) return lon <= -22.05 ? 'sudurnes' : 'hofudborgarsvaedid';
   return 'sudurland';
 }
 
@@ -69,20 +75,29 @@ export function inArea(lat: number, lon: number, area: AreaFilter): boolean {
 
 export function areaSummary(area: AreaFilter): string {
   if (area.mode === 'radius') {
-    const label = area.centerLabel.trim() || 'Hringur';
-    return `${label} · ${area.radiusKm} km`;
+    return `${area.radiusKm} km hringur`;
   }
   if (!area.regions.length || area.regions.includes('allt')) return 'Allt landið';
   return area.regions.map((id) => LANDSHLUTI_LABEL[id]).join(', ');
 }
 
+export function areaPillLabel(area: AreaFilter): string {
+  return `Svæði: ${areaSummary(area)} ▾`;
+}
+
+function migrateRegion(value: string): Landshluti[] {
+  if ((LANDSHLUTAR as readonly string[]).includes(value)) return [value as Landshluti];
+  return LEGACY_REGION[value] ?? [];
+}
+
 export function validArea(value: unknown): AreaFilter {
   if (!value || typeof value !== 'object') return { ...DEFAULT_AREA, regions: ['allt'] };
-  const raw = value as Partial<AreaFilter>;
+  const raw = value as Partial<AreaFilter> & { regions?: unknown };
   const mode: AreaMode = raw.mode === 'radius' ? 'radius' : 'landshlutar';
-  const regions: Landshluti[] = Array.isArray(raw.regions)
-    ? raw.regions.filter((item): item is Landshluti => typeof item === 'string' && (LANDSHLUTAR as readonly string[]).includes(item))
-    : ['allt'];
+  const migrated = Array.isArray(raw.regions)
+    ? raw.regions.flatMap((item) => (typeof item === 'string' ? migrateRegion(item) : []))
+    : ['allt' as Landshluti];
+  const unique = [...new Set(migrated)];
   const radiusKm = typeof raw.radiusKm === 'number' && Number.isFinite(raw.radiusKm)
     ? Math.min(250, Math.max(10, Math.round(raw.radiusKm)))
     : 50;
@@ -90,7 +105,7 @@ export function validArea(value: unknown): AreaFilter {
   const centerLon = typeof raw.centerLon === 'number' && Number.isFinite(raw.centerLon) ? raw.centerLon : null;
   return {
     mode,
-    regions: regions.length ? regions : ['allt'],
+    regions: unique.length ? unique : ['allt'],
     radiusKm,
     centerLat,
     centerLon,

@@ -1,6 +1,6 @@
 # PPG Veður
 
-Flugskilyrði fyrir svifvæng og PPG á Íslandi. Vikan, tökustaðir og veðurstöðvar á einum skjá.
+Flugskilyrði fyrir svifvæng og PPG á Íslandi. Vikan, tökustaðir, veðurstöðvar og lifandi vindstraumar á einum skjá.
 
 ## Keyrsla
 
@@ -17,7 +17,7 @@ npm run dev
 
 - Spá: [Open-Meteo](https://open-meteo.com/). Tölur eru aldrei áætlaðar þegar líkanið skilar engu. ECMWF, GFS og ICON eru aðeins notuð til að sýna `Óvissa í spá` þegar líkön greinir á.
 - Athuganir: [Veðurstofa Íslands](https://api.vedur.is/weather/).
-- Vindkort: [vedur.is/kort](https://www.vedur.is/kort/) í innfelldum glugga, án tengils sem opnar nýjan flipa. Kortið sjálft er án veðurspáyfirlags.
+- Vindkort: [vedur.is/kort](https://www.vedur.is/kort/) í innfelldum glugga, án tengils sem opnar nýjan flipa. Kortið sjálft er án veðurspáyfirlags. Lifandi vindstraumar á Korti eru reiknaðir úr sjálfvirkum stöðvum Veðurstofunnar.
 - Tökustaðir: [hopp.la/ice](https://hopp.la/ice/) ásamt eigin stöðum í `localStorage`.
 - Kort: © OpenStreetMap, SRTM, © OpenTopoMap (CC-BY-SA).
 
