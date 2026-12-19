@@ -48,14 +48,7 @@ function readBounds(map: L.Map): MapBounds {
   };
 }
 
-function addBasemap(map: L.Map, theme: Theme): L.TileLayer {
-  if (theme === 'nott') {
-    return L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap, &copy; CARTO',
-      subdomains: 'abcd',
-      maxZoom: 17,
-    }).addTo(map);
-  }
+function addBasemap(map: L.Map): L.TileLayer {
   return L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap, SRTM | &copy; OpenTopoMap (CC-BY-SA)',
     subdomains: 'abc',
@@ -130,7 +123,7 @@ export function FlyMap({
     if (!el || mapRef.current) return;
     const map = L.map(el, { zoomControl: true, attributionControl: true, zoomSnap: 0.5 });
     map.setView([ICELAND_VIEW.lat, ICELAND_VIEW.lon], ICELAND_VIEW.zoom);
-    tilesRef.current = addBasemap(map, dataRef.current.theme);
+    tilesRef.current = addBasemap(map);
     markLayer.current = L.layerGroup().addTo(map);
     toLayer.current = L.layerGroup().addTo(map);
     stLayer.current = L.layerGroup().addTo(map);
@@ -218,10 +211,6 @@ export function FlyMap({
   }, [visible]);
 
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    tilesRef.current?.remove();
-    tilesRef.current = addBasemap(map, theme);
     streamsRef.current?.setTheme(theme);
     paint();
   }, [theme]);

@@ -73,6 +73,10 @@ html, body {
   color: var(--ink);
 }
 
+html[data-theme="nott"] .leaflet-tile-pane {
+  filter: brightness(0.56) contrast(1.12) saturate(0.7);
+}
+
 button, input, select {
   font: inherit;
   color: inherit;

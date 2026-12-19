@@ -402,7 +402,7 @@ export default function App() {
         <p>
           Spá: <a href="https://open-meteo.com/">Open-Meteo</a>.
           Athuganir: <a href="https://www.vedur.is/">Veðurstofa Íslands</a>.
-          Kort: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://opentopomap.org/">OpenTopoMap</a>, <a href="https://carto.com/attributions">CARTO</a>.
+          Kort: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://opentopomap.org/">OpenTopoMap</a>.
           Tökustaðir: <a href="https://hopp.la/ice/">hopp.la</a>.
         </p>
       </footer>
