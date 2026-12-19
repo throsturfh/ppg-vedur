@@ -19,6 +19,6 @@ npm run dev
 - Athuganir: [Veðurstofa Íslands](https://api.vedur.is/weather/).
 - Vindkort: [vedur.is/kort](https://www.vedur.is/kort/) í innfelldum glugga, án tengils sem opnar nýjan flipa. Kortið sjálft er án veðurspáyfirlags. Lifandi vindstraumar á Korti eru reiknaðir úr sjálfvirkum stöðvum Veðurstofunnar.
 - Tökustaðir: [hopp.la/ice](https://hopp.la/ice/) ásamt eigin stöðum í `localStorage`.
-- Kort: © OpenStreetMap, SRTM, © OpenTopoMap (CC-BY-SA).
+- Kort: © OpenStreetMap, SRTM, © OpenTopoMap (CC-BY-SA) í Degi. Í Nótt: © OpenStreetMap, © CARTO.
 
 Vegagerðin (`gagnaveita.vegagerdin.is`) skilar JSON en sendir ekki `Access-Control-Allow-Origin`, svo vafrinn les það ekki. Veðurstofan ber margar sömu stöðvar. PixWeather (`https://api.pixweather.io/v1/latest`, haus `X-API-Key`) er sótt aðeins þegar `VITE_PIXWEATHER_KEY` er sett.

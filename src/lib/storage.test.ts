@@ -51,8 +51,24 @@ describe('loadStore', () => {
     expect(store.preset).toBe('flugmadur');
     expect(store.overrides.flugmadur).toEqual({ gustMax: 8 });
     expect(store.favorites).toEqual(['listed-hella']);
+    expect(store.theme).toBe('dagur');
     saveStore(store);
     expect(JSON.parse(memory.get('ppg-vedur-v3') ?? '{}').preset).toBe('flugmadur');
+  });
+
+  it('persists a saved Nótt theme and defaults missing theme to Dagur', () => {
+    const memory = new Map<string, string>([
+      ['ppg-vedur-v3', JSON.stringify({ preset: 'flugmadur', theme: 'nott', favorites: ['listed-hella'] })],
+    ]);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => { memory.set(key, value); },
+    });
+    const store = loadStore();
+    expect(store.theme).toBe('nott');
+    expect(store.favorites).toEqual(['listed-hella']);
+    saveStore({ ...store, theme: 'dagur' });
+    expect(JSON.parse(memory.get('ppg-vedur-v3') ?? '{}').theme).toBe('dagur');
   });
 
   it('preserves a saved Kennsla preset', () => {

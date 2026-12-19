@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#F1F5F9" />
+    <script>
+      try {
+        var saved = JSON.parse(localStorage.getItem('ppg-vedur-v3') || '{}');
+        if (saved.theme === 'nott') {
+          document.documentElement.setAttribute('data-theme', 'nott');
+          document.documentElement.style.colorScheme = 'dark';
+        }
+      } catch (e) {}
+    </script>
     <meta name="description" content="Flugskilyrði fyrir svifvæng og PPG á Íslandi." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />

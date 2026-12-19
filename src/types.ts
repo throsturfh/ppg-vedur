@@ -77,6 +77,7 @@ export interface StationObservation {
   windMs: number | null;
   gustMs: number | null;
   dirDeg: number | null;
+  tempC: number | null;
   time: string | null;
   source: string;
 }

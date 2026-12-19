@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { PRESETS, applyOverride } from '../lib/rating';
 import type { CustomSpot } from '../lib/storage';
+import type { Theme } from '../lib/theme';
 import type { PresetId, ThresholdOverride } from '../types';
 import { InstallSection } from './InstallButton';
 
@@ -18,9 +19,11 @@ function parseCoord(value: string): number | null {
 
 export function SettingsDialog({
   preset,
+  theme,
   override,
   custom,
   onPreset,
+  onTheme,
   onOverride,
   onReset,
   onAdd,
@@ -28,9 +31,11 @@ export function SettingsDialog({
   onClose,
 }: {
   preset: PresetId;
+  theme: Theme;
   override: ThresholdOverride | undefined;
   custom: CustomSpot[];
   onPreset: (preset: PresetId) => void;
+  onTheme: (theme: Theme) => void;
   onOverride: (next: ThresholdOverride) => void;
   onReset: () => void;
   onAdd: (spot: CustomSpot) => void;
@@ -82,6 +87,11 @@ export function SettingsDialog({
           <h2 id="settings-title">Stillingar</h2>
           <button type="button" onClick={onClose}>Loka</button>
         </header>
+        <p className="quiet theme-label">Útlit</p>
+        <div className="seg settings-theme" role="group" aria-label="Útlit: Dagur / Nótt">
+          <button type="button" aria-pressed={theme === 'dagur'} onClick={() => onTheme('dagur')}>Dagur</button>
+          <button type="button" aria-pressed={theme === 'nott'} onClick={() => onTheme('nott')}>Nótt</button>
+        </div>
         <div className="presets settings-presets" role="group" aria-label="Reynsla">
           {(Object.keys(PRESET_NAME) as PresetId[]).map((id) => (
             <button key={id} type="button" aria-pressed={preset === id} onClick={() => onPreset(id)}>{PRESET_NAME[id]}</button>

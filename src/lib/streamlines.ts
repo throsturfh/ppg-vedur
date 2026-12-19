@@ -1,4 +1,6 @@
 import L from 'leaflet';
+import { particleLife, particleStepPx, STREAMLINE_FADE } from './streamConfig';
+import type { Theme } from './theme';
 import { buildWindGrid, sampleWindGrid, stationsForWind, type WindGrid, type WindStation } from './windField';
 import type { StationObservation } from '../types';
 
@@ -8,8 +10,6 @@ interface Particle {
   age: number;
   life: number;
 }
-
-const FADE = 0.84;
 
 export class WindStreamlines {
   private readonly map: L.Map;
@@ -23,6 +23,7 @@ export class WindStreamlines {
   private paused = false;
   private enabled = true;
   private tabVisible = true;
+  private theme: Theme = 'dagur';
 
   constructor(map: L.Map) {
     this.map = map;
@@ -57,6 +58,10 @@ export class WindStreamlines {
   setTabVisible(visible: boolean): void {
     this.tabVisible = visible;
     this.sync();
+  }
+
+  setTheme(theme: Theme): void {
+    this.theme = theme;
   }
 
   destroy(): void {
@@ -148,7 +153,7 @@ export class WindStreamlines {
     const bounds = this.map.getBounds();
     const lat = bounds.getSouth() + Math.random() * (bounds.getNorth() - bounds.getSouth());
     const lon = bounds.getWest() + Math.random() * (bounds.getEast() - bounds.getWest());
-    return { lat, lon, age: 0, life: 40 + Math.random() * 70 };
+    return { lat, lon, age: 0, life: particleLife() };
   }
 
   private clear(): void {
@@ -160,13 +165,14 @@ export class WindStreamlines {
     const size = this.map.getSize();
     const ctx = this.ctx;
     ctx.globalCompositeOperation = 'destination-in';
-    ctx.fillStyle = `rgba(0,0,0,${FADE})`;
+    ctx.fillStyle = `rgba(0,0,0,${STREAMLINE_FADE})`;
     ctx.fillRect(0, 0, size.x, size.y);
     ctx.globalCompositeOperation = 'source-over';
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
     const bounds = this.map.getBounds();
+    const night = this.theme === 'nott';
 
     for (const particle of this.particles) {
       const wind = this.grid ? sampleWindGrid(this.grid, particle.lat, particle.lon) : null;
@@ -176,13 +182,17 @@ export class WindStreamlines {
       }
       const from = this.map.latLngToContainerPoint([particle.lat, particle.lon]);
       const mag = Math.hypot(wind.u, wind.v) || 1;
-      const px = Math.max(2.2, Math.min(7.5, 1.6 + wind.speed * 0.38));
+      const px = particleStepPx(wind.speed);
       const to = {
         x: from.x + (wind.u / mag) * px,
         y: from.y - (wind.v / mag) * px,
       };
       const alpha = Math.max(0.34, Math.min(0.78, 0.36 + wind.speed / 20));
-      ctx.strokeStyle = wind.speed >= 8 ? `rgba(3,105,161,${alpha})` : `rgba(15,23,42,${alpha})`;
+      if (night) {
+        ctx.strokeStyle = wind.speed >= 8 ? `rgba(186,230,253,${alpha})` : `rgba(241,245,249,${Math.min(0.82, alpha + 0.06)})`;
+      } else {
+        ctx.strokeStyle = wind.speed >= 8 ? `rgba(3,105,161,${alpha})` : `rgba(15,23,42,${alpha})`;
+      }
       ctx.lineWidth = wind.speed >= 10 ? 1.7 : 1.25;
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);

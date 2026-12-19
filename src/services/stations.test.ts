@@ -8,14 +8,14 @@ describe('station mappers', () => {
     const stations = mapVedur(
       [{ station: 1475, name: 'Reykjavík', lat: 64.12, lon: -21.9 }],
       [
-        { station: 1475, name: 'Reykjavík', time: '2026-12-18T15:50:00', f: 4.2, fg: 6.1, d: 220 },
+        { station: 1475, name: 'Reykjavík', time: '2026-12-18T15:50:00', f: 4.2, fg: 6.1, d: 220, t: 2.4 },
         { station: 999, name: 'Vantar', time: '2026-12-18T15:50:00', f: 3, fg: 4, d: 10 },
         { station: 1475, name: 'Reykjavík', time: '2026-12-18T15:40:00', f: 9, fg: 9, d: 10 },
       ],
       now,
     );
     expect(stations).toHaveLength(1);
-    expect(stations[0]).toMatchObject({ id: 'vedur-1475', windMs: 4.2, gustMs: 6.1, dirDeg: 220, source: 'Veðurstofa Íslands' });
+    expect(stations[0]).toMatchObject({ id: 'vedur-1475', windMs: 4.2, gustMs: 6.1, dirDeg: 220, tempC: 2.4, source: 'Veðurstofa Íslands' });
   });
 
   it('drops stale Veðurstofa rows', () => {
