@@ -6,21 +6,12 @@ export interface FieldSample {
   precip: number | null;
 }
 
-export function windColor(speed: number): [number, number, number, number] {
-  if (speed < 2) return [186, 206, 214, 120];
-  if (speed < 4) return [125, 168, 154, 140];
-  if (speed < 6) return [196, 184, 106, 150];
-  if (speed < 8) return [196, 146, 74, 160];
-  if (speed < 11) return [176, 96, 72, 170];
-  return [153, 62, 62, 180];
-}
-
 export function precipColor(mm: number): [number, number, number, number] {
-  if (mm < 0.05) return [0, 0, 0, 0];
-  if (mm < 0.3) return [164, 196, 214, 130];
-  if (mm < 1) return [96, 148, 184, 150];
-  if (mm < 2.5) return [58, 110, 158, 165];
-  return [36, 74, 122, 180];
+  if (mm < 0.1) return [0, 0, 0, 0];
+  if (mm < 0.3) return [164, 196, 214, 88];
+  if (mm < 1) return [96, 148, 184, 108];
+  if (mm < 2.5) return [58, 110, 158, 124];
+  return [36, 74, 122, 140];
 }
 
 export function idw(
