@@ -1,6 +1,7 @@
 import L from 'leaflet';
 import { particleLife, particleStepPx, STREAMLINE_FADE } from './streamConfig';
 import type { Theme } from './theme';
+import { windParticleColor, windParticleOutline } from './windColor';
 import { buildWindGrid, sampleWindGrid, stationsForWind, type WindGrid, type WindStation } from './windField';
 import type { StationObservation } from '../types';
 
@@ -187,13 +188,19 @@ export class WindStreamlines {
         x: from.x + (wind.u / mag) * px,
         y: from.y - (wind.v / mag) * px,
       };
-      const alpha = Math.max(0.34, Math.min(0.78, 0.36 + wind.speed / 20));
-      if (night) {
-        ctx.strokeStyle = wind.speed >= 8 ? `rgba(186,230,253,${alpha})` : `rgba(241,245,249,${Math.min(0.82, alpha + 0.06)})`;
-      } else {
-        ctx.strokeStyle = wind.speed >= 8 ? `rgba(3,105,161,${alpha})` : `rgba(15,23,42,${alpha})`;
+      const color = windParticleColor(wind.speed, night);
+      const outline = windParticleOutline(wind.speed, night);
+      ctx.lineWidth = wind.speed >= 10 ? 1.85 : 1.35;
+      if (outline) {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth += 1.1;
+        ctx.beginPath();
+        ctx.moveTo(from.x, from.y);
+        ctx.lineTo(to.x, to.y);
+        ctx.stroke();
+        ctx.lineWidth -= 1.1;
       }
-      ctx.lineWidth = wind.speed >= 10 ? 1.7 : 1.25;
+      ctx.strokeStyle = color;
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
       ctx.lineTo(to.x, to.y);

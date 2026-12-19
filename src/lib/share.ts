@@ -35,7 +35,7 @@ export function shareSummary(opts: {
   const dir = opts.sample?.dir == null ? 'átt óþekkt' : `${compassIs(opts.sample.dir)} ${Math.round(opts.sample.dir)}°`;
   const rain = opts.sample?.precip == null ? '—' : `${formatMs(opts.sample.precip)} mm`;
   return [
-    `${opts.spot.name} · ${STATUS_LABEL[opts.status]}`,
+    `Veðurgluggi · ${opts.spot.name} · ${STATUS_LABEL[opts.status]}`,
     formatWhen(opts.day, opts.hour),
     `Vindur ${wind} · hviða ${gust} · ${dir}`,
     `Úrkoma ${rain}`,

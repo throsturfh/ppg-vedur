@@ -1,4 +1,4 @@
-const CACHE = 'ppg-vedur-v6';
+const CACHE = 'vedurgluggi-v7';
 const SHELL = [
   './',
   './index.html',

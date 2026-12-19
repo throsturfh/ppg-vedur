@@ -84,7 +84,7 @@ export function Detail({
     const text = shareSummary({ spot, day, hour, status, sample, url });
     try {
       if (navigator.share) {
-        await navigator.share({ title: 'PPG Veður', text, url });
+        await navigator.share({ title: 'Veðurgluggi', text, url });
         return;
       }
     } catch (error) {

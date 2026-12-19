@@ -35,6 +35,7 @@ describe('deep links', () => {
       sample: { time: '2026-12-19T14:00', wind: 3.2, gust: 4.1, dir: 220, precip: 0, rh: 70, temp: 2, dew: -1, cloud: 20 },
       url,
     });
+    expect(text).toContain('Veðurgluggi');
     expect(text).toContain('Hafrafell 1');
     expect(text).toContain('Fljúganlegt');
     expect(text).toContain('3,2 m/s');

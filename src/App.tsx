@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AreaFilterControl } from './components/AreaFilter';
-import { DayStrip } from './components/DayStrip';
 import { Detail, type TimelineHour } from './components/Detail';
 import { FlyMap, type MapSpot } from './components/FlyMap';
+import { FluggluggarModal } from './components/FluggluggarModal';
 import { Gear, Moon, Sun } from './components/icons';
+import { PresetSwitch } from './components/PresetSwitch';
 import { SettingsDialog } from './components/SettingsDialog';
 import { SpotList, type ListRow } from './components/SpotList';
 import { TimeSlider } from './components/TimeSlider';
 import { VedurPane } from './components/VedurPane';
 import { DEFAULT_SPOT_ID, TAKEOFFS, customTakeoff } from './data/catalog';
+import { APP_NAME } from './lib/app';
 import { fold, hourKey, reykjavikNow, upcomingDays } from './lib/format';
 import { slotIndex, upcomingHours } from './lib/hours';
 import { modelsDisagree, type ModelWind } from './lib/models';
+import { alertWindows, flyableWindowCount, loadNotifyPrefs, notifySignature, saveNotifyPrefs, type NotifyPrefs } from './lib/notify';
 import { buildProfile, detectShear } from './lib/profile';
 import { PRESETS, applyOverride, rateConditions } from './lib/rating';
 import { inArea, type AreaFilter } from './lib/regions';
@@ -21,17 +24,54 @@ import { sortSpotRows } from './lib/spotSort';
 import { loadStore, saveStore, type CustomSpot } from './lib/storage';
 import { applyTheme, toggleTheme, type Theme } from './lib/theme';
 import { spotsInBounds, type MapBounds } from './lib/viewport';
-import { summarizeDays, type HourPoint } from './lib/windows';
+import { summarizeDays, type DaySummary, type HourPoint } from './lib/windows';
 import { fetchAtmosphere, fetchModels, fetchSurfaceForecasts, type Atmosphere, type ModelSeries } from './services/openmeteo';
 import { loadStations } from './services/stations';
 import type { PresetId, StationObservation, Status, Takeoff, ThresholdOverride } from './types';
 
-const PRESET_LABEL: Record<PresetId, string> = {
-  kennsla: 'Kennsla',
-  flugmadur: 'Flugmaður',
-};
-
 type Tab = 'map' | 'wind';
+
+const LAST_NOTIFY_KEY = 'vedurgluggi-notify-last';
+
+function buildSummaries(opts: {
+  forecasts: Awaited<ReturnType<typeof fetchSurfaceForecasts>> | null;
+  areaSpots: Takeoff[];
+  favorites: string[];
+  days: string[];
+  thresholds: ReturnType<typeof applyOverride>;
+  today: string;
+}): DaySummary[] {
+  const { forecasts, areaSpots, favorites, days, thresholds, today } = opts;
+  const focus = new Set(favorites.length ? favorites.filter((id) => areaSpots.some((spot) => spot.id === id)) : areaSpots.map((spot) => spot.id));
+  if (!forecasts) {
+    return days.map((item) => ({
+      day: item, status: 'unknown' as Status, from: null, to: null, bestHour: null, topId: null, topName: null, workingCount: 0,
+    }));
+  }
+  const names = new Map(areaSpots.map((spot) => [spot.id, spot.name]));
+  const points: HourPoint[] = [];
+  for (const spot of areaSpots) {
+    if (!focus.has(spot.id)) continue;
+    const forecast = forecasts.get(spot.id);
+    if (!forecast) continue;
+    const solar = solarDay(days[0] ?? today, spot.lat, spot.lon);
+    for (const sample of forecast.hours) {
+      const sampleDay = sample.time.slice(0, 10);
+      const sampleHour = Number(sample.time.slice(11, 13));
+      if (!days.includes(sampleDay)) continue;
+      const daySolar = sampleDay === (days[0] ?? today) ? solar : solarDay(sampleDay, spot.lat, spot.lon);
+      points.push({
+        spotId: spot.id,
+        day: sampleDay,
+        hour: sampleHour,
+        status: rateConditions(sample, spot.sectors, thresholds).status,
+        wind: sample.wind,
+        daylight: hourIsDaylight(sampleHour, daySolar),
+      });
+    }
+  }
+  return summarizeDays(days, points, names);
+}
 
 export default function App() {
   const stored = useRef(loadStore());
@@ -57,6 +97,9 @@ export default function App() {
   const [areaOpen, setAreaOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [flugOpen, setFlugOpen] = useState(false);
+  const [notify, setNotify] = useState<NotifyPrefs>(() => loadNotifyPrefs());
+  const [notifyNote, setNotifyNote] = useState('');
   const [bounds, setBounds] = useState<MapBounds | null>(null);
   const [forecasts, setForecasts] = useState<Awaited<ReturnType<typeof fetchSurfaceForecasts>> | null>(null);
   const [forecastError, setForecastError] = useState('');
@@ -76,12 +119,17 @@ export default function App() {
   const days = useMemo(() => upcomingDays(7, today), [today]);
   const slots = useMemo(() => upcomingHours(72, now.current), []);
   const thresholds = useMemo(() => applyOverride(PRESETS[preset], overrides[preset]), [preset, overrides]);
+  const watchThresholds = useMemo(() => applyOverride(PRESETS[notify.watch], overrides[notify.watch]), [notify.watch, overrides]);
   const selected = spots.find((spot) => spot.id === selectedId) ?? spots[0] ?? null;
   const sliderIndex = Math.max(0, slotIndex(slots, day, hour));
 
   useEffect(() => {
     saveStore({ preset, overrides, favorites, custom, selectedId: selected?.id ?? null, area, theme });
   }, [preset, overrides, favorites, custom, selected, area, theme]);
+
+  useEffect(() => {
+    saveNotifyPrefs(notify);
+  }, [notify]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -126,38 +174,40 @@ export default function App() {
     [spots, area],
   );
 
-  const summaries = useMemo(() => {
-    const pool = areaSpots;
-    const focus = new Set(favorites.length ? favorites.filter((id) => pool.some((spot) => spot.id === id)) : pool.map((spot) => spot.id));
-    if (!forecasts) {
-      return days.map((item) => ({
-        day: item, status: 'unknown' as Status, from: null, to: null, bestHour: null, topId: null, topName: null, workingCount: 0,
-      }));
+  const summaries = useMemo(
+    () => buildSummaries({ forecasts, areaSpots, favorites, days, thresholds, today }),
+    [forecasts, areaSpots, favorites, days, thresholds, today],
+  );
+
+  const watchSummaries = useMemo(
+    () => buildSummaries({ forecasts, areaSpots, favorites, days, thresholds: watchThresholds, today }),
+    [forecasts, areaSpots, favorites, days, watchThresholds, today],
+  );
+
+  const windowCount = flyableWindowCount(summaries);
+
+  useEffect(() => {
+    if (!notify.enabled || !forecasts) return;
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    const windows = alertWindows(watchSummaries, notify.minHours);
+    if (!windows.length) return;
+    const signature = notifySignature(watchSummaries, notify);
+    try {
+      if (localStorage.getItem(LAST_NOTIFY_KEY) === signature) return;
+      localStorage.setItem(LAST_NOTIFY_KEY, signature);
+    } catch {
+      /* Persistence is optional; still show the alert. */
     }
-    const names = new Map(pool.map((spot) => [spot.id, spot.name]));
-    const points: HourPoint[] = [];
-    for (const spot of pool) {
-      if (!focus.has(spot.id)) continue;
-      const forecast = forecasts.get(spot.id);
-      if (!forecast) continue;
-      const solar = solarDay(days[0] ?? today, spot.lat, spot.lon);
-      for (const sample of forecast.hours) {
-        const sampleDay = sample.time.slice(0, 10);
-        const sampleHour = Number(sample.time.slice(11, 13));
-        if (!days.includes(sampleDay)) continue;
-        const daySolar = sampleDay === (days[0] ?? today) ? solar : solarDay(sampleDay, spot.lat, spot.lon);
-        points.push({
-          spotId: spot.id,
-          day: sampleDay,
-          hour: sampleHour,
-          status: rateConditions(sample, spot.sectors, thresholds).status,
-          wind: sample.wind,
-          daylight: hourIsDaylight(sampleHour, daySolar),
-        });
-      }
+    const first = windows[0];
+    const body = windows.length === 1
+      ? `${first.topName ?? 'Tökustaður'} · ${first.from}–${(first.to ?? 0) + 1}`
+      : `${windows.length} fljúganlegir gluggar næstu daga`;
+    try {
+      new Notification(APP_NAME, { body, lang: 'is' });
+    } catch {
+      /* Some browsers block Notification construction even after permission. */
     }
-    return summarizeDays(days, points, names);
-  }, [forecasts, areaSpots, favorites, days, thresholds, today]);
+  }, [notify, forecasts, watchSummaries]);
 
   function sampleFor(spot: Takeoff) {
     return forecasts?.get(spot.id)?.hours.find((item) => item.time.startsWith(hourKey(day, hour))) ?? null;
@@ -241,6 +291,26 @@ export default function App() {
     });
   }
 
+  async function updateNotify(next: NotifyPrefs) {
+    if (next.enabled && !notify.enabled) {
+      if (typeof Notification === 'undefined') {
+        setNotifyNote('Tilkynningar eru ekki í boði í þessum vafra.');
+        setNotify({ ...next, enabled: false });
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        setNotifyNote('Tilkynningar voru ekki leyfðar.');
+        setNotify({ ...next, enabled: false });
+        return;
+      }
+      setNotifyNote('Tilkynningar eru virkar.');
+    } else if (!next.enabled) {
+      setNotifyNote('');
+    }
+    setNotify(next);
+  }
+
   const radius = area.mode === 'radius' && area.centerLat != null && area.centerLon != null
     ? { lat: area.centerLat, lon: area.centerLon, km: area.radiusKm }
     : null;
@@ -248,18 +318,36 @@ export default function App() {
   const daylightLat = selected?.lat ?? 64.9;
   const daylightLon = selected?.lon ?? -18.6;
 
+  const areaControl = (
+    <AreaFilterControl
+      area={area}
+      open={areaOpen}
+      picking={picking}
+      onToggle={() => setAreaOpen((value) => !value)}
+      onClose={() => setAreaOpen(false)}
+      onChange={(next) => { setArea(next); if (next.mode !== 'radius') setPicking(false); }}
+      onPickMap={() => {
+        setArea((currentArea) => ({ ...currentArea, mode: 'radius' }));
+        setPicking(true);
+        setAreaOpen(false);
+        setFlugOpen(false);
+        setTab('map');
+      }}
+      onGps={locate}
+    />
+  );
+
   return (
     <div className="shell">
       <header className="top">
         <div className="brand">
-          <h1>PPG Veður</h1>
-        </div>
-        <div className="presets" role="group" aria-label="Reynsla">
-          {(Object.keys(PRESET_LABEL) as PresetId[]).map((id) => (
-            <button key={id} type="button" aria-pressed={preset === id} onClick={() => setPreset(id)}>{PRESET_LABEL[id]}</button>
-          ))}
+          <h1>{APP_NAME}</h1>
         </div>
         <div className="header-actions">
+          <button type="button" className="flug-btn" onClick={() => setFlugOpen(true)}>
+            Fluggluggar
+            {windowCount > 0 && <span className="flug-badge num">{windowCount}</span>}
+          </button>
           <button
             type="button"
             className="theme-toggle"
@@ -276,36 +364,6 @@ export default function App() {
         </div>
       </header>
 
-      <DayStrip
-        days={summaries}
-        favoritesOnly={favorites.length > 0}
-        selectedDay={day}
-        lat={daylightLat}
-        lon={daylightLon}
-        areaControl={(
-          <AreaFilterControl
-            area={area}
-            open={areaOpen}
-            picking={picking}
-            onToggle={() => setAreaOpen((value) => !value)}
-            onClose={() => setAreaOpen(false)}
-            onChange={(next) => { setArea(next); if (next.mode !== 'radius') setPicking(false); }}
-            onPickMap={() => {
-              setArea((currentArea) => ({ ...currentArea, mode: 'radius' }));
-              setPicking(true);
-              setAreaOpen(false);
-              setTab('map');
-            }}
-            onGps={locate}
-          />
-        )}
-        onSelect={(summary) => {
-          setDay(summary.day);
-          if (summary.bestHour != null) setHour(summary.bestHour);
-          if (summary.topId) choose(summary.topId);
-        }}
-      />
-
       {forecastError && (
         <p className="banner">
           {forecastError}
@@ -315,10 +373,13 @@ export default function App() {
 
       <div className="stage">
         <section className="card map-card">
+          <div className="preset-bar">
+            <PresetSwitch preset={preset} windMax={thresholds.windMax} onPreset={setPreset} />
+          </div>
           <div className="map-toolbar">
             <div className="seg tabs" role="tablist" aria-label="Kort">
-              <button type="button" role="tab" aria-selected={tab === 'map'} onClick={() => setTab('map')}>Kort</button>
-              <button type="button" role="tab" aria-selected={tab === 'wind'} onClick={() => setTab('wind')}>Vindkort</button>
+              <button type="button" role="tab" aria-selected={tab === 'map'} onClick={() => setTab('map')}>Athugun & TO</button>
+              <button type="button" role="tab" aria-selected={tab === 'wind'} onClick={() => setTab('wind')}>Vindspá</button>
             </div>
             {tab === 'map' && (
               <>
@@ -402,10 +463,36 @@ export default function App() {
         <p>
           Spá: <a href="https://open-meteo.com/">Open-Meteo</a>.
           Athuganir: <a href="https://www.vedur.is/">Veðurstofa Íslands</a>.
+          Vefmyndavélar: <a href="https://www.vegagerdin.is/">Vegagerðin</a>.
           Kort: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://opentopomap.org/">OpenTopoMap</a>.
           Tökustaðir: <a href="https://hopp.la/ice/">hopp.la</a>.
         </p>
       </footer>
+
+      {flugOpen && (
+        <FluggluggarModal
+          days={summaries}
+          favoritesOnly={favorites.length > 0}
+          selectedDay={day}
+          lat={daylightLat}
+          lon={daylightLon}
+          areaControl={areaControl}
+          preset={preset}
+          windMax={thresholds.windMax}
+          notify={notify}
+          notifyNote={notifyNote}
+          onPreset={setPreset}
+          onNotify={(next) => { void updateNotify(next); }}
+          onSelect={(summary) => {
+            setDay(summary.day);
+            if (summary.bestHour != null) setHour(summary.bestHour);
+            if (summary.topId) choose(summary.topId);
+            setFlugOpen(false);
+            setTab('map');
+          }}
+          onClose={() => { setFlugOpen(false); setAreaOpen(false); }}
+        />
+      )}
 
       {settingsOpen && (
         <SettingsDialog

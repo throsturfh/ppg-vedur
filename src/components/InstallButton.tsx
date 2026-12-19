@@ -46,7 +46,7 @@ export function InstallSection() {
     return (
       <section className="install-block">
         <h3>Setja upp sem app</h3>
-        <p className="quiet">PPG Veður er þegar sett upp á þessu tæki.</p>
+        <p className="quiet">Veðurgluggi er þegar settur upp á þessu tæki.</p>
       </section>
     );
   }
@@ -57,7 +57,7 @@ export function InstallSection() {
       {prompt ? (
         <button type="button" className="install" onClick={() => void install()}>Setja upp sem app</button>
       ) : (
-        <p className="quiet">Settu PPG Veður upp á heimaskjáinn til að opna það eins og app.</p>
+        <p className="quiet">Settu Veðurglugga upp á heimaskjáinn til að opna hann eins og app.</p>
       )}
       {apple ? (
         <ol>

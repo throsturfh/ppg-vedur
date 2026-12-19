@@ -2,19 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import { destination, inwardWindArrow } from '../lib/arrow';
 import { isStationStale } from '../lib/stationAge';
-import { stationMarkerHtml, stationPopup } from '../lib/stationPopup';
+import { stationMarkerHtml, stationPopup, webcamDotHtml } from '../lib/stationPopup';
 import { WindStreamlines } from '../lib/streamlines';
 import type { Theme } from '../lib/theme';
+import { takeoffMarkerSize, takeoffPieSvg } from '../lib/toMarker';
 import type { MapBounds } from '../lib/viewport';
+import { webcamForStation } from '../lib/webcams';
+import { WIND_LEGEND_TICKS, windLegendGradient } from '../lib/windColor';
 import type { Sector, StationObservation, Status, Takeoff } from '../types';
-
-const STATUS_COLOR: Record<Status, string> = {
-  perfect: '#16A34A',
-  flyable: '#16A34A',
-  marginal: '#D97706',
-  nogo: '#DC2626',
-  unknown: '#64748B',
-};
+import { WebcamLightbox } from './WebcamLightbox';
 
 export const ICELAND_VIEW = { lat: 64.9, lon: -18.6, zoom: 6 };
 
@@ -111,6 +107,7 @@ export function FlyMap({
   const locateBtn = useRef<HTMLButtonElement | null>(null);
   const userPos = useRef<{ lat: number; lon: number } | null>(null);
   const [locateNote, setLocateNote] = useState('');
+  const [lightbox, setLightbox] = useState<{ src: string; title: string } | null>(null);
   const dataRef = useRef({
     spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, theme, onSelect, onPick, onBounds,
   });
@@ -163,6 +160,24 @@ export function FlyMap({
     map.on('moveend', report);
     map.on('zoomend', report);
     map.on('click', click);
+    const onPopup = (event: L.PopupEvent) => {
+      const root = event.popup.getElement();
+      if (!root) return;
+      const img = root.querySelector<HTMLImageElement>('.webcam-shot');
+      const fallback = root.querySelector<HTMLElement>('.webcam-fallback');
+      const open = root.querySelector<HTMLButtonElement>('.webcam-open');
+      img?.addEventListener('error', () => {
+        img.hidden = true;
+        if (fallback) fallback.hidden = false;
+      });
+      open?.addEventListener('click', (clickEvent) => {
+        clickEvent.preventDefault();
+        const src = open.dataset.webcam;
+        const title = open.dataset.title || 'Vefmyndavél';
+        if (src) setLightbox({ src, title });
+      });
+    };
+    map.on('popupopen', onPopup);
     let alive = true;
     const frame = requestAnimationFrame(() => {
       if (!alive || mapRef.current !== map) return;
@@ -177,6 +192,7 @@ export function FlyMap({
       map.off('moveend', report);
       map.off('zoomend', report);
       map.off('click', click);
+      map.off('popupopen', onPopup);
       streams.destroy();
       streamsRef.current = null;
       map.remove();
@@ -190,7 +206,7 @@ export function FlyMap({
     };
   }, []);
 
-  const spotSig = spots.map((spot) => `${spot.id}:${spot.status}`).join('|')
+  const spotSig = spots.map((spot) => `${spot.id}:${spot.status}:${spot.sectors.map((sector) => `${sector.start}-${sector.end}`).join(',')}`).join('|')
     + `#${selectedId ?? ''}:${showTo}:${selectedDir ?? ''}:${radius ? `${radius.lat}:${radius.lon}:${radius.km}` : ''}:${picking}:${theme}`;
   const stationSig = `${showStations}:${stations.map((station) => `${station.id}:${station.windMs}:${station.dirDeg}:${station.tempC}:${station.time}`).join(',')}`;
 
@@ -357,12 +373,22 @@ export function FlyMap({
       const placed: DOMRect[] = [];
       for (const spot of ordered) {
         const isSelected = spot.id === data.selectedId;
-        const marker = L.circleMarker([spot.lat, spot.lon], {
-          radius: isSelected ? 8 : 6,
-          color: isSelected ? accent : (night ? '#0F172A' : '#ffffff'),
-          weight: 2,
-          fillColor: STATUS_COLOR[spot.status],
-          fillOpacity: 1,
+        const size = takeoffMarkerSize(isSelected);
+        const marker = L.marker([spot.lat, spot.lon], {
+          icon: L.divIcon({
+            className: 'to-icon',
+            html: takeoffPieSvg({
+              sectors: spot.sectors,
+              status: spot.status,
+              selected: isSelected,
+              night,
+              size,
+            }),
+            iconSize: [size, size],
+            iconAnchor: [size / 2, size / 2],
+          }),
+          keyboard: false,
+          zIndexOffset: isSelected ? 400 : 0,
         });
         marker.on('click', (event) => {
           L.DomEvent.stopPropagation(event);
@@ -373,7 +399,7 @@ export function FlyMap({
           marker.bindTooltip(spot.name, {
             permanent: true,
             direction: 'right',
-            offset: [8, 0],
+            offset: [10, 0],
             opacity: 1,
             className: 'to-label',
           });
@@ -397,7 +423,8 @@ export function FlyMap({
     for (const station of data.stations) {
       if (station.windMs == null) continue;
       const stale = isStationStale(station.time, now);
-      if (zoom < 8) {
+      const webcam = webcamForStation(station.id) != null;
+      if (zoom < 8 && !webcam) {
         const dot = L.circleMarker([station.lat, station.lon], {
           radius: 3.5,
           color: stale ? (night ? '#64748B' : '#94A3B8') : ink,
@@ -408,14 +435,24 @@ export function FlyMap({
         });
         dot.bindPopup(stationPopup(station, now));
         dot.addTo(stationLayer);
+      } else if (zoom < 8 && webcam) {
+        const icon = L.divIcon({
+          className: 'wx-icon',
+          html: webcamDotHtml(stale),
+          iconSize: [18, 18],
+          iconAnchor: [9, 9],
+        });
+        const marker = L.marker([station.lat, station.lon], { icon, keyboard: false, zIndexOffset: 200 });
+        marker.bindPopup(stationPopup(station, now));
+        marker.addTo(stationLayer);
       } else {
         const icon = L.divIcon({
           className: 'wx-icon',
-          html: stationMarkerHtml(station, stale),
-          iconSize: [46, 18],
+          html: stationMarkerHtml(station, stale, webcam),
+          iconSize: webcam ? [58, 18] : [46, 18],
           iconAnchor: [8, 9],
         });
-        const marker = L.marker([station.lat, station.lon], { icon, keyboard: false });
+        const marker = L.marker([station.lat, station.lon], { icon, keyboard: false, zIndexOffset: webcam ? 200 : 0 });
         marker.bindPopup(stationPopup(station, now));
         marker.addTo(stationLayer);
       }
@@ -425,7 +462,17 @@ export function FlyMap({
   return (
     <div className="map-stage">
       <div ref={host} className={`${visible ? 'map-host' : 'map-host off'}${picking ? ' picking' : ''}`} />
+      {visible && showStreams && (
+        <div className="wind-legend" aria-hidden="true">
+          <span className="wind-legend-bar" style={{ background: windLegendGradient() }} />
+          <span className="wind-legend-ticks num">
+            {WIND_LEGEND_TICKS.map((tick) => <span key={tick}>{tick === 24 ? '24+' : tick}</span>)}
+            <span>m/s</span>
+          </span>
+        </div>
+      )}
       {visible && locateNote && <p className="locate-note" role="status">{locateNote}</p>}
+      {lightbox && <WebcamLightbox src={lightbox.src} title={lightbox.title} onClose={() => setLightbox(null)} />}
     </div>
   );
 }
