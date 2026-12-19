@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildSectors } from './direction';
-import { PRESETS, cloudBaseAgl, rateConditions, type SampleInput } from './rating';
+import { PRESETS, STATUS_LABEL, cloudBaseAgl, directionPhrase, rateConditions, windTone, type SampleInput } from './rating';
 
 const north = buildSectors('N');
 const limits = PRESETS.byrjandi;
@@ -73,5 +73,16 @@ describe('rateConditions', () => {
     expect(rateConditions(sample({ wind: 4, gust: 4.5 }), north, PRESETS.kennsla).status).toBe('nogo');
     expect(rateConditions(sample({ precip: 0.05 }), north, PRESETS.kennsla).status).toBe('nogo');
     expect(rateConditions(sample({ wind: 2.2, gust: 3 }), north, PRESETS.kennsla).status).toBe('perfect');
+  });
+
+  it('uses the v4 status pills and direction phrases', () => {
+    expect(STATUS_LABEL.flyable).toBe('Fljúganlegt');
+    expect(STATUS_LABEL.marginal).toBe('Á mörkunum');
+    expect(STATUS_LABEL.nogo).toBe('Ekki fljúganlegt');
+    expect(directionPhrase('in')).toBe('góð átt');
+    expect(directionPhrase('out')).toBe('utan áttar');
+    expect(windTone(4)).toBe('flyable');
+    expect(windTone(6.5)).toBe('marginal');
+    expect(windTone(10)).toBe('nogo');
   });
 });

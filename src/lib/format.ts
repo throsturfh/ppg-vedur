@@ -18,7 +18,7 @@ export function formatHour(hour: number): string {
 }
 
 export function formatSpan(from: number, to: number): string {
-  return from === to ? formatHour(from) : `${formatHour(from)}–${formatHour(to)}`;
+  return from === to ? String(from) : `${from}–${to}`;
 }
 
 export function reykjavikNow(date = new Date()): { day: string; hour: number } {

@@ -1,6 +1,12 @@
 import { formatSpan, placeCount, weekdayShort } from '../lib/format';
 import type { DaySummary } from '../lib/windows';
 
+function dayTone(status: DaySummary['status']): string {
+  if (status === 'perfect' || status === 'flyable') return 'flyable';
+  if (status === 'marginal') return 'marginal';
+  return 'nogo';
+}
+
 export function DayStrip({
   days,
   favoritesOnly,
@@ -23,12 +29,12 @@ export function DayStrip({
             <button
               key={day.day}
               type="button"
-              className={`day s-${day.status}`}
+              className={`day s-${dayTone(day.status)}`}
               aria-pressed={day.day === selectedDay}
               onClick={() => onSelect(day)}
             >
               <span className="dow">{weekdayShort(day.day)} {date}</span>
-              <span className="hours num">{hours}</span>
+              <span className="day-hours num">{hours}</span>
               <span className="top-name">{day.topName ?? '—'}</span>
               <span className="meta">{placeCount(day.workingCount)}</span>
             </button>

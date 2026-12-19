@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { haversineKm, inArea, regionOf, DEFAULT_AREA } from './regions';
+import { areaSummary, haversineKm, inArea, regionOf, DEFAULT_AREA } from './regions';
 
 describe('regionOf', () => {
   it('places known takeoffs in the right landshluti', () => {
@@ -30,5 +30,18 @@ describe('inArea', () => {
     expect(inArea(64.147, -21.709, radius)).toBe(true);
     expect(inArea(65.68, -18.1, radius)).toBe(false);
     expect(haversineKm(64.15, -21.9, 64.15, -21.9)).toBe(0);
+  });
+});
+
+describe('areaSummary', () => {
+  it('names the active landshluti or radius for the header', () => {
+    expect(areaSummary(DEFAULT_AREA)).toBe('Allt landið');
+    expect(areaSummary({ ...DEFAULT_AREA, regions: ['sudvesturland', 'sudurland'] })).toBe('Suðvesturland, Suðurland');
+    expect(areaSummary({
+      ...DEFAULT_AREA,
+      mode: 'radius',
+      centerLabel: 'Hafrafell 1',
+      radiusKm: 40,
+    })).toBe('Hafrafell 1 · 40 km');
   });
 });

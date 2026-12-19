@@ -168,17 +168,17 @@ function combine(
 }
 
 export const STATUS_LABEL: Record<Status, string> = {
-  perfect: 'FULLKOMIÐ',
-  flyable: 'FLJÚGANLEGT',
-  marginal: 'Á MÖRKUNUM',
-  nogo: 'EKKI',
+  perfect: 'Fljúganlegt',
+  flyable: 'Fljúganlegt',
+  marginal: 'Á mörkunum',
+  nogo: 'Ekki fljúganlegt',
   unknown: '—',
 };
 
 export function directionPhrase(direction: Rating['direction']): string {
   switch (direction) {
     case 'in':
-      return 'í átt';
+      return 'góð átt';
     case 'edge':
       return 'á mörkum áttar';
     case 'out':
@@ -186,4 +186,11 @@ export function directionPhrase(direction: Rating['direction']): string {
     default:
       return 'átt óþekkt';
   }
+}
+
+export function windTone(speed: number | null): 'flyable' | 'marginal' | 'nogo' | 'unknown' {
+  if (speed == null || !Number.isFinite(speed)) return 'unknown';
+  if (speed <= 5) return 'flyable';
+  if (speed <= 8) return 'marginal';
+  return 'nogo';
 }

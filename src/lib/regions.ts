@@ -67,6 +67,15 @@ export function inArea(lat: number, lon: number, area: AreaFilter): boolean {
   return area.regions.includes(regionOf(lat, lon));
 }
 
+export function areaSummary(area: AreaFilter): string {
+  if (area.mode === 'radius') {
+    const label = area.centerLabel.trim() || 'Hringur';
+    return `${label} · ${area.radiusKm} km`;
+  }
+  if (!area.regions.length || area.regions.includes('allt')) return 'Allt landið';
+  return area.regions.map((id) => LANDSHLUTI_LABEL[id]).join(', ');
+}
+
 export function validArea(value: unknown): AreaFilter {
   if (!value || typeof value !== 'object') return { ...DEFAULT_AREA, regions: ['allt'] };
   const raw = value as Partial<AreaFilter>;

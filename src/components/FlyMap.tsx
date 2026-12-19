@@ -1,16 +1,15 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
+import { destination, inwardWindArrow } from '../lib/arrow';
 import { compassIs } from '../lib/direction';
 import { formatMs } from '../lib/format';
-import type { FieldSample } from '../lib/overlay';
-import { createWeatherLayer, type OverlayMode, type WeatherLayerHandle } from '../map/weatherLayer';
 import type { Sector, StationObservation, Status, Takeoff } from '../types';
 
 const STATUS_COLOR: Record<Status, string> = {
-  perfect: '#15803D',
-  flyable: '#15803D',
-  marginal: '#B45309',
-  nogo: '#B91C1C',
+  perfect: '#16A34A',
+  flyable: '#16A34A',
+  marginal: '#D97706',
+  nogo: '#DC2626',
   unknown: '#64748B',
 };
 
@@ -25,7 +24,7 @@ function esc(value: string): string {
 function stationHtml(station: StationObservation): string {
   const arrow = station.dirDeg == null
     ? ''
-    : `<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" style="transform:rotate(${station.dirDeg}deg)"><path d="M8 14.6 4.7 7.6h2.2V1.4h2.2v6.2h2.2L8 14.6Z" fill="#111827"/></svg>`;
+    : `<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" style="transform:rotate(${station.dirDeg}deg)"><path d="M8 14.6 4.7 7.6h2.2V1.4h2.2v6.2h2.2L8 14.6Z" fill="#0F172A"/></svg>`;
   const speed = station.windMs == null ? '—' : String(Math.round(station.windMs));
   return `<span class="wx">${arrow}<span>${esc(speed)}</span></span>`;
 }
@@ -35,17 +34,6 @@ function stationPopup(station: StationObservation): string {
   const dir = station.dirDeg == null ? '' : ` · ${compassIs(station.dirDeg)} ${Math.round(station.dirDeg)}°`;
   const clock = station.time ? station.time.slice(11, 16) : '';
   return `<div class="popup"><strong>${esc(station.name)}</strong><div class="num">${formatMs(station.windMs)} m/s${gust}${dir}</div><div>${esc([clock, station.source].filter(Boolean).join(' · '))}</div></div>`;
-}
-
-function destination(lat: number, lon: number, bearing: number, km: number): [number, number] {
-  const radius = 6371;
-  const br = (bearing * Math.PI) / 180;
-  const lat1 = (lat * Math.PI) / 180;
-  const lon1 = (lon * Math.PI) / 180;
-  const ang = km / radius;
-  const lat2 = Math.asin(Math.sin(lat1) * Math.cos(ang) + Math.cos(lat1) * Math.sin(ang) * Math.cos(br));
-  const lon2 = lon1 + Math.atan2(Math.sin(br) * Math.sin(ang) * Math.cos(lat1), Math.cos(ang) - Math.sin(lat1) * Math.sin(lat2));
-  return [(lat2 * 180) / Math.PI, (lon2 * 180) / Math.PI];
 }
 
 function sectorRing(lat: number, lon: number, sector: Sector, km: number): [number, number][] {
@@ -74,8 +62,6 @@ export function FlyMap({
   selectedSectors,
   panToken,
   visible,
-  overlay,
-  field,
   radius,
   picking,
   onSelect,
@@ -90,8 +76,6 @@ export function FlyMap({
   selectedSectors: Sector[];
   panToken: number;
   visible: boolean;
-  overlay: OverlayMode;
-  field: FieldSample[];
   radius: { lat: number; lon: number; km: number } | null;
   picking: boolean;
   onSelect: (id: string) => void;
@@ -102,12 +86,11 @@ export function FlyMap({
   const toLayer = useRef<L.LayerGroup | null>(null);
   const stLayer = useRef<L.LayerGroup | null>(null);
   const markLayer = useRef<L.LayerGroup | null>(null);
-  const weather = useRef<WeatherLayerHandle | null>(null);
   const dataRef = useRef({
-    spots, stations, showTo, showStations, selectedId, selectedDir, selectedSectors, overlay, field, radius, picking, onSelect, onPick,
+    spots, stations, showTo, showStations, selectedId, selectedDir, selectedSectors, radius, picking, onSelect, onPick,
   });
   dataRef.current = {
-    spots, stations, showTo, showStations, selectedId, selectedDir, selectedSectors, overlay, field, radius, picking, onSelect, onPick,
+    spots, stations, showTo, showStations, selectedId, selectedDir, selectedSectors, radius, picking, onSelect, onPick,
   };
 
   useEffect(() => {
@@ -120,9 +103,6 @@ export function FlyMap({
       subdomains: 'abc',
       maxZoom: 17,
     }).addTo(map);
-    const weatherLayer = createWeatherLayer();
-    weatherLayer.layer.addTo(map);
-    weather.current = weatherLayer;
     markLayer.current = L.layerGroup().addTo(map);
     toLayer.current = L.layerGroup().addTo(map);
     stLayer.current = L.layerGroup().addTo(map);
@@ -146,31 +126,22 @@ export function FlyMap({
       toLayer.current = null;
       stLayer.current = null;
       markLayer.current = null;
-      weather.current = null;
     };
   }, []);
 
   const spotSig = spots.map((spot) => `${spot.id}:${spot.status}`).join('|')
-    + `#${selectedId ?? ''}:${showTo}:${selectedDir ?? ''}:${overlay}:${radius ? `${radius.lat}:${radius.lon}:${radius.km}` : ''}:${picking}`;
+    + `#${selectedId ?? ''}:${showTo}:${selectedDir ?? ''}:${radius ? `${radius.lat}:${radius.lon}:${radius.km}` : ''}:${picking}`;
   const stationSig = `${showStations}:${stations.map((station) => station.id).join(',')}`;
-  const fieldSig = `${overlay}:${field.map((sample) => `${sample.lat}:${sample.wind}:${sample.precip}:${sample.dir}`).join('|')}`;
 
   useEffect(() => {
     paint();
   }, [spotSig, stationSig, visible]);
 
   useEffect(() => {
-    weather.current?.setData(field, overlay);
-  }, [fieldSig, overlay, visible]);
-
-  useEffect(() => {
     if (!visible) return;
     const map = mapRef.current;
     if (!map) return;
-    requestAnimationFrame(() => {
-      map.invalidateSize();
-      weather.current?.setData(dataRef.current.field, dataRef.current.overlay);
-    });
+    requestAnimationFrame(() => map.invalidateSize());
   }, [visible]);
 
   useEffect(() => {
@@ -191,14 +162,14 @@ export function FlyMap({
     takeoffs.clearLayers();
     stationLayer.clearLayers();
     marks.clearLayers();
-    weather.current?.setData(data.field, data.overlay);
 
     if (data.radius) {
       L.circle([data.radius.lat, data.radius.lon], {
         radius: data.radius.km * 1000,
-        color: '#111827',
-        weight: 1,
-        fillColor: '#111827',
+        color: '#0369A1',
+        weight: 2,
+        dashArray: '7 7',
+        fillColor: '#0369A1',
         fillOpacity: 0.06,
       }).addTo(marks);
     }
@@ -210,18 +181,21 @@ export function FlyMap({
       const arrowKm = zoom < 7 ? 22 : zoom < 9 ? 12 : 7;
       for (const sector of data.selectedSectors) {
         L.polygon(sectorRing(selected.lat, selected.lon, sector, sectorKm), {
-          color: '#111827',
-          weight: 1.5,
-          fillColor: '#111827',
-          fillOpacity: 0.14,
+          color: '#0369A1',
+          weight: 1.25,
+          fillColor: '#0369A1',
+          fillOpacity: 0.16,
         }).addTo(marks);
       }
       if (data.selectedDir != null) {
-        const tip = destination(selected.lat, selected.lon, data.selectedDir + 180, arrowKm);
-        L.polyline([[selected.lat, selected.lon], tip], { color: '#111827', weight: 2.5 }).addTo(marks);
-        const left = destination(tip[0], tip[1], data.selectedDir + 180 + 150, arrowKm * 0.22);
-        const right = destination(tip[0], tip[1], data.selectedDir + 180 - 150, arrowKm * 0.22);
-        L.polygon([tip, left, right], { color: '#111827', weight: 1, fillColor: '#111827', fillOpacity: 0.95 }).addTo(marks);
+        const arrow = inwardWindArrow(selected.lat, selected.lon, data.selectedDir, arrowKm);
+        L.polyline([arrow.start, arrow.tip], { color: '#0F172A', weight: 2.5, lineCap: 'round' }).addTo(marks);
+        L.polygon([arrow.tip, arrow.left, arrow.right], {
+          color: '#0F172A',
+          weight: 1,
+          fillColor: '#0F172A',
+          fillOpacity: 0.95,
+        }).addTo(marks);
       }
     }
 
@@ -233,7 +207,7 @@ export function FlyMap({
         const isSelected = spot.id === data.selectedId;
         const marker = L.circleMarker([spot.lat, spot.lon], {
           radius: isSelected ? 8 : 6,
-          color: isSelected ? '#111827' : '#ffffff',
+          color: isSelected ? '#0369A1' : '#ffffff',
           weight: 2,
           fillColor: STATUS_COLOR[spot.status],
           fillOpacity: 1,
@@ -272,9 +246,9 @@ export function FlyMap({
       if (zoom < 8) {
         const dot = L.circleMarker([station.lat, station.lon], {
           radius: 3.5,
-          color: '#111827',
+          color: '#0F172A',
           weight: 1,
-          fillColor: '#F7F8FA',
+          fillColor: '#F8FAFC',
           fillOpacity: 1,
         });
         dot.bindPopup(stationPopup(station));

@@ -85,6 +85,11 @@ export function daylightLabel(solar: SolarDay): string {
   return `Birta ${formatClock(solar.sunriseMin)}–${formatClock(solar.sunsetMin)}`;
 }
 
+export function twilightLabel(solar: SolarDay): string | null {
+  if (solar.polar != null || solar.civilDawnMin == null || solar.civilDuskMin == null) return null;
+  return `rökkur ${formatClock(solar.civilDawnMin)}–${formatClock(solar.civilDuskMin)}`;
+}
+
 function hourOverlaps(hour: number, fromMin: number, toMin: number): boolean {
   const start = hour * 60;
   const end = start + 60;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildProfile, detectShear, rowInShear, type LevelInput } from './profile';
+import { PROFILE_STEPS, buildProfile, detectShear, rowInShear, type LevelInput } from './profile';
 
 function level(altitudeM: number, speed: number, direction: number, source: string, kind: LevelInput['kind'] = 'pressure'): LevelInput {
   return { altitudeM, speed, direction, source, kind };
@@ -7,6 +7,10 @@ function level(altitudeM: number, speed: number, direction: number, source: stri
 
 describe('buildProfile', () => {
   const span = [level(0, 4, 350, '1000 hPa'), level(1000, 8, 10, '850 hPa')];
+
+  it('uses the six altitude steps from the surface to 2.000 m', () => {
+    expect(PROFILE_STEPS).toEqual([0, 300, 600, 1000, 1500, 2000]);
+  });
 
   it('interpolates speed linearly and direction across north', () => {
     const rows = buildProfile(span, 0, [0, 500, 1000]);

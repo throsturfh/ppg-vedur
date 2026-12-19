@@ -36,7 +36,7 @@ describe('deep links', () => {
       url,
     });
     expect(text).toContain('Hafrafell 1');
-    expect(text).toContain('FLJÚGANLEGT');
+    expect(text).toContain('Fljúganlegt');
     expect(text).toContain('3,2 m/s');
   });
 });
