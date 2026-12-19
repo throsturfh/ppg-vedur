@@ -1,8 +1,8 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://dvmufututcxyanfovikm.supabase.co';
+export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || 'https://sgctbkbsgvhvnlifvfuc.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-  || 'sb_publishable_SLYw8G5BqYlbUgB793AXfA_jEXCmX93';
+  || 'sb_publishable_U__jG5Y4uex79x5mT1tTtQ_GOIejums';
 
 let client: SupabaseClient | null = null;
 
