@@ -1,5 +1,5 @@
 import L from 'leaflet';
-import { idw, idwDir, precipColor, windColor, type FieldSample } from '../lib/overlay';
+import { idw, idwDir, precipColor, type FieldSample } from '../lib/overlay';
 
 export type OverlayMode = 'wind' | 'precip' | 'off';
 
@@ -29,40 +29,21 @@ export function createWeatherLayer(): WeatherLayerHandle {
     ctx.clearRect(0, 0, size.x, size.y);
     if (mode === 'off' || samples.length === 0) return;
 
-    const step = size.x > 700 ? 4 : 5;
-    for (let y = 0; y < size.y; y += step) {
-      for (let x = 0; x < size.x; x += step) {
-        const ll = map.containerPointToLatLng([x + step / 2, y + step / 2]);
-        if (ll.lat < 62.8 || ll.lat > 67.1 || ll.lng < -25.2 || ll.lng > -12.8) continue;
-        if (mode === 'wind') {
-          const speed = idw(ll.lat, ll.lng, samples, (sample) => sample.wind);
-          if (speed == null) continue;
-          const [r, g, b, a] = windColor(speed);
-          ctx.fillStyle = `rgba(${r},${g},${b},${a / 255})`;
-        } else {
-          const mm = idw(ll.lat, ll.lng, samples, (sample) => sample.precip);
-          if (mm == null) continue;
-          const [r, g, b, a] = precipColor(mm);
-          if (a === 0) continue;
-          ctx.fillStyle = `rgba(${r},${g},${b},${a / 255})`;
-        }
-        ctx.fillRect(x, y, step, step);
-      }
+    if (mode === 'precip') {
+      drawRain(ctx, map, size, samples);
+      return;
     }
 
-    if (mode !== 'wind') return;
     const zoom = map.getZoom();
     const stride = zoom < 7 ? 2 : 1;
-    ctx.strokeStyle = 'rgba(17,24,39,0.82)';
-    ctx.fillStyle = 'rgba(17,24,39,0.82)';
-    ctx.lineWidth = 1.4;
+    const length = zoom >= 8 ? 14 : 11;
     samples.forEach((sample, index) => {
       if (index % stride !== 0) return;
       const dir = sample.dir ?? idwDir(sample.lat, sample.lon, samples);
       if (dir == null) return;
       const point = map.latLngToContainerPoint([sample.lat, sample.lon]);
       if (point.x < -20 || point.y < -20 || point.x > size.x + 20 || point.y > size.y + 20) return;
-      drawArrow(ctx, point.x, point.y, dir, zoom >= 8 ? 13 : 10);
+      drawArrow(ctx, point.x, point.y, dir, length);
     });
   }
 
@@ -94,7 +75,55 @@ export function createWeatherLayer(): WeatherLayerHandle {
   };
 }
 
+function drawRain(
+  ctx: CanvasRenderingContext2D,
+  map: L.Map,
+  size: L.Point,
+  samples: FieldSample[],
+) {
+  const scale = 2;
+  const width = Math.max(1, Math.ceil(size.x / scale));
+  const height = Math.max(1, Math.ceil(size.y / scale));
+  const field = document.createElement('canvas');
+  field.width = width;
+  field.height = height;
+  const fieldCtx = field.getContext('2d');
+  if (!fieldCtx) return;
+
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const ll = map.containerPointToLatLng([x * scale + scale / 2, y * scale + scale / 2]);
+      if (ll.lat < 62.8 || ll.lat > 67.1 || ll.lng < -25.2 || ll.lng > -12.8) continue;
+      const mm = idw(ll.lat, ll.lng, samples, (sample) => sample.precip);
+      if (mm == null || mm < 0.1) continue;
+      const [r, g, b, a] = precipColor(mm);
+      if (a === 0) continue;
+      fieldCtx.fillStyle = `rgba(${r},${g},${b},${a / 255})`;
+      fieldCtx.fillRect(x, y, 1, 1);
+    }
+  }
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(field, 0, 0, size.x, size.y);
+}
+
 function drawArrow(ctx: CanvasRenderingContext2D, x: number, y: number, fromDeg: number, length: number) {
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.lineWidth = 3.4;
+  strokeArrow(ctx, x, y, fromDeg, length);
+  ctx.strokeStyle = 'rgba(17,24,39,0.92)';
+  ctx.fillStyle = 'rgba(17,24,39,0.92)';
+  ctx.lineWidth = 1.5;
+  strokeArrow(ctx, x, y, fromDeg, length);
+  ctx.restore();
+}
+
+function strokeArrow(ctx: CanvasRenderingContext2D, x: number, y: number, fromDeg: number, length: number) {
   const rad = ((fromDeg + 180) * Math.PI) / 180;
   const dx = Math.sin(rad) * length;
   const dy = -Math.cos(rad) * length;

@@ -208,16 +208,10 @@ button[aria-pressed="true"], button[aria-selected="true"] {
   color: var(--muted);
 }
 .legend i { width: 10px; height: 8px; display: inline-block; border: 1px solid var(--line); }
-.legend .w0 { background: #BACED6; }
-.legend .w1 { background: #7DA89A; }
-.legend .w2 { background: #C4B86A; }
-.legend .w3 { background: #C4924A; }
-.legend .w4 { background: #B06048; }
-.legend .w5 { background: #993E3E; }
-.legend .p0 { background: #A4C4D6; }
-.legend .p1 { background: #6094B8; }
-.legend .p2 { background: #3A6E9E; }
-.legend .p3 { background: #244A7A; }
+.legend .p0 { background: #78A8C8; }
+.legend .p1 { background: #4884B0; }
+.legend .p2 { background: #2E6296; }
+.legend .p3 { background: #1C4476; }
 
 .overlay-bar { padding-top: 0; }
 .switcher { display: flex; }

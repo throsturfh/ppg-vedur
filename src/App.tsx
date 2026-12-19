@@ -355,21 +355,11 @@ export default function App() {
                 setPicking(false);
               }}
             />
-            {tab === 'map' && overlay !== 'off' && (
+            {tab === 'map' && overlay === 'precip' && (
               <div className="legend" aria-hidden="true">
-                {overlay === 'wind' ? (
-                  <>
-                    <span>m/s</span>
-                    <i className="w0" /><i className="w1" /><i className="w2" /><i className="w3" /><i className="w4" /><i className="w5" />
-                    <span>0</span><span>4</span><span>8</span><span>12+</span>
-                  </>
-                ) : (
-                  <>
-                    <span>mm/klst</span>
-                    <i className="p0" /><i className="p1" /><i className="p2" /><i className="p3" />
-                    <span>0</span><span>1</span><span>2,5+</span>
-                  </>
-                )}
+                <span>mm/klst</span>
+                <i className="p0" /><i className="p1" /><i className="p2" /><i className="p3" />
+                <span>0,1</span><span>1</span><span>2,5+</span>
               </div>
             )}
           </div>
