@@ -69,6 +69,13 @@ export interface Rating {
   direction: 'in' | 'edge' | 'out' | 'unknown';
 }
 
+export interface PixCamera {
+  id: number;
+  photoUrl: string;
+  thumbnailUrl: string;
+  timestampUtc: string;
+}
+
 export interface StationObservation {
   id: string;
   name: string;
@@ -80,6 +87,14 @@ export interface StationObservation {
   tempC: number | null;
   time: string | null;
   source: string;
+  kind?: 'vedur' | 'vegagerdin' | 'pixweather';
+  shortName?: string;
+  lullMs?: number | null;
+  humidityPct?: number | null;
+  pressureHpa?: number | null;
+  dewpointC?: number | null;
+  cameras?: PixCamera[];
+  numCameras?: number;
 }
 
 export interface StationProvider {

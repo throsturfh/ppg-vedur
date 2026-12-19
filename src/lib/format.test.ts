@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { flyableCount, formatDayDate, formatWindow } from './format';
+import { flyableCount, formatDayDate, formatHourClock, formatWindow } from './format';
+
+describe('formatHourClock', () => {
+  it('writes hour labels with minutes', () => {
+    expect(formatHourClock(11)).toBe('11:00');
+    expect(formatHourClock(7)).toBe('07:00');
+  });
+});
 
 describe('formatWindow', () => {
   it('always writes a kl. range and never a bare hour', () => {

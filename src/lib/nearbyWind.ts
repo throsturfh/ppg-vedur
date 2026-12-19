@@ -51,3 +51,23 @@ export function nearbyStrongWind(
 export function applyNearbyWindLimit(status: Status, hit: NearbyWindHit | null): Status {
   return hit ? 'nogo' : status;
 }
+
+/** Nearest fresh station wind within `radiusKm`, used for Spá vs. raunveruleiki. */
+export function nearestLiveWindMs(
+  lat: number,
+  lon: number,
+  stations: StationObservation[],
+  now = Date.now(),
+  radiusKm = NEARBY_WIND_RADIUS_KM,
+): number | null {
+  let best: { windMs: number; distanceKm: number } | null = null;
+  for (const station of stations) {
+    if (station.windMs == null || !Number.isFinite(station.windMs)) continue;
+    if (!Number.isFinite(station.lat) || !Number.isFinite(station.lon)) continue;
+    if (isStationTooOldForWind(station.time, now)) continue;
+    const distanceKm = haversineKm(lat, lon, station.lat, station.lon);
+    if (distanceKm > radiusKm) continue;
+    if (!best || distanceKm < best.distanceKm) best = { windMs: station.windMs, distanceKm };
+  }
+  return best?.windMs ?? null;
+}

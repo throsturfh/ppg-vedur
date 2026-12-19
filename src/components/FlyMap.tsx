@@ -11,19 +11,31 @@ import {
   TAKEOFF_PANE,
   TAKEOFF_PANE_Z,
 } from '../lib/mapPanes';
+import { ARROW_LENGTH_PX, kmForScreenPixels, SECTOR_RADIUS_PX } from '../lib/mapScale';
 import { rotorChipLabel, rotorCorridorRing, type RotorHit } from '../lib/rotor';
 import { isStationStale } from '../lib/stationAge';
-import { stationMarkerHtml, stationPopup, webcamDotHtml } from '../lib/stationPopup';
+import { stationHasCamera, stationMarkerHtml, stationPopup, webcamDotHtml } from '../lib/stationPopup';
 import { WindStreamlines } from '../lib/streamlines';
 import type { Theme } from '../lib/theme';
 import { takeoffMarkerSize, takeoffPieSvg } from '../lib/toMarker';
 import type { MapBounds } from '../lib/viewport';
-import { webcamForStation } from '../lib/webcams';
 import { WIND_LEGEND_TICKS, windLegendGradient } from '../lib/windColor';
 import type { Sector, StationObservation, Status, Takeoff } from '../types';
 import { WebcamLightbox } from './WebcamLightbox';
 
 export const ICELAND_VIEW = { lat: 64.9, lon: -18.6, zoom: 6 };
+
+export function stationPopupOptions(): L.PopupOptions {
+  const phone = typeof window !== 'undefined' && window.innerWidth < 720;
+  return {
+    autoPan: true,
+    keepInView: true,
+    autoPanPaddingTopLeft: L.point(16, 72),
+    autoPanPaddingBottomRight: L.point(16, 24),
+    maxWidth: 280,
+    maxHeight: phone ? 200 : 400,
+  };
+}
 
 export interface MapSpot extends Takeoff {
   status: Status;
@@ -84,6 +96,13 @@ function locateMessage(error: GeolocationPositionError | null): string {
   return 'Staðsetning fannst ekki.';
 }
 
+function relayoutPopup(popup: L.Popup): void {
+  const live = popup as L.Popup & { _updateLayout?: () => void; _adjustPan?: () => void; _updatePosition?: () => void };
+  live._updateLayout?.();
+  live._adjustPan?.();
+  live._updatePosition?.();
+}
+
 export function FlyMap({
   spots,
   stations,
@@ -101,10 +120,14 @@ export function FlyMap({
   theme,
   rotor,
   rotorToken,
+  stationFavorites,
+  stationFocusId,
+  stationFocusToken,
   onSelect,
   onPick,
   onBounds,
   onHideRotor,
+  onToggleStationFavorite,
 }: {
   spots: MapSpot[];
   stations: StationObservation[];
@@ -122,10 +145,14 @@ export function FlyMap({
   theme: Theme;
   rotor: RotorHit | null;
   rotorToken: number;
+  stationFavorites: string[];
+  stationFocusId: string | null;
+  stationFocusToken: number;
   onSelect: (id: string) => void;
   onPick: (lat: number, lon: number) => void;
   onBounds: (bounds: MapBounds) => void;
   onHideRotor: () => void;
+  onToggleStationFavorite: (id: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -138,13 +165,15 @@ export function FlyMap({
   const streamsRef = useRef<WindStreamlines | null>(null);
   const locateBtn = useRef<HTMLButtonElement | null>(null);
   const userPos = useRef<{ lat: number; lon: number } | null>(null);
+  const stationMarkers = useRef(new Map<string, L.Marker | L.CircleMarker>());
+  const pendingPopupId = useRef<string | null>(null);
   const [locateNote, setLocateNote] = useState('');
   const [lightbox, setLightbox] = useState<{ src: string; title: string } | null>(null);
   const dataRef = useRef({
-    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, onSelect, onPick, onBounds, onHideRotor,
+    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
   });
   dataRef.current = {
-    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, onSelect, onPick, onBounds, onHideRotor,
+    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
   };
 
   useEffect(() => {
@@ -184,8 +213,20 @@ export function FlyMap({
     });
     new LocateControl().addTo(map);
 
+    const openPendingPopup = () => {
+      const id = pendingPopupId.current;
+      if (!id) return;
+      const marker = stationMarkers.current.get(id);
+      if (!marker) return;
+      pendingPopupId.current = null;
+      marker.openPopup();
+    };
     const redraw = () => { if (mapRef.current === map) paint(); };
-    const report = () => { if (mapRef.current === map) dataRef.current.onBounds(readBounds(map)); };
+    const report = () => {
+      if (mapRef.current !== map) return;
+      dataRef.current.onBounds(readBounds(map));
+      openPendingPopup();
+    };
     const click = (event: L.LeafletMouseEvent) => {
       if (!dataRef.current.picking) return;
       dataRef.current.onPick(event.latlng.lat, event.latlng.lng);
@@ -194,22 +235,92 @@ export function FlyMap({
     map.on('moveend', report);
     map.on('zoomend', report);
     map.on('click', click);
-    const onPopup = (event: L.PopupEvent) => {
-      const root = event.popup.getElement();
+    const bindPopup = (popup: L.Popup) => {
+      const root = popup.getElement();
       if (!root) return;
+      const live = popup as L.Popup & { _vedurLaidOut?: boolean };
       const img = root.querySelector<HTMLImageElement>('.webcam-shot');
       const fallback = root.querySelector<HTMLElement>('.webcam-fallback');
       const open = root.querySelector<HTMLButtonElement>('.webcam-open');
-      img?.addEventListener('error', () => {
-        img.hidden = true;
-        if (fallback) fallback.hidden = false;
+      const afterImage = () => {
+        if (!live._vedurLaidOut) {
+          live._vedurLaidOut = true;
+          popup.update();
+          bindPopup(popup);
+          return;
+        }
+        relayoutPopup(popup);
+      };
+      if (img && img.dataset.bound !== '1') {
+        img.dataset.bound = '1';
+        img.addEventListener('error', () => {
+          img.hidden = true;
+          if (fallback) fallback.hidden = false;
+          relayoutPopup(popup);
+        });
+        img.addEventListener('load', afterImage);
+        if (img.complete) afterImage();
+      }
+      if (open && open.dataset.bound !== '1') {
+        open.dataset.bound = '1';
+        open.addEventListener('click', (clickEvent) => {
+          clickEvent.preventDefault();
+          const src = open.dataset.webcam;
+          const title = open.dataset.title || 'Vefmyndavél';
+          if (src) setLightbox({ src, title });
+        });
+      }
+      root.querySelectorAll<HTMLButtonElement>('.cam-switch-btn').forEach((button) => {
+        if (button.dataset.bound === '1') return;
+        button.dataset.bound = '1';
+        button.addEventListener('click', (clickEvent) => {
+          clickEvent.preventDefault();
+          clickEvent.stopPropagation();
+          const photo = button.dataset.photo;
+          const stamp = button.dataset.stamp ?? '';
+          const camId = button.dataset.camId ?? '';
+          if (!photo) return;
+          root.querySelectorAll('.cam-switch-btn').forEach((item) => item.setAttribute('aria-selected', 'false'));
+          button.setAttribute('aria-selected', 'true');
+          const shot = root.querySelector<HTMLButtonElement>('.webcam-open');
+          const image = root.querySelector<HTMLImageElement>('.webcam-shot');
+          const stampEl = root.querySelector<HTMLElement>('.webcam-stamp');
+          const miss = root.querySelector<HTMLElement>('.webcam-fallback');
+          if (shot) {
+            shot.dataset.webcam = photo;
+            shot.dataset.title = `${shot.dataset.title?.split(' · ')[0] ?? 'PIXWeather'} · Myndavél ${camId}`;
+          }
+          if (image) {
+            image.hidden = false;
+            image.dataset.bound = '';
+            image.src = photo;
+          }
+          if (miss) miss.hidden = true;
+          if (stampEl) stampEl.textContent = stamp;
+          relayoutPopup(popup);
+          bindPopup(popup);
+        });
       });
-      open?.addEventListener('click', (clickEvent) => {
-        clickEvent.preventDefault();
-        const src = open.dataset.webcam;
-        const title = open.dataset.title || 'Vefmyndavél';
-        if (src) setLightbox({ src, title });
-      });
+      const star = root.querySelector<HTMLButtonElement>('.popup-star');
+      if (star && star.dataset.bound !== '1') {
+        star.dataset.bound = '1';
+        star.addEventListener('click', (clickEvent) => {
+          clickEvent.preventDefault();
+          clickEvent.stopPropagation();
+          const id = star.dataset.favStation;
+          if (!id) return;
+          const currentlyOn = star.getAttribute('aria-pressed') === 'true';
+          dataRef.current.onToggleStationFavorite(id);
+          const on = !currentlyOn;
+          star.setAttribute('aria-pressed', on ? 'true' : 'false');
+          star.setAttribute('aria-label', on ? 'Taka stjörnu af' : 'Stjörnumerkja');
+          star.textContent = on ? '★' : '☆';
+        });
+      }
+    };
+    const onPopup = (event: L.PopupEvent) => {
+      (event.popup as L.Popup & { _vedurLaidOut?: boolean })._vedurLaidOut = false;
+      bindPopup(event.popup);
     };
     map.on('popupopen', onPopup);
     let alive = true;
@@ -238,13 +349,14 @@ export function FlyMap({
       userLayer.current = null;
       rotorLayer.current = null;
       locateBtn.current = null;
+      stationMarkers.current.clear();
     };
   }, []);
 
   const spotSig = spots.map((spot) => `${spot.id}:${spot.status}:${spot.sectors.map((sector) => `${sector.start}-${sector.end}`).join(',')}`).join('|')
     + `#${selectedId ?? ''}:${showTo}:${selectedDir ?? ''}:${radius ? `${radius.lat}:${radius.lon}:${radius.km}` : ''}:${picking}:${theme}`
     + `:rotor:${rotor ? `${rotor.ridgeLat}:${rotor.ridgeLon}:${rotor.reachM}:${rotor.windMs}` : ''}`;
-  const stationSig = `${showStations}:${stations.map((station) => `${station.id}:${station.windMs}:${station.dirDeg}:${station.tempC}:${station.time}`).join(',')}`;
+  const stationSig = `${showStations}:${stations.map((station) => `${station.id}:${station.windMs}:${station.dirDeg}:${station.tempC}:${station.time}:${station.cameras?.map((camera) => camera.photoUrl).join('+') ?? ''}`).join(',')}`;
 
   useEffect(() => {
     paint();
@@ -287,6 +399,15 @@ export function FlyMap({
     if (!map || !spot) return;
     map.flyTo([spot.lat, spot.lon], Math.max(map.getZoom(), 8), { duration: 0.45 });
   }, [panToken, selectedId]);
+
+  useEffect(() => {
+    if (stationFocusToken === 0 || !stationFocusId) return;
+    const map = mapRef.current;
+    const station = dataRef.current.stations.find((item) => item.id === stationFocusId);
+    if (!map || !station) return;
+    pendingPopupId.current = station.id;
+    map.flyTo([station.lat, station.lon], Math.max(map.getZoom(), 10), { duration: 0.45 });
+  }, [stationFocusToken, stationFocusId]);
 
   useEffect(() => {
     if (resetToken === 0) return;
@@ -359,6 +480,7 @@ export function FlyMap({
     stationLayer.clearLayers();
     marks.clearLayers();
     rotorMarks.clearLayers();
+    stationMarkers.current.clear();
 
     if (data.radius) {
       L.circle([data.radius.lat, data.radius.lon], {
@@ -392,15 +514,14 @@ export function FlyMap({
 
     const selected = data.spots.find((spot) => spot.id === data.selectedId) ?? null;
     if (selected && data.showTo) {
-      const zoom = map.getZoom();
-      const sectorKm = zoom < 7 ? 32 : zoom < 9 ? 18 : 10;
-      const arrowKm = zoom < 7 ? 22 : zoom < 9 ? 12 : 7;
+      const sectorKm = kmForScreenPixels(map, selected.lat, selected.lon, SECTOR_RADIUS_PX);
+      const arrowKm = kmForScreenPixels(map, selected.lat, selected.lon, ARROW_LENGTH_PX);
       for (const sector of data.selectedSectors) {
         L.polygon(sectorRing(selected.lat, selected.lon, sector, sectorKm), {
           color: accent,
           weight: 1.25,
           fillColor: accent,
-            fillOpacity: night ? 0.2 : 0.16,
+          fillOpacity: night ? 0.2 : 0.16,
           pane: TAKEOFF_PANE,
         }).addTo(marks);
       }
@@ -489,9 +610,12 @@ export function FlyMap({
     const zoom = map.getZoom();
     const now = Date.now();
     for (const station of data.stations) {
-      if (station.windMs == null) continue;
+      const pix = station.kind === 'pixweather' || station.id.startsWith('pix-');
+      if (!pix && station.windMs == null) continue;
       const stale = isStationStale(station.time, now);
-      const webcam = webcamForStation(station.id) != null;
+      const webcam = stationHasCamera(station);
+      const favorite = data.stationFavorites.includes(station.id);
+      const popup = stationPopup(station, now, favorite);
       if (zoom < 8 && !webcam) {
         const dot = L.circleMarker([station.lat, station.lon], {
           pane: STATION_PANE,
@@ -502,8 +626,9 @@ export function FlyMap({
           fillOpacity: stale ? 0.55 : 1,
           opacity: stale ? 0.7 : 1,
         });
-        dot.bindPopup(stationPopup(station, now), { autoPanPaddingTopLeft: L.point(52, 92), autoPanPaddingBottomRight: L.point(24, 36) });
+        dot.bindPopup(popup, stationPopupOptions());
         dot.addTo(stationLayer);
+        stationMarkers.current.set(station.id, dot);
       } else if (zoom < 8 && webcam) {
         const icon = L.divIcon({
           className: 'wx-icon',
@@ -512,8 +637,9 @@ export function FlyMap({
           iconAnchor: [9, 9],
         });
         const marker = L.marker([station.lat, station.lon], { icon, keyboard: false, pane: STATION_PANE, zIndexOffset: 200 });
-        marker.bindPopup(stationPopup(station, now), { autoPanPaddingTopLeft: L.point(52, 92), autoPanPaddingBottomRight: L.point(24, 36) });
+        marker.bindPopup(popup, stationPopupOptions());
         marker.addTo(stationLayer);
+        stationMarkers.current.set(station.id, marker);
       } else {
         const icon = L.divIcon({
           className: 'wx-icon',
@@ -522,14 +648,15 @@ export function FlyMap({
           iconAnchor: [8, 9],
         });
         const marker = L.marker([station.lat, station.lon], { icon, keyboard: false, pane: STATION_PANE, zIndexOffset: webcam ? 200 : 0 });
-        marker.bindPopup(stationPopup(station, now), { autoPanPaddingTopLeft: L.point(52, 92), autoPanPaddingBottomRight: L.point(24, 36) });
+        marker.bindPopup(popup, stationPopupOptions());
         marker.addTo(stationLayer);
+        stationMarkers.current.set(station.id, marker);
       }
     }
   }
 
   return (
-    <div className="map-stage">
+    <div className={`map-stage${visible ? '' : ' off'}`}>
       <div ref={host} className={`${visible ? 'map-host' : 'map-host off'}${picking ? ' picking' : ''}`} />
       {visible && showStreams && (
         <div className="wind-legend" aria-hidden="true">

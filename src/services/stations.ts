@@ -1,3 +1,4 @@
+import { mapPixWeatherFeed, PIXWEATHER_FEED_URL } from '../lib/pixweather';
 import type { StationObservation, StationProvider } from '../types';
 
 function num(value: unknown): number | null {
@@ -54,6 +55,7 @@ export function mapVedur(stations: unknown, observations: unknown, now = Date.no
       tempC: num(record.t),
       time,
       source: 'Veðurstofa Íslands',
+      kind: 'vedur',
     });
   }
   return out;
@@ -83,6 +85,7 @@ export function mapVegagerdin(rows: unknown, now = Date.now()): StationObservati
       tempC: num(record.Hiti ?? record.Hitastig),
       time,
       source: 'Vegagerðin',
+      kind: 'vegagerdin',
     });
   }
   return out;
@@ -95,43 +98,13 @@ function parseVegagerdinTime(value: string): string | null {
 }
 
 /**
- * PixWeather latest feed. It needs X-API-Key and is not called until
- * VITE_PIXWEATHER_KEY is set, so a missing key never hits the network.
- * Unknown payloads return an empty list — numbers are never guessed.
+ * Public PIXWeather snapshot published by GitHub Actions.
+ * The browser never sees the PIXWeather API key.
  */
-export const PIXWEATHER_URL = 'https://api.pixweather.io/v1/latest';
-
-function pixWeatherEndpoint(): string | null {
-  return PIXWEATHER_URL || null;
-}
+export const PIXWEATHER_URL = PIXWEATHER_FEED_URL;
 
 export function mapPixWeather(data: unknown): StationObservation[] {
-  const rows = Array.isArray(data) ? data : data && typeof data === 'object' && Array.isArray((data as { stations?: unknown }).stations)
-    ? (data as { stations: unknown[] }).stations
-    : [];
-  const out: StationObservation[] = [];
-  for (const row of rows) {
-    if (!row || typeof row !== 'object') continue;
-    const record = row as Record<string, unknown>;
-    const lat = num(record.lat);
-    const lon = num(record.lon);
-    const wind = num(record.wind_ms ?? record.windMs);
-    const id = text(record.id);
-    if (lat == null || lon == null || wind == null || !id) continue;
-    out.push({
-      id: `pix-${id}`,
-      name: text(record.name) || id,
-      lat,
-      lon,
-      windMs: wind,
-      gustMs: num(record.gust_ms ?? record.gustMs),
-      dirDeg: num(record.dir_deg ?? record.dirDeg),
-      tempC: num(record.temp_c ?? record.tempC ?? record.t),
-      time: text(record.time) || null,
-      source: 'PixWeather',
-    });
-  }
-  return out;
+  return mapPixWeatherFeed(data);
 }
 
 export const vedurProvider: StationProvider = {
@@ -173,13 +146,10 @@ export const vegagerdinProvider: StationProvider = {
 
 export const pixWeatherProvider: StationProvider = {
   id: 'pixweather',
-  label: 'PixWeather',
+  label: 'PIXWeather',
   browserAccessible: true,
   async fetchStations() {
-    const key = import.meta.env.VITE_PIXWEATHER_KEY;
-    const endpoint = pixWeatherEndpoint();
-    if (!key || !endpoint) return [];
-    const response = await fetch(endpoint, { headers: { 'X-API-Key': key } });
+    const response = await fetch(PIXWEATHER_URL, { cache: 'no-store' });
     if (!response.ok) throw new Error(`pixweather ${response.status}`);
     return mapPixWeather(await response.json());
   },
@@ -203,8 +173,10 @@ export async function loadStations(providers: StationProvider[] = STATION_PROVID
   }));
   const kept: StationObservation[] = [];
   for (const station of groups.flat()) {
-    if (station.windMs == null || !Number.isFinite(station.lat) || !Number.isFinite(station.lon)) continue;
-    if (kept.some((other) => tooClose(other, station))) continue;
+    if (!Number.isFinite(station.lat) || !Number.isFinite(station.lon)) continue;
+    const pix = station.kind === 'pixweather';
+    if (!pix && station.windMs == null) continue;
+    if (!pix && kept.some((other) => other.kind !== 'pixweather' && tooClose(other, station))) continue;
     kept.push(station);
   }
   return kept;

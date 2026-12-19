@@ -22,24 +22,28 @@ export function SettingsDialog({
   theme,
   override,
   custom,
+  compareForecast,
   onPreset,
   onTheme,
   onOverride,
   onReset,
   onAdd,
   onRemove,
+  onCompareForecast,
   onClose,
 }: {
   preset: PresetId;
   theme: Theme;
   override: ThresholdOverride | undefined;
   custom: CustomSpot[];
+  compareForecast: boolean;
   onPreset: (preset: PresetId) => void;
   onTheme: (theme: Theme) => void;
   onOverride: (next: ThresholdOverride) => void;
   onReset: () => void;
   onAdd: (spot: CustomSpot) => void;
   onRemove: (id: string) => void;
+  onCompareForecast: (on: boolean) => void;
   onClose: () => void;
 }) {
   const limits = applyOverride(PRESETS[preset], override);
@@ -97,6 +101,10 @@ export function SettingsDialog({
             <button key={id} type="button" aria-pressed={preset === id} onClick={() => onPreset(id)}>{PRESET_NAME[id]}</button>
           ))}
         </div>
+        <label className="notify-toggle">
+          <input type="checkbox" checked={compareForecast} onChange={(event) => onCompareForecast(event.target.checked)} />
+          Spá vs. raunveruleiki
+        </label>
         <p className="quiet">Mörk fyrir {PRESET_NAME[preset]}. Þú getur fínstillt mörkin hér.</p>
         <Slider label="Hámarksvindur" unit="m/s" min={2} max={14} step={0.5} value={limits.windMax} onChange={(value) => setNumber('windMax', value)} />
         <Slider label="Hámarkshviða" unit="m/s" min={3} max={18} step={0.5} value={limits.gustMax} onChange={(value) => setNumber('gustMax', value)} />

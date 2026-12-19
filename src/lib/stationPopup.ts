@@ -1,8 +1,9 @@
 import { compassIs } from './direction';
 import { formatMs } from './format';
+import { lclCloudBaseM } from './pixweather';
 import { formatStationAge, isStationStale } from './stationAge';
 import { webcamForStation, webcamImageUrl } from './webcams';
-import type { StationObservation } from '../types';
+import type { PixCamera, StationObservation } from '../types';
 
 function esc(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] ?? char));
@@ -14,6 +15,13 @@ const CAMERA_SVG = '<svg class="cam-glyph" viewBox="0 0 16 16" width="12" height
 export function stationArrowTravel(fromDeg: number): { dx: number; dy: number } {
   const rad = (fromDeg * Math.PI) / 180;
   return { dx: -Math.sin(rad), dy: Math.cos(rad) };
+}
+
+export function stationHasCamera(station: StationObservation): boolean {
+  if (station.kind === 'pixweather' || station.id.startsWith('pix-')) {
+    return (station.cameras?.length ?? 0) > 0 || (station.numCameras ?? 0) > 0;
+  }
+  return webcamForStation(station.id) != null;
 }
 
 export function stationMarkerHtml(station: StationObservation, stale: boolean, webcam = false): string {
@@ -29,7 +37,68 @@ export function webcamDotHtml(stale: boolean): string {
   return `<span class="wx-cam${stale ? ' stale' : ''}">${CAMERA_SVG}</span>`;
 }
 
-export function stationPopup(station: StationObservation, now = Date.now()): string {
+function starButton(stationId: string, favorite: boolean): string {
+  const label = favorite ? 'Taka stjörnu af' : 'Stjörnumerkja';
+  return `<button type="button" class="popup-star" data-fav-station="${esc(stationId)}" aria-pressed="${favorite ? 'true' : 'false'}" aria-label="${label}">${favorite ? '★' : '☆'}</button>`;
+}
+
+function webcamBlock(src: string, title: string, stamp = ''): string {
+  const time = stamp ? `<div class="webcam-stamp num">${esc(stamp)}</div>` : '';
+  return `<button type="button" class="webcam-open" data-webcam="${esc(src)}" data-title="${esc(title)}"><span class="webcam-frame"><img class="webcam-shot" src="${esc(src)}" alt="Vefmyndavél ${esc(title)}" /></span></button>${time}<div class="webcam-fallback" hidden>Myndavél næst ekki.</div>`;
+}
+
+function pixCameraSwitcher(station: StationObservation, cameras: PixCamera[]): string {
+  if (!cameras.length) return '';
+  const sorted = cameras.slice().sort((a, b) => a.id - b.id);
+  const first = sorted[0];
+  const switcher = sorted.length > 1
+    ? `<div class="cam-switch" role="tablist" aria-label="Myndavélar">${sorted.map((camera, index) => (
+      `<button type="button" class="cam-switch-btn" role="tab" data-cam-id="${camera.id}" data-photo="${esc(camera.photoUrl)}" data-stamp="${esc(formatCamStamp(camera.timestampUtc))}" aria-selected="${index === 0 ? 'true' : 'false'}">Myndavél ${camera.id}</button>`
+    )).join('<span class="cam-switch-sep">|</span>')}</div>`
+    : '';
+  return `${switcher}${webcamBlock(first.photoUrl, `${station.name} · Myndavél ${first.id}`, formatCamStamp(first.timestampUtc))}`;
+}
+
+function formatCamStamp(value: string): string {
+  if (!value) return '';
+  const parsed = Date.parse(value.endsWith('Z') || value.includes('+') ? value : `${value}Z`);
+  if (!Number.isFinite(parsed)) return value;
+  const date = new Date(parsed);
+  const hh = String(date.getUTCHours()).padStart(2, '0');
+  const mm = String(date.getUTCMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
+function pixPopup(station: StationObservation, now: number, favorite: boolean): string {
+  const gust = station.gustMs == null ? '—' : `${formatMs(station.gustMs)} m/s`;
+  const lull = station.lullMs == null ? '—' : `${formatMs(station.lullMs)} m/s`;
+  const dir = station.dirDeg == null ? '—' : `${compassIs(station.dirDeg)} ${Math.round(station.dirDeg)}°`;
+  const temp = station.tempC == null ? '—' : `${formatMs(station.tempC)} °C`;
+  const humidity = station.humidityPct == null ? '—' : `${Math.round(station.humidityPct)}%`;
+  const dew = station.dewpointC == null ? '—' : `${formatMs(station.dewpointC)} °C`;
+  const lcl = lclCloudBaseM(station.tempC, station.dewpointC);
+  const pressure = station.pressureHpa == null ? '—' : `${formatMs(station.pressureHpa)} hPa`;
+  const age = formatStationAge(station.time, now);
+  const stale = isStationStale(station.time, now);
+  const badge = stale ? '<div class="stale-badge">Úrelt mæling</div>' : '';
+  const cameras = station.cameras ?? [];
+  return `<div class="popup popup-pix" data-station-id="${esc(station.id)}">
+    <div class="popup-head"><strong>${esc(station.name)}</strong>${starButton(station.id, favorite)}</div>
+    <div class="num">${formatMs(station.windMs)} m/s · hviða ${gust} · lægsti ${lull}</div>
+    <div class="num">átt ${dir}</div>
+    <div class="num">${temp} · raki ${humidity} · daggarmark ${dew}</div>
+    <div class="num">skýjahæð ${lcl == null ? '—' : `${lcl} m`} · ${pressure}</div>
+    ${badge}
+    <div>${esc(age)}</div>
+    ${pixCameraSwitcher(station, cameras)}
+    <div class="popup-attr"><a href="https://pixweather.io" target="_blank" rel="noreferrer">Gögn og myndir: PIXWeather</a></div>
+  </div>`;
+}
+
+export function stationPopup(station: StationObservation, now = Date.now(), favorite = false): string {
+  if (station.kind === 'pixweather' || station.id.startsWith('pix-') || station.source === 'PIXWeather') {
+    return pixPopup(station, now, favorite);
+  }
   const gust = station.gustMs == null ? '' : ` · hviða ${formatMs(station.gustMs)}`;
   const dir = station.dirDeg == null ? '' : ` · ${compassIs(station.dirDeg)} ${Math.round(station.dirDeg)}°`;
   const temp = station.tempC == null ? '' : `<div class="num">${formatMs(station.tempC)} °C</div>`;
@@ -39,7 +108,7 @@ export function stationPopup(station: StationObservation, now = Date.now()): str
   const meta = [age, station.source].filter(Boolean).join(' · ');
   const webcam = webcamForStation(station.id);
   const shot = webcam
-    ? `<button type="button" class="webcam-open" data-webcam="${esc(webcamImageUrl(webcam.url, now))}" data-title="${esc(station.name)}"><img class="webcam-shot" src="${esc(webcamImageUrl(webcam.url, now))}" alt="Vefmyndavél ${esc(webcam.camera)}" /></button><div class="webcam-fallback" hidden>Myndavél næst ekki.</div>`
+    ? webcamBlock(webcamImageUrl(webcam.url, now), station.name)
     : '';
-  return `<div class="popup"><strong>${esc(station.name)}</strong><div class="num">${formatMs(station.windMs)} m/s${gust}${dir}</div>${temp}${badge}<div>${esc(meta)}</div>${shot}</div>`;
+  return `<div class="popup" data-station-id="${esc(station.id)}"><div class="popup-head"><strong>${esc(station.name)}</strong>${starButton(station.id, favorite)}</div><div class="num">${formatMs(station.windMs)} m/s${gust}${dir}</div>${temp}${badge}<div>${esc(meta)}</div>${shot}</div>`;
 }

@@ -36,13 +36,49 @@ describe('station mappers', () => {
     expect(stations[0]).toMatchObject({ id: 'vegagerdin-95', windMs: 3.9, gustMs: null, dirDeg: 61, time: '2026-12-18T15:10:00' });
   });
 
-  it('reads a PixWeather list and ignores rows that have no wind', () => {
-    const stations = mapPixWeather([
-      { id: 'a', name: 'Esja', lat: 64.2, lon: -21.7, wind_ms: 5, gust_ms: 7, dir_deg: 180, time: '2026-12-18T15:00:00Z' },
-      { id: 'b', name: 'Tóm', lat: 64, lon: -21 },
-    ]);
-    expect(stations).toHaveLength(1);
-    expect(stations[0].source).toBe('PixWeather');
-    expect(stations[0].windMs).toBe(5);
+  it('reads the public PIXWeather snapshot, converts knots, and keeps stations with no reading', () => {
+    const stations = mapPixWeather({
+      fetchedAt: '2026-12-18T16:00:00Z',
+      source: 'PIXWeather',
+      sourceUrl: 'https://pixweather.io',
+      stations: [
+        {
+          name: 'Hafrafell',
+          shortName: 'Hafrafell',
+          description: '',
+          lat: 64.13689,
+          lon: -21.65369,
+          altitudeM: 230,
+          numCameras: 2,
+          reading: {
+            timestampUtc: '2026-12-18T15:50:00Z',
+            windSpeedKts: 10,
+            windGustKts: 12,
+            windMinKts: 8,
+            windDirDeg: 270,
+            temperatureC: 1,
+            humidityPct: 80,
+            pressureHpa: 1000,
+            dewpointC: -1,
+          },
+          cameras: [],
+        },
+        {
+          name: 'Tóm',
+          shortName: 'EMPTY',
+          description: '',
+          lat: 64.1,
+          lon: -21.7,
+          altitudeM: 10,
+          numCameras: 1,
+          reading: null,
+          cameras: [],
+        },
+      ],
+    });
+    expect(stations).toHaveLength(2);
+    expect(stations[0].source).toBe('PIXWeather');
+    expect(stations[0].windMs).toBeCloseTo(5.14444, 5);
+    expect(stations[1].windMs).toBeNull();
   });
 });
