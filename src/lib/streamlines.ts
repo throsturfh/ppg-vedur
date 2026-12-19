@@ -1,5 +1,5 @@
 import L from 'leaflet';
-import { particleLife, particleStepPx, STREAMLINE_FADE } from './streamConfig';
+import { clampFrameDt, particleLife, particleStepPx, trailKeep } from './streamConfig';
 import type { Theme } from './theme';
 import { windParticleColor, windParticleOutline } from './windColor';
 import { buildWindGrid, sampleWindGrid, stationsForWind, type WindGrid, type WindStation } from './windField';
@@ -20,6 +20,7 @@ export class WindStreamlines {
   private grid: WindGrid | null = null;
   private particles: Particle[] = [];
   private frame = 0;
+  private lastDrawMs = 0;
   private running = false;
   private paused = false;
   private enabled = true;
@@ -77,6 +78,7 @@ export class WindStreamlines {
 
   private readonly onMoveStart = () => {
     this.paused = true;
+    this.lastDrawMs = 0;
     this.clear();
   };
 
@@ -116,6 +118,7 @@ export class WindStreamlines {
 
   private stop(): void {
     this.running = false;
+    this.lastDrawMs = 0;
     if (this.frame) cancelAnimationFrame(this.frame);
     this.frame = 0;
   }
@@ -165,8 +168,11 @@ export class WindStreamlines {
   private draw(): void {
     const size = this.map.getSize();
     const ctx = this.ctx;
+    const now = performance.now();
+    const dt = clampFrameDt(this.lastDrawMs ? (now - this.lastDrawMs) / 1000 : 1 / 60);
+    this.lastDrawMs = now;
     ctx.globalCompositeOperation = 'destination-in';
-    ctx.fillStyle = `rgba(0,0,0,${STREAMLINE_FADE})`;
+    ctx.fillStyle = `rgba(0,0,0,${trailKeep(dt)})`;
     ctx.fillRect(0, 0, size.x, size.y);
     ctx.globalCompositeOperation = 'source-over';
     ctx.lineCap = 'round';
@@ -183,7 +189,7 @@ export class WindStreamlines {
       }
       const from = this.map.latLngToContainerPoint([particle.lat, particle.lon]);
       const mag = Math.hypot(wind.u, wind.v) || 1;
-      const px = particleStepPx(wind.speed);
+      const px = particleStepPx(wind.speed, dt, this.map.getZoom());
       const to = {
         x: from.x + (wind.u / mag) * px,
         y: from.y - (wind.v / mag) * px,
@@ -209,7 +215,7 @@ export class WindStreamlines {
       const next = this.map.containerPointToLatLng([to.x, to.y]);
       particle.lat = next.lat;
       particle.lon = next.lng;
-      particle.age += 1;
+      particle.age += dt;
       const off = particle.lat < bounds.getSouth() || particle.lat > bounds.getNorth()
         || particle.lon < bounds.getWest() || particle.lon > bounds.getEast()
         || to.x < -8 || to.y < -8 || to.x > size.x + 8 || to.y > size.y + 8;
