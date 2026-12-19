@@ -1,0 +1,202 @@
+import L from 'leaflet';
+import { buildWindGrid, sampleWindGrid, stationsForWind, type WindGrid, type WindStation } from './windField';
+import type { StationObservation } from '../types';
+
+interface Particle {
+  lat: number;
+  lon: number;
+  age: number;
+  life: number;
+}
+
+const FADE = 0.84;
+
+export class WindStreamlines {
+  private readonly map: L.Map;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly ctx: CanvasRenderingContext2D;
+  private stations: WindStation[] = [];
+  private grid: WindGrid | null = null;
+  private particles: Particle[] = [];
+  private frame = 0;
+  private running = false;
+  private paused = false;
+  private enabled = true;
+  private tabVisible = true;
+
+  constructor(map: L.Map) {
+    this.map = map;
+    this.canvas = document.createElement('canvas');
+    this.canvas.className = 'wind-streamlines';
+    this.canvas.setAttribute('aria-hidden', 'true');
+    this.canvas.style.border = '0';
+    this.canvas.style.outline = 'none';
+    const ctx = this.canvas.getContext('2d');
+    if (!ctx) throw new Error('canvas');
+    this.ctx = ctx;
+    map.getContainer().appendChild(this.canvas);
+    this.resize();
+    map.on('movestart', this.onMoveStart);
+    map.on('zoomstart', this.onMoveStart);
+    map.on('moveend', this.onMoveEnd);
+    map.on('zoomend', this.onMoveEnd);
+    map.on('resize', this.onMoveEnd);
+  }
+
+  setStations(rows: StationObservation[]): void {
+    this.stations = stationsForWind(rows);
+    this.rebuild();
+    this.sync();
+  }
+
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    this.sync();
+  }
+
+  setTabVisible(visible: boolean): void {
+    this.tabVisible = visible;
+    this.sync();
+  }
+
+  destroy(): void {
+    this.stop();
+    this.map.off('movestart', this.onMoveStart);
+    this.map.off('zoomstart', this.onMoveStart);
+    this.map.off('moveend', this.onMoveEnd);
+    this.map.off('zoomend', this.onMoveEnd);
+    this.map.off('resize', this.onMoveEnd);
+    this.canvas.remove();
+  }
+
+  private readonly onMoveStart = () => {
+    this.paused = true;
+    this.clear();
+  };
+
+  private readonly onMoveEnd = () => {
+    this.paused = false;
+    this.resize();
+    this.rebuild();
+    this.sync();
+  };
+
+  private active(): boolean {
+    return this.enabled && this.tabVisible && this.stations.length > 0;
+  }
+
+  private sync(): void {
+    if (this.active()) {
+      this.canvas.style.display = 'block';
+      this.start();
+    } else {
+      this.stop();
+      this.clear();
+      this.canvas.style.display = 'none';
+    }
+  }
+
+  private start(): void {
+    if (this.running) return;
+    this.running = true;
+    const tick = () => {
+      if (!this.running) return;
+      this.frame = requestAnimationFrame(tick);
+      if (this.paused || !this.active()) return;
+      this.draw();
+    };
+    this.frame = requestAnimationFrame(tick);
+  }
+
+  private stop(): void {
+    this.running = false;
+    if (this.frame) cancelAnimationFrame(this.frame);
+    this.frame = 0;
+  }
+
+  private resize(): void {
+    const size = this.map.getSize();
+    const dpr = Math.max(1, window.devicePixelRatio || 1);
+    this.canvas.width = Math.max(1, Math.round(size.x * dpr));
+    this.canvas.height = Math.max(1, Math.round(size.y * dpr));
+    this.canvas.style.width = `${size.x}px`;
+    this.canvas.style.height = `${size.y}px`;
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.spawn();
+  }
+
+  private rebuild(): void {
+    const bounds = this.map.getBounds();
+    this.grid = buildWindGrid({
+      south: bounds.getSouth(),
+      west: bounds.getWest(),
+      north: bounds.getNorth(),
+      east: bounds.getEast(),
+    }, this.stations);
+    this.spawn();
+  }
+
+  private spawn(): void {
+    const size = this.map.getSize();
+    const zoom = this.map.getZoom();
+    const density = zoom >= 10 ? 1400 : zoom >= 8 ? 900 : 620;
+    const count = Math.max(160, Math.min(780, Math.round((size.x * size.y) / density)));
+    this.particles = Array.from({ length: count }, () => this.fresh());
+  }
+
+  private fresh(): Particle {
+    const bounds = this.map.getBounds();
+    const lat = bounds.getSouth() + Math.random() * (bounds.getNorth() - bounds.getSouth());
+    const lon = bounds.getWest() + Math.random() * (bounds.getEast() - bounds.getWest());
+    return { lat, lon, age: 0, life: 40 + Math.random() * 70 };
+  }
+
+  private clear(): void {
+    const size = this.map.getSize();
+    this.ctx.clearRect(0, 0, size.x, size.y);
+  }
+
+  private draw(): void {
+    const size = this.map.getSize();
+    const ctx = this.ctx;
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.fillStyle = `rgba(0,0,0,${FADE})`;
+    ctx.fillRect(0, 0, size.x, size.y);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const bounds = this.map.getBounds();
+
+    for (const particle of this.particles) {
+      const wind = this.grid ? sampleWindGrid(this.grid, particle.lat, particle.lon) : null;
+      if (!wind || wind.speed < 0.15) {
+        Object.assign(particle, this.fresh());
+        continue;
+      }
+      const from = this.map.latLngToContainerPoint([particle.lat, particle.lon]);
+      const mag = Math.hypot(wind.u, wind.v) || 1;
+      const px = Math.max(2.2, Math.min(7.5, 1.6 + wind.speed * 0.38));
+      const to = {
+        x: from.x + (wind.u / mag) * px,
+        y: from.y - (wind.v / mag) * px,
+      };
+      const alpha = Math.max(0.34, Math.min(0.78, 0.36 + wind.speed / 20));
+      ctx.strokeStyle = wind.speed >= 8 ? `rgba(3,105,161,${alpha})` : `rgba(15,23,42,${alpha})`;
+      ctx.lineWidth = wind.speed >= 10 ? 1.7 : 1.25;
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+
+      const next = this.map.containerPointToLatLng([to.x, to.y]);
+      particle.lat = next.lat;
+      particle.lon = next.lng;
+      particle.age += 1;
+      const off = particle.lat < bounds.getSouth() || particle.lat > bounds.getNorth()
+        || particle.lon < bounds.getWest() || particle.lon > bounds.getEast()
+        || to.x < -8 || to.y < -8 || to.x > size.x + 8 || to.y > size.y + 8;
+      if (off || particle.age > particle.life) Object.assign(particle, this.fresh());
+    }
+  }
+}

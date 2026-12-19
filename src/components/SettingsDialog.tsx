@@ -2,14 +2,13 @@ import { useState } from 'react';
 import { PRESETS, applyOverride } from '../lib/rating';
 import type { CustomSpot } from '../lib/storage';
 import type { PresetId, ThresholdOverride } from '../types';
+import { InstallSection } from './InstallButton';
 
 const DIRS = ['N', 'NA', 'A', 'SA', 'S', 'SV', 'V', 'NV'] as const;
 
 const PRESET_NAME: Record<PresetId, string> = {
   kennsla: 'Kennsla',
-  byrjandi: 'Byrjandi',
-  medal: 'Meðal',
-  lengra: 'Lengra komnir',
+  flugmadur: 'Flugmaður',
 };
 
 function parseCoord(value: string): number | null {
@@ -88,13 +87,15 @@ export function SettingsDialog({
             <button key={id} type="button" aria-pressed={preset === id} onClick={() => onPreset(id)}>{PRESET_NAME[id]}</button>
           ))}
         </div>
-        <p className="quiet">Mörk fyrir {PRESET_NAME[preset]}.</p>
+        <p className="quiet">Mörk fyrir {PRESET_NAME[preset]}. Þú getur fínstillt mörkin hér.</p>
         <Slider label="Hámarksvindur" unit="m/s" min={2} max={14} step={0.5} value={limits.windMax} onChange={(value) => setNumber('windMax', value)} />
         <Slider label="Hámarkshviða" unit="m/s" min={3} max={18} step={0.5} value={limits.gustMax} onChange={(value) => setNumber('gustMax', value)} />
         <Slider label="Hámarksúrkoma" unit="mm" min={0} max={2} step={0.1} value={limits.precipMax} onChange={(value) => setNumber('precipMax', value)} />
         <Slider label="Lágmarksfjarlægð í ský" unit="m" min={0} max={600} step={10} value={limits.cloudClearanceMin} onChange={(value) => setNumber('cloudClearanceMin', value)} />
         <Slider label="Frávik áttar" unit="°" min={0} max={45} step={5} value={limits.dirMarginDeg} onChange={(value) => setNumber('dirMarginDeg', value)} />
         <button type="button" className="texty" onClick={onReset}>Endurstilla</button>
+
+        <InstallSection />
 
         <h3>Eigin staður</h3>
         <form onSubmit={(event) => { event.preventDefault(); addSpot(); }}>

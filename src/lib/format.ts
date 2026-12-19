@@ -21,6 +21,11 @@ export function formatSpan(from: number, to: number): string {
   return from === to ? String(from) : `${from}–${to}`;
 }
 
+/** Hour H covers [H:00, H+1:00). Always show a range with the kl. prefix. */
+export function formatWindow(from: number, to: number): string {
+  return `kl. ${from}–${to + 1}`;
+}
+
 export function reykjavikNow(date = new Date()): { day: string; hour: number } {
   const fmt = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Atlantic/Reykjavik',
@@ -45,6 +50,7 @@ export function upcomingDays(count = 7, today = reykjavikNow().day): string[] {
 const WEEKDAY_SHORT = ['sun', 'mán', 'þri', 'mið', 'fim', 'fös', 'lau'];
 const WEEKDAY_LONG = ['sunnudagur', 'mánudagur', 'þriðjudagur', 'miðvikudagur', 'fimmtudagur', 'föstudagur', 'laugardagur'];
 const MONTHS = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
+const MONTHS_SHORT = ['jan', 'feb', 'mar', 'apr', 'maí', 'jún', 'júl', 'ágú', 'sep', 'okt', 'nóv', 'des'];
 
 function utcNoon(day: string): Date {
   return new Date(`${day}T12:00:00Z`);
@@ -52,6 +58,14 @@ function utcNoon(day: string): Date {
 
 export function weekdayShort(day: string): string {
   return WEEKDAY_SHORT[utcNoon(day).getUTCDay()] ?? '';
+}
+
+export function formatDayDate(day: string): string {
+  const date = utcNoon(day);
+  const weekday = weekdayShort(day);
+  const titled = weekday ? weekday.charAt(0).toUpperCase() + weekday.slice(1) : '';
+  const month = MONTHS_SHORT[date.getUTCMonth()] ?? '';
+  return `${titled} ${date.getUTCDate()}. ${month}`;
 }
 
 export function formatWhen(day: string, hour: number): string {
@@ -80,6 +94,11 @@ export function placeCount(count: number): string {
   if (count === 0) return 'enginn';
   if (count === 1) return '1 staður';
   return `${count} staðir`;
+}
+
+export function flyableCount(count: number): string {
+  if (count === 1) return '1 fljúganlegur';
+  return `${count} fljúganlegir`;
 }
 
 export function hourKey(day: string, hour: number): string {

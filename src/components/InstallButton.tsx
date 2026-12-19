@@ -10,10 +10,9 @@ function ios(): boolean {
   return /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 
-export function InstallButton() {
+export function InstallSection() {
   const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [hidden, setHidden] = useState(false);
-  const [help, setHelp] = useState(false);
   const [apple, setApple] = useState(false);
 
   useEffect(() => {
@@ -35,38 +34,42 @@ export function InstallButton() {
     };
   }, []);
 
-  if (hidden) return null;
-
   async function install() {
-    if (prompt) {
-      await prompt.prompt();
-      const choice = await prompt.userChoice;
-      if (choice.outcome === 'accepted') setHidden(true);
-      setPrompt(null);
-      return;
-    }
-    setHelp(true);
+    if (!prompt) return;
+    await prompt.prompt();
+    const choice = await prompt.userChoice;
+    if (choice.outcome === 'accepted') setHidden(true);
+    setPrompt(null);
+  }
+
+  if (hidden) {
+    return (
+      <section className="install-block">
+        <h3>Setja upp sem app</h3>
+        <p className="quiet">PPG Veður er þegar sett upp á þessu tæki.</p>
+      </section>
+    );
   }
 
   return (
-    <>
-      <button type="button" className="install" onClick={() => void install()}>Setja upp sem app</button>
-      {help && (
-        <div className="modal" role="presentation" onClick={() => setHelp(false)}>
-          <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="install-title" onClick={(event) => event.stopPropagation()}>
-            <h2 id="install-title">Setja upp í síma</h2>
-            {apple ? (
-              <ol>
-                <li>Ýttu á Deila</li>
-                <li>Veldu Bæta við heimaskjá</li>
-              </ol>
-            ) : (
-              <p>Uppsetning opnast í Chrome á Android. Í Safari: Deila, svo Bæta við heimaskjá.</p>
-            )}
-            <button type="button" onClick={() => setHelp(false)} autoFocus>Loka</button>
-          </div>
-        </div>
+    <section className="install-block">
+      <h3>Setja upp sem app</h3>
+      {prompt ? (
+        <button type="button" className="install" onClick={() => void install()}>Setja upp sem app</button>
+      ) : (
+        <p className="quiet">Settu PPG Veður upp á heimaskjáinn til að opna það eins og app.</p>
       )}
-    </>
+      {apple ? (
+        <ol>
+          <li>Ýttu á Deila</li>
+          <li>Veldu Bæta við heimaskjá</li>
+        </ol>
+      ) : (
+        <ol>
+          <li>Í Chrome á Android: opnaðu valmynd og veldu Setja upp app eða Bæta við heimaskjá.</li>
+          <li>Í Safari: Deila, svo Bæta við heimaskjá.</li>
+        </ol>
+      )}
+    </section>
   );
 }

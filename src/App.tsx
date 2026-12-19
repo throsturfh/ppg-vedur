@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AreaFilterBar } from './components/AreaFilter';
+import { AreaFilterControl } from './components/AreaFilter';
 import { DayStrip } from './components/DayStrip';
 import { Detail, type TimelineHour } from './components/Detail';
 import { FlyMap, type MapSpot } from './components/FlyMap';
 import { Gear } from './components/icons';
-import { InstallButton } from './components/InstallButton';
 import { SettingsDialog } from './components/SettingsDialog';
 import { SpotList, type ListRow } from './components/SpotList';
 import { TimeSlider } from './components/TimeSlider';
@@ -15,10 +14,11 @@ import { slotIndex, upcomingHours } from './lib/hours';
 import { modelsDisagree, type ModelWind } from './lib/models';
 import { buildProfile, detectShear } from './lib/profile';
 import { PRESETS, applyOverride, rateConditions } from './lib/rating';
-import { areaSummary, inArea, type AreaFilter } from './lib/regions';
+import { inArea, type AreaFilter } from './lib/regions';
 import { parseDeepLink } from './lib/share';
 import { hourIsDaylight, solarDay } from './lib/solar';
 import { loadStore, saveStore, type CustomSpot } from './lib/storage';
+import { spotsInBounds, type MapBounds } from './lib/viewport';
 import { summarizeDays, type HourPoint } from './lib/windows';
 import { fetchAtmosphere, fetchModels, fetchSurfaceForecasts, type Atmosphere, type ModelSeries } from './services/openmeteo';
 import { loadStations } from './services/stations';
@@ -26,9 +26,7 @@ import type { PresetId, StationObservation, Status, Takeoff, ThresholdOverride }
 
 const PRESET_LABEL: Record<PresetId, string> = {
   kennsla: 'Kennsla',
-  byrjandi: 'Byrjandi',
-  medal: 'Meðal',
-  lengra: 'Lengra komnir',
+  flugmadur: 'Flugmaður',
 };
 
 const STATUS_ORDER: Record<Status, number> = {
@@ -51,16 +49,20 @@ export default function App() {
   const [custom, setCustom] = useState<CustomSpot[]>(stored.current.custom);
   const [selectedId, setSelectedId] = useState(link.current.spot ?? stored.current.selectedId ?? DEFAULT_SPOT_ID);
   const [panToken, setPanToken] = useState(0);
+  const [resetToken, setResetToken] = useState(0);
   const [day, setDay] = useState(link.current.day ?? now.current.day);
   const [hour, setHour] = useState(link.current.hour ?? now.current.hour);
   const [onlyFlyable, setOnlyFlyable] = useState(false);
   const [showTo, setShowTo] = useState(true);
   const [showStations, setShowStations] = useState(true);
+  const [showStreams, setShowStreams] = useState(true);
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<Tab>('map');
   const [area, setArea] = useState<AreaFilter>(stored.current.area);
+  const [areaOpen, setAreaOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [bounds, setBounds] = useState<MapBounds | null>(null);
   const [forecasts, setForecasts] = useState<Awaited<ReturnType<typeof fetchSurfaceForecasts>> | null>(null);
   const [forecastError, setForecastError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -162,11 +164,11 @@ export default function App() {
     return forecasts?.get(spot.id)?.hours.find((item) => item.time.startsWith(hourKey(day, hour))) ?? null;
   }
 
-  const rated = useMemo(() => areaSpots.map((spot) => {
+  const rated = useMemo(() => spots.map((spot) => {
     const sample = forecasts?.get(spot.id)?.hours.find((item) => item.time.startsWith(hourKey(day, hour))) ?? null;
     const rating = sample ? rateConditions(sample, spot.sectors, thresholds) : null;
     return { spot, sample, rating, status: rating?.status ?? ('unknown' as Status) };
-  }), [areaSpots, forecasts, day, hour, thresholds]);
+  }), [spots, forecasts, day, hour, thresholds]);
 
   const needle = fold(query.trim());
   const visible = rated.filter((row) => {
@@ -176,7 +178,8 @@ export default function App() {
   });
 
   const mapSpots: MapSpot[] = visible.map((row) => ({ ...row.spot, status: row.status }));
-  const listRows: ListRow[] = visible
+  const viewportRows = spotsInBounds(visible, bounds, (row) => row.spot);
+  const listRows: ListRow[] = viewportRows
     .slice()
     .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.spot.name.localeCompare(b.spot.name, 'is'))
     .map((row) => ({ spot: row.spot, status: row.status, wind: row.sample?.wind ?? null, dir: row.sample?.dir ?? null }));
@@ -245,12 +248,14 @@ export default function App() {
     ? { lat: area.centerLat, lon: area.centerLon, km: area.radiusKm }
     : null;
 
+  const daylightLat = selected?.lat ?? 64.9;
+  const daylightLon = selected?.lon ?? -18.6;
+
   return (
     <div className="shell">
       <header className="top">
         <div className="brand">
           <h1>PPG Veður</h1>
-          <p className="area-sub">{areaSummary(area)}</p>
         </div>
         <div className="presets" role="group" aria-label="Reynsla">
           {(Object.keys(PRESET_LABEL) as PresetId[]).map((id) => (
@@ -261,13 +266,31 @@ export default function App() {
           <Gear />
           Stillingar
         </button>
-        <InstallButton />
       </header>
 
       <DayStrip
         days={summaries}
         favoritesOnly={favorites.length > 0}
         selectedDay={day}
+        lat={daylightLat}
+        lon={daylightLon}
+        areaControl={(
+          <AreaFilterControl
+            area={area}
+            open={areaOpen}
+            picking={picking}
+            onToggle={() => setAreaOpen((value) => !value)}
+            onClose={() => setAreaOpen(false)}
+            onChange={(next) => { setArea(next); if (next.mode !== 'radius') setPicking(false); }}
+            onPickMap={() => {
+              setArea((currentArea) => ({ ...currentArea, mode: 'radius' }));
+              setPicking(true);
+              setAreaOpen(false);
+              setTab('map');
+            }}
+            onGps={locate}
+          />
+        )}
         onSelect={(summary) => {
           setDay(summary.day);
           if (summary.bestHour != null) setHour(summary.bestHour);
@@ -291,54 +314,38 @@ export default function App() {
             </div>
             {tab === 'map' && (
               <>
-                <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Leita" aria-label="Leita að stað" type="search" />
+                <button type="button" className="pill" aria-pressed={showStreams} onClick={() => setShowStreams((value) => !value)}>Vindstraumar</button>
                 <button type="button" className="pill go" aria-pressed={onlyFlyable} onClick={() => setOnlyFlyable((value) => !value)}>Bara fljúganleg</button>
                 <button type="button" className="pill" aria-pressed={showTo} onClick={() => setShowTo((value) => !value)}>Tökustaðir</button>
                 <button type="button" className="pill" aria-pressed={showStations} onClick={() => setShowStations((value) => !value)}>Veðurstöðvar</button>
-                <div className="seg" role="group" aria-label="Svæði">
-                  <span className="area-label">Svæði</span>
-                  <button type="button" aria-pressed={area.mode === 'landshlutar'} onClick={() => { setArea((currentArea) => ({ ...currentArea, mode: 'landshlutar' })); setPicking(false); }}>
-                    Landshlutar
-                  </button>
-                  <button type="button" aria-pressed={area.mode === 'radius'} onClick={() => { setArea((currentArea) => ({ ...currentArea, mode: 'radius' })); setPicking(false); }}>
-                    Hringur
-                  </button>
-                </div>
               </>
             )}
           </div>
-          {tab === 'map' && (
-            <AreaFilterBar
-              area={area}
-              spots={spots}
-              selected={selected}
-              picking={picking}
-              onChange={(next) => { setArea(next); setPicking(false); }}
-              onPickMap={() => setPicking((value) => !value)}
-              onGps={locate}
-            />
-          )}
+          {picking && tab === 'map' && <p className="quiet pick-hint">Veldu miðju hringsins á kortinu.</p>}
           <div className="map-wrap">
             <FlyMap
               spots={mapSpots}
               stations={stations}
               showTo={showTo}
               showStations={showStations}
+              showStreams={showStreams}
               selectedId={selected?.id ?? null}
               selectedDir={selectedSample?.dir ?? null}
               selectedSectors={selected?.sectors ?? []}
               panToken={panToken}
+              resetToken={resetToken}
               visible={tab === 'map'}
               radius={radius}
               picking={picking}
               onSelect={choose}
+              onBounds={setBounds}
               onPick={(lat, lon) => {
                 setArea((currentArea) => ({
                   ...currentArea,
                   mode: 'radius',
                   centerLat: lat,
                   centerLon: lon,
-                  centerLabel: 'Punktur á korti',
+                  centerLabel: 'Velja á korti',
                 }));
                 setPicking(false);
               }}
@@ -351,8 +358,11 @@ export default function App() {
               rows={listRows}
               selectedId={selected?.id ?? null}
               favorites={favorites}
+              query={query}
+              onQuery={setQuery}
               onSelect={choose}
               onToggleFavorite={toggleFavorite}
+              onShowAll={() => setResetToken((token) => token + 1)}
             />
           )}
           {loading && tab === 'map' && <p className="quiet loading">Sæki gögn…</p>}

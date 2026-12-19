@@ -3,7 +3,7 @@ import { buildSectors } from './direction';
 import { PRESETS, STATUS_LABEL, cloudBaseAgl, directionPhrase, rateConditions, windTone, type SampleInput } from './rating';
 
 const north = buildSectors('N');
-const limits = PRESETS.byrjandi;
+const limits = PRESETS.flugmadur;
 
 function sample(patch: Partial<SampleInput> = {}): SampleInput {
   return {
@@ -20,7 +20,7 @@ function sample(patch: Partial<SampleInput> = {}): SampleInput {
 }
 
 describe('rateConditions', () => {
-  it('calls a calm, dry, on-direction hour perfect for byrjandi', () => {
+  it('calls a calm, dry, on-direction hour perfect for flugmadur', () => {
     const rating = rateConditions(sample(), north, limits);
     expect(rating.status).toBe('perfect');
     expect(rating.cloudBaseAgl).toBe(750);
@@ -31,8 +31,8 @@ describe('rateConditions', () => {
   });
 
   it('marks wind near the maximum as marginal and wind inside the band as flyable', () => {
-    expect(rateConditions(sample({ wind: 4.4, gust: 5 }), north, limits).status).toBe('marginal');
-    expect(rateConditions(sample({ wind: 4, gust: 4.5 }), north, limits).status).toBe('flyable');
+    expect(rateConditions(sample({ wind: 6.2, gust: 7 }), north, limits).status).toBe('marginal');
+    expect(rateConditions(sample({ wind: 5.5, gust: 6 }), north, limits).status).toBe('flyable');
   });
 
   it('fails the wrong direction and warns on the edge of the sector', () => {
@@ -43,7 +43,7 @@ describe('rateConditions', () => {
   it('fails rain and saturated air, and warns on a trace of rain', () => {
     expect(rateConditions(sample({ precip: 1 }), north, limits).status).toBe('nogo');
     expect(rateConditions(sample({ precip: 0.05 }), north, limits).status).toBe('marginal');
-    expect(rateConditions(sample({ rh: 98 }), north, limits).status).toBe('nogo');
+    expect(rateConditions(sample({ rh: 99 }), north, limits).status).toBe('nogo');
     expect(rateConditions(sample({ rh: 95 }), north, limits).status).toBe('marginal');
   });
 
@@ -62,17 +62,20 @@ describe('rateConditions', () => {
 
   it('fails a gust spike even when the mean wind is light', () => {
     expect(rateConditions(sample({ wind: 2, gust: 8 }), north, limits).status).toBe('nogo');
-    expect(rateConditions(sample({ wind: 2, gust: 5 }), north, limits).status).toBe('marginal');
+    expect(rateConditions(sample({ wind: 2, gust: 5.2 }), north, limits).status).toBe('marginal');
   });
 
-  it('keeps Kennsla stricter than Byrjandi', () => {
+  it('keeps Kennsla stricter than Flugmaður', () => {
     expect(PRESETS.kennsla.windMax).toBe(3.5);
     expect(PRESETS.kennsla.gustMax).toBe(5.5);
     expect(PRESETS.kennsla.gustSpreadMax).toBe(2);
     expect(PRESETS.kennsla.precipMax).toBe(0);
+    expect(PRESETS.flugmadur.windMax).toBe(7);
+    expect(PRESETS.flugmadur.gustMax).toBe(9);
     expect(rateConditions(sample({ wind: 4, gust: 4.5 }), north, PRESETS.kennsla).status).toBe('nogo');
     expect(rateConditions(sample({ precip: 0.05 }), north, PRESETS.kennsla).status).toBe('nogo');
     expect(rateConditions(sample({ wind: 2.2, gust: 3 }), north, PRESETS.kennsla).status).toBe('perfect');
+    expect(rateConditions(sample({ wind: 4, gust: 4.5 }), north, PRESETS.flugmadur).status).toBe('perfect');
   });
 
   it('uses the v4 status pills and direction phrases', () => {
