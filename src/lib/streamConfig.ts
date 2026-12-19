@@ -1,24 +1,17 @@
 /**
- * Vindstraumar cadence matched to vedur.is/kort Vindakort.
- * Live layer settings: speed 0.0015, uniformSpeed, fadeFactor 0.06.
- * On a ~960×900 canvas that is ~2.2 CSS px/s per m/s, linear in wind speed,
- * and independent of zoom because motion is measured in screen pixels.
+ * Vindstraumar cadence for phones and desktop.
+ * Linear screen-pixel speed: 8.0 CSS px/s per m/s, independent of zoom.
+ * Frame delta is clamped so 60 Hz, 120 Hz, and mobile screens share the same visual speed.
  */
-export const PARTICLE_PX_PER_SEC_PER_MS = 2.2;
-
-/** Previous v7 travel, kept so tests can report the before/after speeds. */
-export function v7ParticleStepPx(speed: number): number {
-  const v5 = Math.max(2.2, Math.min(7.5, 1.6 + speed * 0.38));
-  return v5 * 0.38;
-}
+export const PARTICLE_PX_PER_SEC_PER_MS = 8.0;
 
 export const MAX_FRAME_DT_SEC = 0.05;
 
-/** vedur.is fadeFactor 0.06 ⇒ keep 0.94 of the trail each 60 Hz frame. */
-export const TRAIL_KEEP_PER_60HZ = 0.94;
+/** Keep 0.92 of the trail each 60 Hz frame so faster streaks stay clean. */
+export const TRAIL_KEEP_PER_60HZ = 0.92;
 
-export const PARTICLE_LIFE_MIN_SEC = 1.8;
-export const PARTICLE_LIFE_SPAN_SEC = 2.2;
+export const PARTICLE_LIFE_MIN_SEC = 1.4;
+export const PARTICLE_LIFE_SPAN_SEC = 1.6;
 
 export function clampFrameDt(dtSec: number): number {
   if (!Number.isFinite(dtSec) || dtSec <= 0) return 1 / 60;
@@ -30,7 +23,7 @@ export function particleSpeedPxPerSec(speedMs: number): number {
   return speedMs * PARTICLE_PX_PER_SEC_PER_MS;
 }
 
-/** Screen-pixel speed stays constant across zoom, matching vedur.is uniformSpeed. */
+/** Screen-pixel speed stays constant across zoom. */
 export function particleZoomScale(_zoom: number): number {
   return 1;
 }
