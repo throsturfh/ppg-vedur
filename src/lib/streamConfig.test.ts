@@ -2,31 +2,32 @@ import { describe, expect, it } from 'vitest';
 import {
   PARTICLE_LIFE_MIN,
   PARTICLE_LIFE_SPAN,
-  PARTICLE_STEP_SCALE,
+  PARTICLE_MAX_STEP_PX,
+  PARTICLE_PX_PER_MS_PER_FRAME,
   STREAMLINE_FADE,
   particleLife,
   particleStepPx,
-  v5ParticleStepPx,
 } from './streamConfig';
 
-describe('Vindstraumar v7 speed', () => {
-  it('restores the original v7 particle step formula', () => {
-    expect(PARTICLE_STEP_SCALE).toBe(0.1862);
-    expect(PARTICLE_STEP_SCALE).toBeCloseTo(0.266 * 0.7, 10);
-    expect(v5ParticleStepPx(0)).toBe(2.2);
-    expect(v5ParticleStepPx(2)).toBeCloseTo(2.36, 5);
-    expect(v5ParticleStepPx(5)).toBeCloseTo(3.5, 5);
-    expect(v5ParticleStepPx(8)).toBeCloseTo(4.64, 5);
-    expect(v5ParticleStepPx(12)).toBeCloseTo(6.16, 5);
-    expect(v5ParticleStepPx(18)).toBe(7.5);
-    for (const speed of [0, 2, 5, 8, 12, 18]) {
-      expect(v5ParticleStepPx(speed)).toBe(Math.max(2.2, Math.min(7.5, 1.6 + speed * 0.38)));
-      expect(particleStepPx(speed)).toBeCloseTo(v5ParticleStepPx(speed) * PARTICLE_STEP_SCALE, 8);
+describe('Vindstraumar vedur.is speed', () => {
+  it('steps particles in proportion to wind speed with no base floor', () => {
+    expect(PARTICLE_PX_PER_MS_PER_FRAME).toBe(0.075);
+    expect(PARTICLE_MAX_STEP_PX).toBe(1.875);
+    expect(particleStepPx(2)).toBeCloseTo(0.15, 5);
+    expect(particleStepPx(5)).toBeCloseTo(0.375, 5);
+    expect(particleStepPx(8)).toBeCloseTo(0.60, 5);
+    expect(particleStepPx(12)).toBeCloseTo(0.90, 5);
+    expect(particleStepPx(0)).toBe(0);
+    expect(particleStepPx(-1)).toBe(0);
+    expect(particleStepPx(25)).toBeCloseTo(1.875, 5);
+    expect(particleStepPx(40)).toBeCloseTo(1.875, 5);
+    for (const speed of [2, 5, 8, 12]) {
+      expect(particleStepPx(speed)).toBeCloseTo(speed * PARTICLE_PX_PER_MS_PER_FRAME, 8);
     }
   });
 
-  it('keeps the original v7 trail fade', () => {
-    expect(STREAMLINE_FADE).toBe(0.91);
+  it('matches the vedur.is/kort/ trail fade', () => {
+    expect(STREAMLINE_FADE).toBe(0.94);
   });
 
   it('keeps particle lifetime in the original v7 90–230 frame range', () => {

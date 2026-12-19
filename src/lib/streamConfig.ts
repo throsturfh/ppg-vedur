@@ -1,19 +1,17 @@
-/** Pixel step used by v5 Vindstraumar before the v6 slowdown. */
-export function v5ParticleStepPx(speed: number): number {
-  return Math.max(2.2, Math.min(7.5, 1.6 + speed * 0.38));
-}
+/** 4.5 px/s per m/s at 60 fps, matching vedur.is/kort/. */
+export const PARTICLE_PX_PER_MS_PER_FRAME = 0.075;
 
-/** v5 particle travel scaled to 0.266, then slowed by another 30%. */
-export const PARTICLE_STEP_SCALE = 0.1862;
+/** Cap at 25 m/s → 1.875 px/frame. */
+export const PARTICLE_MAX_STEP_PX = 25 * PARTICLE_PX_PER_MS_PER_FRAME;
 
-/** Keep more of the previous frame so slower particles still leave readable trails. */
-export const STREAMLINE_FADE = 0.91;
+/** Keep 94% of the previous frame (vedur.is/kort/ fadeFactor 0.06). */
+export const STREAMLINE_FADE = 0.94;
 
 export const PARTICLE_LIFE_MIN = 90;
 export const PARTICLE_LIFE_SPAN = 140;
 
 export function particleStepPx(speed: number): number {
-  return v5ParticleStepPx(speed) * PARTICLE_STEP_SCALE;
+  return Math.max(0, Math.min(PARTICLE_MAX_STEP_PX, speed * PARTICLE_PX_PER_MS_PER_FRAME));
 }
 
 export function particleLife(random = Math.random()): number {
