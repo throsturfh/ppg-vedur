@@ -51,6 +51,7 @@ export function mapVedur(stations: unknown, observations: unknown, now = Date.no
       windMs: wind,
       gustMs: num(record.fg),
       dirDeg: num(record.d),
+      tempC: num(record.t),
       time,
       source: 'Veðurstofa Íslands',
     });
@@ -79,6 +80,7 @@ export function mapVegagerdin(rows: unknown, now = Date.now()): StationObservati
       windMs: wind,
       gustMs: num(record.Vindhvida),
       dirDeg: num(record.Vindatt),
+      tempC: num(record.Hiti ?? record.Hitastig),
       time,
       source: 'Vegagerðin',
     });
@@ -124,6 +126,7 @@ export function mapPixWeather(data: unknown): StationObservation[] {
       windMs: wind,
       gustMs: num(record.gust_ms ?? record.gustMs),
       dirDeg: num(record.dir_deg ?? record.dirDeg),
+      tempC: num(record.temp_c ?? record.tempC ?? record.t),
       time: text(record.time) || null,
       source: 'PixWeather',
     });

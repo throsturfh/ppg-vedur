@@ -1,4 +1,5 @@
 import { haversineKm } from './regions';
+import { isStationTooOldForWind } from './stationAge';
 
 export interface WindStation {
   lat: number;
@@ -20,6 +21,7 @@ export interface WindObservation {
   lon: number;
   windMs: number | null;
   dirDeg: number | null;
+  time?: string | null;
 }
 
 /** Meteorological direction is where the wind comes FROM. Travel is toward `(wd + 180) % 360`. */
@@ -34,12 +36,13 @@ export function windComponents(speed: number, fromDeg: number): WindVector {
   return { u, v, speed };
 }
 
-export function stationsForWind(rows: WindObservation[]): WindStation[] {
+export function stationsForWind(rows: WindObservation[], now = Date.now()): WindStation[] {
   const out: WindStation[] = [];
   for (const row of rows) {
     if (row.windMs == null || row.dirDeg == null) continue;
     if (!Number.isFinite(row.lat) || !Number.isFinite(row.lon)) continue;
     if (!Number.isFinite(row.windMs) || !Number.isFinite(row.dirDeg)) continue;
+    if (isStationTooOldForWind(row.time, now)) continue;
     out.push({ lat: row.lat, lon: row.lon, windMs: row.windMs, dirDeg: row.dirDeg });
   }
   return out;

@@ -3,7 +3,7 @@ import { AreaFilterControl } from './components/AreaFilter';
 import { DayStrip } from './components/DayStrip';
 import { Detail, type TimelineHour } from './components/Detail';
 import { FlyMap, type MapSpot } from './components/FlyMap';
-import { Gear } from './components/icons';
+import { Gear, Moon, Sun } from './components/icons';
 import { SettingsDialog } from './components/SettingsDialog';
 import { SpotList, type ListRow } from './components/SpotList';
 import { TimeSlider } from './components/TimeSlider';
@@ -17,7 +17,9 @@ import { PRESETS, applyOverride, rateConditions } from './lib/rating';
 import { inArea, type AreaFilter } from './lib/regions';
 import { parseDeepLink } from './lib/share';
 import { hourIsDaylight, solarDay } from './lib/solar';
+import { sortSpotRows } from './lib/spotSort';
 import { loadStore, saveStore, type CustomSpot } from './lib/storage';
+import { applyTheme, toggleTheme, type Theme } from './lib/theme';
 import { spotsInBounds, type MapBounds } from './lib/viewport';
 import { summarizeDays, type HourPoint } from './lib/windows';
 import { fetchAtmosphere, fetchModels, fetchSurfaceForecasts, type Atmosphere, type ModelSeries } from './services/openmeteo';
@@ -27,14 +29,6 @@ import type { PresetId, StationObservation, Status, Takeoff, ThresholdOverride }
 const PRESET_LABEL: Record<PresetId, string> = {
   kennsla: 'Kennsla',
   flugmadur: 'Flugmaður',
-};
-
-const STATUS_ORDER: Record<Status, number> = {
-  perfect: 0,
-  flyable: 1,
-  marginal: 2,
-  nogo: 3,
-  unknown: 4,
 };
 
 type Tab = 'map' | 'wind';
@@ -59,6 +53,7 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<Tab>('map');
   const [area, setArea] = useState<AreaFilter>(stored.current.area);
+  const [theme, setTheme] = useState<Theme>(stored.current.theme);
   const [areaOpen, setAreaOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -85,8 +80,12 @@ export default function App() {
   const sliderIndex = Math.max(0, slotIndex(slots, day, hour));
 
   useEffect(() => {
-    saveStore({ preset, overrides, favorites, custom, selectedId: selected?.id ?? null, area });
-  }, [preset, overrides, favorites, custom, selected, area]);
+    saveStore({ preset, overrides, favorites, custom, selectedId: selected?.id ?? null, area, theme });
+  }, [preset, overrides, favorites, custom, selected, area, theme]);
+
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     let cancel = false;
@@ -179,9 +178,7 @@ export default function App() {
 
   const mapSpots: MapSpot[] = visible.map((row) => ({ ...row.spot, status: row.status }));
   const viewportRows = spotsInBounds(visible, bounds, (row) => row.spot);
-  const listRows: ListRow[] = viewportRows
-    .slice()
-    .sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.spot.name.localeCompare(b.spot.name, 'is'))
+  const listRows: ListRow[] = sortSpotRows(viewportRows, favorites)
     .map((row) => ({ spot: row.spot, status: row.status, wind: row.sample?.wind ?? null, dir: row.sample?.dir ?? null }));
 
   const current = selected ? rated.find((row) => row.spot.id === selected.id) : undefined;
@@ -262,10 +259,21 @@ export default function App() {
             <button key={id} type="button" aria-pressed={preset === id} onClick={() => setPreset(id)}>{PRESET_LABEL[id]}</button>
           ))}
         </div>
-        <button type="button" className="ghost" onClick={() => setSettingsOpen(true)}>
-          <Gear />
-          Stillingar
-        </button>
+        <div className="header-actions">
+          <button
+            type="button"
+            className="theme-toggle"
+            aria-label={theme === 'dagur' ? 'Nótt' : 'Dagur'}
+            title={theme === 'dagur' ? 'Nótt' : 'Dagur'}
+            onClick={() => setTheme((current) => toggleTheme(current))}
+          >
+            {theme === 'dagur' ? <Moon /> : <Sun />}
+          </button>
+          <button type="button" className="ghost" onClick={() => setSettingsOpen(true)}>
+            <Gear />
+            Stillingar
+          </button>
+        </div>
       </header>
 
       <DayStrip
@@ -337,6 +345,7 @@ export default function App() {
               visible={tab === 'map'}
               radius={radius}
               picking={picking}
+              theme={theme}
               onSelect={choose}
               onBounds={setBounds}
               onPick={(lat, lon) => {
@@ -401,9 +410,11 @@ export default function App() {
       {settingsOpen && (
         <SettingsDialog
           preset={preset}
+          theme={theme}
           override={overrides[preset]}
           custom={custom}
           onPreset={setPreset}
+          onTheme={setTheme}
           onOverride={(next: ThresholdOverride) => setOverrides((currentOverrides) => ({ ...currentOverrides, [preset]: next }))}
           onReset={() => setOverrides((currentOverrides) => ({ ...currentOverrides, [preset]: {} }))}
           onAdd={(spot) => {

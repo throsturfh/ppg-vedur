@@ -46,6 +46,18 @@ describe('interpolateWind', () => {
       { lat: 64, lon: -21, windMs: 4, dirDeg: 90 },
     ])).toHaveLength(1);
   });
+
+  it('drops stations older than 60 minutes from the live wind field', () => {
+    const now = Date.parse('2026-12-19T06:00:00Z');
+    expect(stationsForWind([
+      { lat: 64, lon: -21, windMs: 4, dirDeg: 90, time: '2026-12-19T05:10:00' },
+      { lat: 64.2, lon: -21.2, windMs: 6, dirDeg: 180, time: '2026-12-19T04:50:00' },
+      { lat: 64.1, lon: -21.1, windMs: 5, dirDeg: 200 },
+    ], now)).toEqual([
+      { lat: 64, lon: -21, windMs: 4, dirDeg: 90 },
+      { lat: 64.1, lon: -21.1, windMs: 5, dirDeg: 200 },
+    ]);
+  });
 });
 
 describe('stepLatLon', () => {

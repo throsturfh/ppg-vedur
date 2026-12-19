@@ -1,4 +1,5 @@
 import { DEFAULT_AREA, validArea, type AreaFilter } from './regions';
+import { normalizeTheme, type Theme } from './theme';
 import type { PresetId, ThresholdOverride } from '../types';
 
 const KEY = 'ppg-vedur-v3';
@@ -20,6 +21,7 @@ export interface Store {
   custom: CustomSpot[];
   selectedId: string | null;
   area: AreaFilter;
+  theme: Theme;
 }
 
 const EMPTY: Store = {
@@ -29,6 +31,7 @@ const EMPTY: Store = {
   custom: [],
   selectedId: null,
   area: { ...DEFAULT_AREA, regions: ['allt'] },
+  theme: 'dagur',
 };
 
 function validCustom(value: unknown): value is CustomSpot {
@@ -72,7 +75,7 @@ export function migrateOverrides(value: unknown): Store['overrides'] {
 }
 
 function emptyStore(): Store {
-  return { ...EMPTY, overrides: {}, favorites: [], custom: [], area: { ...DEFAULT_AREA, regions: ['allt'] } };
+  return { ...EMPTY, overrides: {}, favorites: [], custom: [], area: { ...DEFAULT_AREA, regions: ['allt'] }, theme: 'dagur' };
 }
 
 function read(raw: string | null): Store {
@@ -85,6 +88,7 @@ function read(raw: string | null): Store {
     custom: Array.isArray(parsed.custom) ? parsed.custom.filter(validCustom) : [],
     selectedId: typeof parsed.selectedId === 'string' ? parsed.selectedId : null,
     area: validArea(parsed.area),
+    theme: normalizeTheme(parsed.theme),
   };
 }
 
