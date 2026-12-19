@@ -35,9 +35,9 @@ function accumulateWithLeafletRounding(
 }
 
 describe('Vindstraumar sub-pixel particle motion', () => {
-  it('keeps light and moderate wind steps below one pixel after the 30% slowdown', () => {
-    expect(particleStepPx(2)).toBeCloseTo(0.63, 2);
-    expect(particleStepPx(5)).toBeCloseTo(0.93, 2);
+  it('keeps light and moderate wind steps below one pixel after the extra 30% slowdown', () => {
+    expect(particleStepPx(2)).toBeCloseTo(0.44, 2);
+    expect(particleStepPx(5)).toBeCloseTo(0.65, 2);
   });
 
   it.each(ANGLES_DEG)(
