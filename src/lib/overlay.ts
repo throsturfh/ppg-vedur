@@ -8,10 +8,10 @@ export interface FieldSample {
 
 export function precipColor(mm: number): [number, number, number, number] {
   if (mm < 0.1) return [0, 0, 0, 0];
-  if (mm < 0.3) return [164, 196, 214, 88];
-  if (mm < 1) return [96, 148, 184, 108];
-  if (mm < 2.5) return [58, 110, 158, 124];
-  return [36, 74, 122, 140];
+  if (mm < 0.3) return [120, 168, 200, 118];
+  if (mm < 1) return [72, 132, 176, 138];
+  if (mm < 2.5) return [46, 98, 150, 156];
+  return [28, 68, 118, 172];
 }
 
 export function idw(

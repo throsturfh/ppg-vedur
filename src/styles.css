@@ -208,10 +208,10 @@ button[aria-pressed="true"], button[aria-selected="true"] {
   color: var(--muted);
 }
 .legend i { width: 10px; height: 8px; display: inline-block; border: 1px solid var(--line); }
-.legend .p0 { background: rgba(164, 196, 214, 0.7); }
-.legend .p1 { background: rgba(96, 148, 184, 0.75); }
-.legend .p2 { background: rgba(58, 110, 158, 0.8); }
-.legend .p3 { background: rgba(36, 74, 122, 0.85); }
+.legend .p0 { background: #78A8C8; }
+.legend .p1 { background: #4884B0; }
+.legend .p2 { background: #2E6296; }
+.legend .p3 { background: #1C4476; }
 
 .overlay-bar { padding-top: 0; }
 .switcher { display: flex; }

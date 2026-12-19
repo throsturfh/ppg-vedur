@@ -36,16 +36,14 @@ export function createWeatherLayer(): WeatherLayerHandle {
 
     const zoom = map.getZoom();
     const stride = zoom < 7 ? 2 : 1;
-    ctx.strokeStyle = 'rgba(17,24,39,0.82)';
-    ctx.fillStyle = 'rgba(17,24,39,0.82)';
-    ctx.lineWidth = 1.4;
+    const length = zoom >= 8 ? 14 : 11;
     samples.forEach((sample, index) => {
       if (index % stride !== 0) return;
       const dir = sample.dir ?? idwDir(sample.lat, sample.lon, samples);
       if (dir == null) return;
       const point = map.latLngToContainerPoint([sample.lat, sample.lon]);
       if (point.x < -20 || point.y < -20 || point.x > size.x + 20 || point.y > size.y + 20) return;
-      drawArrow(ctx, point.x, point.y, dir, zoom >= 8 ? 13 : 10);
+      drawArrow(ctx, point.x, point.y, dir, length);
     });
   }
 
@@ -111,6 +109,21 @@ function drawRain(
 }
 
 function drawArrow(ctx: CanvasRenderingContext2D, x: number, y: number, fromDeg: number, length: number) {
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.lineWidth = 3.4;
+  strokeArrow(ctx, x, y, fromDeg, length);
+  ctx.strokeStyle = 'rgba(17,24,39,0.92)';
+  ctx.fillStyle = 'rgba(17,24,39,0.92)';
+  ctx.lineWidth = 1.5;
+  strokeArrow(ctx, x, y, fromDeg, length);
+  ctx.restore();
+}
+
+function strokeArrow(ctx: CanvasRenderingContext2D, x: number, y: number, fromDeg: number, length: number) {
   const rad = ((fromDeg + 180) * Math.PI) / 180;
   const dx = Math.sin(rad) * length;
   const dy = -Math.cos(rad) * length;
