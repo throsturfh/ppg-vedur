@@ -1,11 +1,11 @@
 /**
- * Vindstraumar cadence restored from the original v7 curve, slowed to 80%.
- * Screen-pixel speed follows the clamped v5 step × 0.38 × 0.8 × 60,
- * independent of zoom. Frame delta is clamped so 60 Hz, 120 Hz, and mobile
- * screens share the same visual speed.
+ * Vindstraumar cadence restored from the original v7 curve, slowed to 40%
+ * (half of the 80% PR #11 speed). Screen-pixel speed follows
+ * clamped v5 step × 0.38 × 0.4 × 60, independent of zoom.
+ * Frame delta is clamped so 60 Hz, 120 Hz, and mobile screens share the same visual speed.
  */
 export const PARTICLE_STEP_SCALE = 0.38;
-export const PARTICLE_SPEED_SCALE = 0.8;
+export const PARTICLE_SPEED_SCALE = 0.4;
 
 export const MAX_FRAME_DT_SEC = 0.05;
 

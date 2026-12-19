@@ -4,30 +4,35 @@ import { Detail, type TimelineHour } from './components/Detail';
 import { FlyMap, type MapSpot } from './components/FlyMap';
 import { FluggluggarModal } from './components/FluggluggarModal';
 import { Gear, Moon, Sun } from './components/icons';
-import { PresetSwitch } from './components/PresetSwitch';
 import { SettingsDialog } from './components/SettingsDialog';
 import { SpotList, type ListRow } from './components/SpotList';
 import { TimeSlider } from './components/TimeSlider';
+import { ToDetailModal } from './components/ToDetailModal';
 import { VedurPane } from './components/VedurPane';
+import { WindDirFilter } from './components/WindDirFilter';
 import { DEFAULT_SPOT_ID, TAKEOFFS, customTakeoff } from './data/catalog';
 import { APP_NAME } from './lib/app';
 import { fold, hourKey, reykjavikNow, upcomingDays } from './lib/format';
 import { slotIndex, upcomingHours } from './lib/hours';
 import { modelsDisagree, type ModelWind } from './lib/models';
+import { applyNearbyWindLimit, nearbyStrongWind, nearbyWindReason } from './lib/nearbyWind';
 import { alertWindows, flyableWindowCount, loadNotifyPrefs, notifySignature, saveNotifyPrefs, type NotifyPrefs } from './lib/notify';
 import { buildProfile, detectShear } from './lib/profile';
 import { PRESETS, applyOverride, rateConditions } from './lib/rating';
 import { inArea, type AreaFilter } from './lib/regions';
+import { detectLeeRotor, type RotorHit } from './lib/rotor';
 import { parseDeepLink } from './lib/share';
 import { hourIsDaylight, solarDay } from './lib/solar';
 import { sortSpotRows } from './lib/spotSort';
 import { loadStore, saveStore, type CustomSpot } from './lib/storage';
 import { applyTheme, toggleTheme, type Theme } from './lib/theme';
 import { spotsInBounds, type MapBounds } from './lib/viewport';
+import { takeoffAllowsWindDir, type WindDirFilter as WindDirValue } from './lib/windDirFilter';
 import { summarizeDays, type DaySummary, type HourPoint } from './lib/windows';
+import { loadElevationProfile, type ElevationProfile } from './services/elevation';
 import { fetchAtmosphere, fetchModels, fetchSurfaceForecasts, type Atmosphere, type ModelSeries } from './services/openmeteo';
 import { loadStations } from './services/stations';
-import type { PresetId, StationObservation, Status, Takeoff, ThresholdOverride } from './types';
+import type { PresetId, Rating, StationObservation, Status, Takeoff, ThresholdOverride } from './types';
 
 type Tab = 'map' | 'wind';
 
@@ -82,6 +87,7 @@ export default function App() {
   const [favorites, setFavorites] = useState<string[]>(stored.current.favorites);
   const [custom, setCustom] = useState<CustomSpot[]>(stored.current.custom);
   const [selectedId, setSelectedId] = useState(link.current.spot ?? stored.current.selectedId ?? DEFAULT_SPOT_ID);
+  const [detailOpen, setDetailOpen] = useState(Boolean(link.current.spot));
   const [panToken, setPanToken] = useState(0);
   const [resetToken, setResetToken] = useState(0);
   const [day, setDay] = useState(link.current.day ?? now.current.day);
@@ -95,6 +101,8 @@ export default function App() {
   const [area, setArea] = useState<AreaFilter>(stored.current.area);
   const [theme, setTheme] = useState<Theme>(stored.current.theme);
   const [areaOpen, setAreaOpen] = useState(false);
+  const [dirFilter, setDirFilter] = useState<WindDirValue>('all');
+  const [dirOpen, setDirOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [flugOpen, setFlugOpen] = useState(false);
@@ -109,6 +117,9 @@ export default function App() {
   const [atmosphere, setAtmosphere] = useState<Atmosphere | null>(null);
   const [modelSeries, setModelSeries] = useState<ModelSeries[]>([]);
   const [profileFailed, setProfileFailed] = useState(false);
+  const [elevationProfile, setElevationProfile] = useState<ElevationProfile | null>(null);
+  const [rotor, setRotor] = useState<RotorHit | null>(null);
+  const [rotorToken, setRotorToken] = useState(0);
 
   const spots = useMemo(() => [...TAKEOFFS, ...custom.map(customTakeoff)], [custom]);
   const spotKey = spots.map((spot) => `${spot.id}:${spot.lat.toFixed(4)}:${spot.lon.toFixed(4)}`).join('|');
@@ -213,14 +224,20 @@ export default function App() {
     return forecasts?.get(spot.id)?.hours.find((item) => item.time.startsWith(hourKey(day, hour))) ?? null;
   }
 
+  const liveNow = reykjavikNow();
+  const viewingNow = day === liveNow.day && hour === liveNow.hour;
+
   const rated = useMemo(() => spots.map((spot) => {
     const sample = forecasts?.get(spot.id)?.hours.find((item) => item.time.startsWith(hourKey(day, hour))) ?? null;
     const rating = sample ? rateConditions(sample, spot.sectors, thresholds) : null;
-    return { spot, sample, rating, status: rating?.status ?? ('unknown' as Status) };
-  }), [spots, forecasts, day, hour, thresholds]);
+    const nearby = viewingNow ? nearbyStrongWind(spot.lat, spot.lon, stations) : null;
+    const status = applyNearbyWindLimit(rating?.status ?? ('unknown' as Status), nearby);
+    return { spot, sample, rating, nearby, status };
+  }), [spots, forecasts, day, hour, thresholds, stations, viewingNow]);
 
   const needle = fold(query.trim());
   const visible = rated.filter((row) => {
+    if (!takeoffAllowsWindDir(row.spot.sectors, dirFilter)) return false;
     if (needle && row.spot.id !== selected?.id && !fold(row.spot.name).includes(needle)) return false;
     if (onlyFlyable && row.spot.id !== selected?.id && row.status !== 'perfect' && row.status !== 'flyable') return false;
     return true;
@@ -233,7 +250,18 @@ export default function App() {
 
   const current = selected ? rated.find((row) => row.spot.id === selected.id) : undefined;
   const selectedSample = current?.sample ?? (selected ? sampleFor(selected) : null);
-  const selectedRating = current?.rating ?? (selected && selectedSample ? rateConditions(selectedSample, selected.sectors, thresholds) : null);
+  const selectedNearby = current?.nearby ?? (selected && viewingNow ? nearbyStrongWind(selected.lat, selected.lon, stations) : null);
+  const selectedRatingRaw = current?.rating ?? (selected && selectedSample ? rateConditions(selectedSample, selected.sectors, thresholds) : null);
+  const selectedRating: Rating | null = selectedRatingRaw
+    ? { ...selectedRatingRaw, status: applyNearbyWindLimit(selectedRatingRaw.status, selectedNearby) }
+    : selectedNearby
+      ? {
+        status: 'nogo',
+        factors: { wind: 'fail', gust: 'unknown', dir: 'unknown', precip: 'unknown', rh: 'unknown', cloud: 'unknown' },
+        cloudBaseAgl: null,
+        direction: 'unknown',
+      }
+      : null;
   const timeline: TimelineHour[] = useMemo(() => {
     if (!selected) return [];
     const forecast = forecasts?.get(selected.id);
@@ -255,6 +283,29 @@ export default function App() {
   const profileRows = atmosphere ? buildProfile(profileSlot?.levels ?? [], elevation) : null;
   const shear = profileRows ? detectShear(profileRows, elevation) : null;
   const solar = selected ? solarDay(day, selected.lat, selected.lon) : null;
+  const selectedRotor = selected && elevationProfile
+    ? detectLeeRotor({
+      takeoffLat: selected.lat,
+      takeoffLon: selected.lon,
+      takeoffElevationM: elevationProfile.takeoffElevationM,
+      windMs: selectedSample?.wind ?? null,
+      fromDeg: selectedSample?.dir ?? null,
+      samples: elevationProfile.samples,
+    })
+    : null;
+
+  useEffect(() => {
+    if (!selected || selectedSample?.dir == null) {
+      setElevationProfile(null);
+      return;
+    }
+    let cancel = false;
+    setElevationProfile(null);
+    loadElevationProfile(selected.id, selected.lat, selected.lon, selectedSample.dir)
+      .then((profile) => { if (!cancel) setElevationProfile(profile); })
+      .catch(() => { if (!cancel) setElevationProfile(null); });
+    return () => { cancel = true; };
+  }, [selected?.id, selected?.lat, selected?.lon, selectedSample?.dir]);
 
   const models: ModelWind[] = ['ECMWF', 'GFS', 'ICON'].map((label) => {
     const series = modelSeries.find((item) => item.label === label);
@@ -264,7 +315,19 @@ export default function App() {
 
   function choose(id: string) {
     setSelectedId(id);
+    setDetailOpen(true);
     setPanToken((token) => token + 1);
+  }
+
+  function closeDetail() {
+    setDetailOpen(false);
+  }
+
+  function showRotor() {
+    if (!selectedRotor) return;
+    setRotor(selectedRotor);
+    setRotorToken((token) => token + 1);
+    setDetailOpen(false);
   }
 
   function toggleFavorite(id: string) {
@@ -373,9 +436,6 @@ export default function App() {
 
       <div className="stage">
         <section className="card map-card">
-          <div className="preset-bar">
-            <PresetSwitch preset={preset} windMax={thresholds.windMax} onPreset={setPreset} />
-          </div>
           <div className="map-toolbar">
             <div className="seg tabs" role="tablist" aria-label="Kort">
               <button type="button" role="tab" aria-selected={tab === 'map'} onClick={() => setTab('map')}>Athugun & TO</button>
@@ -387,6 +447,13 @@ export default function App() {
                 <button type="button" className="pill go" aria-pressed={onlyFlyable} onClick={() => setOnlyFlyable((value) => !value)}>Bara fljúganleg</button>
                 <button type="button" className="pill" aria-pressed={showTo} onClick={() => setShowTo((value) => !value)}>Tökustaðir</button>
                 <button type="button" className="pill" aria-pressed={showStations} onClick={() => setShowStations((value) => !value)}>Veðurstöðvar</button>
+                <WindDirFilter
+                  value={dirFilter}
+                  open={dirOpen}
+                  onToggle={() => setDirOpen((value) => !value)}
+                  onClose={() => setDirOpen(false)}
+                  onChange={setDirFilter}
+                />
               </>
             )}
           </div>
@@ -407,8 +474,11 @@ export default function App() {
               radius={radius}
               picking={picking}
               theme={theme}
+              rotor={rotor}
+              rotorToken={rotorToken}
               onSelect={choose}
               onBounds={setBounds}
+              onHideRotor={() => setRotor(null)}
               onPick={(lat, lon) => {
                 setArea((currentArea) => ({
                   ...currentArea,
@@ -437,7 +507,9 @@ export default function App() {
           )}
           {loading && tab === 'map' && <p className="quiet loading">Sæki gögn…</p>}
         </section>
+      </div>
 
+      <ToDetailModal open={detailOpen && selected != null} title={selected?.name ?? 'Tökustaður'} onClose={closeDetail}>
         <Detail
           spot={selected}
           rating={selectedRating}
@@ -456,8 +528,11 @@ export default function App() {
           profileLoading={!atmosphere && !profileFailed && selected != null}
           profileFailed={profileFailed}
           loading={loading}
+          nearbyWindNote={selectedNearby ? nearbyWindReason(selectedNearby) : null}
+          rotorReady={selectedRotor != null}
+          onShowRotor={showRotor}
         />
-      </div>
+      </ToDetailModal>
 
       <footer>
         <p>

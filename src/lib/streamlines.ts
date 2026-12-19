@@ -1,4 +1,5 @@
 import L from 'leaflet';
+import { STREAM_PANE, STREAM_PANE_Z } from './mapPanes';
 import { clampFrameDt, particleLife, particleStepPx, trailKeep } from './streamConfig';
 import type { Theme } from './theme';
 import { windParticleColor, windParticleOutline } from './windColor';
@@ -34,13 +35,18 @@ export class WindStreamlines {
     this.canvas.setAttribute('aria-hidden', 'true');
     this.canvas.style.border = '0';
     this.canvas.style.outline = 'none';
+    this.canvas.style.position = 'absolute';
     const ctx = this.canvas.getContext('2d');
     if (!ctx) throw new Error('canvas');
     this.ctx = ctx;
-    map.getContainer().appendChild(this.canvas);
+    const pane = map.getPane(STREAM_PANE) ?? map.createPane(STREAM_PANE);
+    pane.style.zIndex = String(STREAM_PANE_Z);
+    pane.style.pointerEvents = 'none';
+    pane.appendChild(this.canvas);
     this.resize();
     map.on('movestart', this.onMoveStart);
     map.on('zoomstart', this.onMoveStart);
+    map.on('move', this.onMove);
     map.on('moveend', this.onMoveEnd);
     map.on('zoomend', this.onMoveEnd);
     map.on('resize', this.onMoveEnd);
@@ -70,6 +76,7 @@ export class WindStreamlines {
     this.stop();
     this.map.off('movestart', this.onMoveStart);
     this.map.off('zoomstart', this.onMoveStart);
+    this.map.off('move', this.onMove);
     this.map.off('moveend', this.onMoveEnd);
     this.map.off('zoomend', this.onMoveEnd);
     this.map.off('resize', this.onMoveEnd);
@@ -82,12 +89,21 @@ export class WindStreamlines {
     this.clear();
   };
 
+  private readonly onMove = () => {
+    this.syncPosition();
+  };
+
   private readonly onMoveEnd = () => {
     this.paused = false;
     this.resize();
     this.rebuild();
     this.sync();
   };
+
+  private syncPosition(): void {
+    const origin = this.map.containerPointToLayerPoint([0, 0]);
+    L.DomUtil.setPosition(this.canvas, origin);
+  }
 
   private active(): boolean {
     return this.enabled && this.tabVisible && this.stations.length > 0;
@@ -131,6 +147,7 @@ export class WindStreamlines {
     this.canvas.style.width = `${size.x}px`;
     this.canvas.style.height = `${size.y}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.syncPosition();
     this.spawn();
   }
 
