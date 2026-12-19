@@ -4,7 +4,7 @@ export function v5ParticleStepPx(speed: number): number {
 }
 
 /** v6 multiplies v5 particle travel by this factor so the flow is ~62% slower. */
-export const PARTICLE_STEP_SCALE = 0.38;
+export const PARTICLE_STEP_SCALE = 0.266;
 
 /** Keep more of the previous frame so slower particles still leave readable trails. */
 export const STREAMLINE_FADE = 0.91;
