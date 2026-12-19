@@ -1,6 +1,7 @@
 import L from 'leaflet';
 import { STREAM_PANE, STREAM_PANE_Z } from './mapPanes';
 import { clampFrameDt, particleLife, particleStepPx, trailKeep } from './streamConfig';
+import { mapHasDrawSize, streamCanvasCssSize, streamCanvasPixelSize } from './streamPane';
 import type { Theme } from './theme';
 import { windParticleColor, windParticleOutline } from './windColor';
 import { buildWindGrid, sampleWindGrid, stationsForWind, type WindGrid, type WindStation } from './windField';
@@ -36,6 +37,7 @@ export class WindStreamlines {
     this.canvas.style.border = '0';
     this.canvas.style.outline = 'none';
     this.canvas.style.position = 'absolute';
+    this.canvas.style.pointerEvents = 'none';
     const ctx = this.canvas.getContext('2d');
     if (!ctx) throw new Error('canvas');
     this.ctx = ctx;
@@ -46,10 +48,12 @@ export class WindStreamlines {
     this.resize();
     map.on('movestart', this.onMoveStart);
     map.on('zoomstart', this.onMoveStart);
-    map.on('move', this.onMove);
+    map.on('move', this.onViewChange);
+    map.on('zoom', this.onViewChange);
+    map.on('viewreset', this.onViewChange);
     map.on('moveend', this.onMoveEnd);
     map.on('zoomend', this.onMoveEnd);
-    map.on('resize', this.onMoveEnd);
+    map.on('resize', this.onResize);
   }
 
   setStations(rows: StationObservation[]): void {
@@ -65,6 +69,10 @@ export class WindStreamlines {
 
   setTabVisible(visible: boolean): void {
     this.tabVisible = visible;
+    if (visible) {
+      this.map.invalidateSize();
+      this.resize();
+    }
     this.sync();
   }
 
@@ -76,10 +84,12 @@ export class WindStreamlines {
     this.stop();
     this.map.off('movestart', this.onMoveStart);
     this.map.off('zoomstart', this.onMoveStart);
-    this.map.off('move', this.onMove);
+    this.map.off('move', this.onViewChange);
+    this.map.off('zoom', this.onViewChange);
+    this.map.off('viewreset', this.onViewChange);
     this.map.off('moveend', this.onMoveEnd);
     this.map.off('zoomend', this.onMoveEnd);
-    this.map.off('resize', this.onMoveEnd);
+    this.map.off('resize', this.onResize);
     this.canvas.remove();
   }
 
@@ -89,7 +99,7 @@ export class WindStreamlines {
     this.clear();
   };
 
-  private readonly onMove = () => {
+  private readonly onViewChange = () => {
     this.syncPosition();
   };
 
@@ -100,6 +110,13 @@ export class WindStreamlines {
     this.sync();
   };
 
+  private readonly onResize = () => {
+    this.resize();
+    this.rebuild();
+    if (!this.paused) this.sync();
+  };
+
+  /** Keep the pane canvas locked to the visible map viewport after pan/zoom. */
   private syncPosition(): void {
     const origin = this.map.containerPointToLayerPoint([0, 0]);
     L.DomUtil.setPosition(this.canvas, origin);
@@ -112,6 +129,7 @@ export class WindStreamlines {
   private sync(): void {
     if (this.active()) {
       this.canvas.style.display = 'block';
+      this.syncPosition();
       this.start();
     } else {
       this.stop();
@@ -141,11 +159,13 @@ export class WindStreamlines {
 
   private resize(): void {
     const size = this.map.getSize();
+    const width = streamCanvasCssSize(size.x);
+    const height = streamCanvasCssSize(size.y);
     const dpr = Math.max(1, window.devicePixelRatio || 1);
-    this.canvas.width = Math.max(1, Math.round(size.x * dpr));
-    this.canvas.height = Math.max(1, Math.round(size.y * dpr));
-    this.canvas.style.width = `${size.x}px`;
-    this.canvas.style.height = `${size.y}px`;
+    this.canvas.width = streamCanvasPixelSize(size.x, dpr);
+    this.canvas.height = streamCanvasPixelSize(size.y, dpr);
+    this.canvas.style.width = `${width}px`;
+    this.canvas.style.height = `${height}px`;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.syncPosition();
     this.spawn();
@@ -166,7 +186,7 @@ export class WindStreamlines {
     const size = this.map.getSize();
     const zoom = this.map.getZoom();
     const density = zoom >= 10 ? 1400 : zoom >= 8 ? 900 : 620;
-    const count = Math.max(160, Math.min(780, Math.round((size.x * size.y) / density)));
+    const count = Math.max(160, Math.min(780, Math.round((Math.max(size.x, 1) * Math.max(size.y, 1)) / density)));
     this.particles = Array.from({ length: count }, () => this.fresh());
   }
 
@@ -179,11 +199,13 @@ export class WindStreamlines {
 
   private clear(): void {
     const size = this.map.getSize();
-    this.ctx.clearRect(0, 0, size.x, size.y);
+    this.ctx.clearRect(0, 0, streamCanvasCssSize(size.x), streamCanvasCssSize(size.y));
   }
 
   private draw(): void {
     const size = this.map.getSize();
+    if (!mapHasDrawSize(size)) return;
+    this.syncPosition();
     const ctx = this.ctx;
     const now = performance.now();
     const dt = clampFrameDt(this.lastDrawMs ? (now - this.lastDrawMs) / 1000 : 1 / 60);

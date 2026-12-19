@@ -16,23 +16,23 @@ import {
 } from './streamConfig';
 
 describe('Vindstraumar speed', () => {
-  it('halves the PR #11 80% curve to 40% of the original v7 60 Hz speed', () => {
+  it('restores the original v7 curve at 80% of its 60 Hz speed', () => {
     expect(PARTICLE_STEP_SCALE).toBeCloseTo(0.38, 5);
-    expect(PARTICLE_SPEED_SCALE).toBeCloseTo(0.4, 5);
-    expect(particleSpeedPxPerSec(0)).toBeCloseTo(20.064, 3);
-    expect(particleSpeedPxPerSec(2)).toBeCloseTo(21.5232, 3);
-    expect(particleSpeedPxPerSec(5)).toBeCloseTo(31.92, 3);
-    expect(particleSpeedPxPerSec(8)).toBeCloseTo(42.3168, 3);
-    expect(particleSpeedPxPerSec(12)).toBeCloseTo(56.1792, 3);
-    expect(particleSpeedPxPerSec(18)).toBeCloseTo(68.4, 3);
+    expect(PARTICLE_SPEED_SCALE).toBeCloseTo(0.8, 5);
+    expect(particleSpeedPxPerSec(0)).toBeCloseTo(40.128, 3);
+    expect(particleSpeedPxPerSec(2)).toBeCloseTo(43.0464, 3);
+    expect(particleSpeedPxPerSec(5)).toBeCloseTo(63.84, 3);
+    expect(particleSpeedPxPerSec(8)).toBeCloseTo(84.6336, 3);
+    expect(particleSpeedPxPerSec(12)).toBeCloseTo(112.3584, 3);
+    expect(particleSpeedPxPerSec(18)).toBeCloseTo(136.8, 3);
     for (const speed of [0, 2, 5, 8, 12, 18]) {
-      expect(particleSpeedPxPerSec(speed)).toBeCloseTo(v7ParticleStepPx(speed) * 0.4 * 60, 5);
+      expect(particleSpeedPxPerSec(speed)).toBeCloseTo(v7ParticleStepPx(speed) * 0.8 * 60, 5);
     }
   });
 
-  it('keeps light and medium wind slower than strong wind', () => {
-    expect(particleSpeedPxPerSec(2)).toBeGreaterThan(20);
-    expect(particleSpeedPxPerSec(5)).toBeGreaterThan(30);
+  it('keeps light and medium wind lively and strong wind faster', () => {
+    expect(particleSpeedPxPerSec(2)).toBeGreaterThan(40);
+    expect(particleSpeedPxPerSec(5)).toBeGreaterThan(60);
     expect(particleSpeedPxPerSec(5)).toBeGreaterThan(particleSpeedPxPerSec(2));
     expect(particleSpeedPxPerSec(8)).toBeGreaterThan(particleSpeedPxPerSec(5));
     expect(particleSpeedPxPerSec(18)).toBeGreaterThan(particleSpeedPxPerSec(8));

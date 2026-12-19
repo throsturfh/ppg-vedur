@@ -274,6 +274,7 @@ export function FlyMap({
     const frame = requestAnimationFrame(() => {
       if (mapRef.current !== map) return;
       map.invalidateSize();
+      streamsRef.current?.setTabVisible(true);
       dataRef.current.onBounds(readBounds(map));
     });
     return () => cancelAnimationFrame(frame);
