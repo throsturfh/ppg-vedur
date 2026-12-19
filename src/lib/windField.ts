@@ -36,6 +36,15 @@ export function windComponents(speed: number, fromDeg: number): WindVector {
   return { u, v, speed };
 }
 
+/**
+ * Screen travel of a Vindstraumar particle. Leaflet y grows downward, so a
+ * northward `v` moves the particle up the canvas.
+ */
+export function particleScreenTravel(u: number, v: number, stepPx: number): { dx: number; dy: number } {
+  const mag = Math.hypot(u, v) || 1;
+  return { dx: (u / mag) * stepPx, dy: -(v / mag) * stepPx };
+}
+
 export function stationsForWind(rows: WindObservation[], now = Date.now()): WindStation[] {
   const out: WindStation[] = [];
   for (const row of rows) {
