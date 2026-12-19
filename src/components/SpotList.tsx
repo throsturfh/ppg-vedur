@@ -14,25 +14,34 @@ export function SpotList({
   rows,
   selectedId,
   favorites,
+  flownIds,
+  flownCount,
+  totalCount,
   query,
   onQuery,
   onSelect,
   onToggleFavorite,
+  onToggleFlown,
   onShowAll,
 }: {
   rows: ListRow[];
   selectedId: string | null;
   favorites: string[];
+  flownIds: string[];
+  flownCount: number;
+  totalCount: number;
   query: string;
   onQuery: (value: string) => void;
   onSelect: (id: string) => void;
   onToggleFavorite: (id: string) => void;
+  onToggleFlown: (id: string) => void;
   onShowAll: () => void;
 }) {
   return (
     <div className="spot-block">
       <div className="spot-head">
         <h3>Tökustaðir á kortasvæði ({rows.length})</h3>
+        <p className="flown-progress num">{flownCount} / {totalCount} flugstaðir flognir</p>
         <input value={query} onChange={(event) => onQuery(event.target.value)} placeholder="Leita" aria-label="Leita að stað" type="search" />
       </div>
       {!rows.length ? (
@@ -44,6 +53,7 @@ export function SpotList({
         <ul className="spot-list">
           {rows.map((row) => {
             const on = favorites.includes(row.spot.id);
+            const flown = flownIds.includes(row.spot.id);
             return (
               <li key={row.spot.id} className={row.spot.id === selectedId ? 'on' : undefined}>
                 <button
@@ -57,9 +67,21 @@ export function SpotList({
                 </button>
                 <button type="button" className="pick" onClick={() => onSelect(row.spot.id)}>
                   <i className={`dot ${row.status}`} />
-                  <span className="name">{row.spot.name}</span>
+                  <span className="name">
+                    {row.spot.name}
+                    {flown && <span className="flown-badge" title="Flogið hér">✓</span>}
+                  </span>
                   <span className="num">{formatMs(row.wind)}</span>
                   <span className="dir num">{row.dir == null ? row.spot.dirLabel : compassIs(row.dir)}</span>
+                </button>
+                <button
+                  type="button"
+                  className={`flown-mark${flown ? ' on' : ''}`}
+                  aria-pressed={flown}
+                  aria-label={flown ? `Afmerkja ${row.spot.name} sem flogið` : `Merkja ${row.spot.name} sem flogið hér`}
+                  onClick={() => onToggleFlown(row.spot.id)}
+                >
+                  ✓
                 </button>
               </li>
             );

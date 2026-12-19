@@ -32,6 +32,8 @@ function asList(payload) {
     if (Array.isArray(payload.stations)) return payload.stations;
     if (Array.isArray(payload.data)) return payload.data;
     if (Array.isArray(payload.photos)) return payload.photos;
+    if (Array.isArray(payload.observations)) return payload.observations;
+    if (Array.isArray(payload.readings)) return payload.readings;
   }
   return [];
 }
@@ -101,6 +103,58 @@ function readingFrom(row) {
   };
 }
 
+function parsePhoto(row) {
+  const url = photoUrl(row);
+  if (!url) return null;
+  return {
+    cameraId: cameraSuffix(url) ?? (num(row.cameraId ?? row.id) === 2 ? 2 : 1),
+    photoUrl: url,
+    thumbnailUrl: thumbUrl(row, url),
+    timestampUtc: photoTime(row),
+  };
+}
+
+function newestPhotos(photos, latestRow, limit = 24) {
+  const sorted = photos
+    .map(parsePhoto)
+    .filter(Boolean)
+    .sort((a, b) => String(b.timestampUtc).localeCompare(String(a.timestampUtc)));
+  if (!sorted.length && latestRow) {
+    const fallback = parsePhoto(latestRow);
+    if (fallback) sorted.push(fallback);
+  }
+  return sorted.slice(0, limit);
+}
+
+function parseObservation(row) {
+  if (!row || typeof row !== 'object') return null;
+  const timestampUtc = text(row.timestampUtc ?? row.timestampUTC ?? row.timestamp);
+  const temperatureC = num(row.temperatureC ?? row.temperature);
+  const windSpeedKts = num(row.windSpeedKts);
+  if (!timestampUtc && temperatureC == null && windSpeedKts == null) return null;
+  const pressureQnhHpa = num(row.pressureQnhHpa ?? row.pressureQNH ?? row.pressureQnh ?? row.pressureHpa ?? row.pressure);
+  return {
+    timestampUtc,
+    temperatureC,
+    pressureQnhHpa,
+    pressureHpa: num(row.pressureHpa ?? row.pressure) ?? pressureQnhHpa,
+    windDirDeg: num(row.windDirDeg ?? row.windAngle),
+    windSpeedKts,
+    windGustKts: num(row.windGustKts ?? row.windSpeedMaxKts),
+  };
+}
+
+function newestObservations(rows, latest, limit = 10) {
+  const parsed = rows
+    .map(parseObservation)
+    .filter(Boolean)
+    .sort((a, b) => String(b.timestampUtc).localeCompare(String(a.timestampUtc)))
+    .slice(0, limit);
+  if (parsed.length) return parsed;
+  const fallback = parseObservation(latest);
+  return fallback ? [fallback] : [];
+}
+
 function newestCameras(photos, latestRow) {
   const sorted = photos
     .map((row) => {
@@ -167,10 +221,19 @@ async function main() {
     } catch {
       photos = [];
     }
+    let observationRows = [];
+    try {
+      observationRows = asList(await apiGet(`/stations/${encodeURIComponent(meta.shortName)}/observations?days=1`, key));
+    } catch {
+      observationRows = [];
+    }
+    const reading = readingFrom(latest) ?? readingFrom(row);
     stations.push({
       ...meta,
-      reading: readingFrom(latest) ?? readingFrom(row),
+      reading,
       cameras: newestCameras(photos, latest),
+      photos: newestPhotos(photos, latest, 24),
+      observations: newestObservations(observationRows, latest ?? reading, 10),
     });
   }
 

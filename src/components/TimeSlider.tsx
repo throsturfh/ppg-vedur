@@ -16,7 +16,7 @@ export function TimeSlider({
   return (
     <div className="time-slider">
       <label>
-        <strong className="num">{label}</strong>
+        <strong className="num time-slider-label">{label}</strong>
         <input
           type="range"
           min={0}
