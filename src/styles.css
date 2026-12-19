@@ -467,6 +467,9 @@ html[data-theme="nott"] .presets-strong button[aria-pressed="true"] {
 .map-host { height: 320px; background: var(--map-bg); }
 .map-host.off { display: none !important; }
 .map-host.picking { cursor: crosshair; }
+.leaflet-stream-pane {
+  pointer-events: none;
+}
 .wind-streamlines {
   position: absolute;
   pointer-events: none;
