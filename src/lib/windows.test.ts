@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { summarizeDays, type HourPoint } from './windows';
 
-function point(spotId: string, hour: number, status: HourPoint['status'], wind: number | null = 4): HourPoint {
-  return { spotId, day: '2026-12-18', hour, status, wind };
+function point(
+  spotId: string,
+  hour: number,
+  status: HourPoint['status'],
+  wind: number | null = 4,
+  daylight = true,
+): HourPoint {
+  return { spotId, day: '2026-12-18', hour, status, wind, daylight };
 }
 
 describe('summarizeDays', () => {
@@ -34,10 +40,10 @@ describe('summarizeDays', () => {
     expect(day.to).toBe(11);
   });
 
-  it('ignores the middle of the night', () => {
+  it('ignores dark hours outside daylight', () => {
     const [day] = summarizeDays(
       ['2026-12-18'],
-      [point('a', 2, 'flyable'), point('a', 3, 'flyable')],
+      [point('a', 2, 'flyable', 4, false), point('a', 3, 'flyable', 4, false)],
       new Map([['a', 'Esja']]),
     );
     expect(day.status).toBe('unknown');

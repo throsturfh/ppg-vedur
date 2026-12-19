@@ -6,6 +6,7 @@ export interface HourPoint {
   hour: number;
   status: Status;
   wind: number | null;
+  daylight: boolean;
 }
 
 export interface DaySummary {
@@ -26,9 +27,6 @@ const RANK: Record<Status, number> = {
   nogo: 0,
   unknown: -1,
 };
-
-/** Practical flying day. Midnight is left out of the week strip. */
-export const WINDOW_HOURS = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
 
 interface Block {
   from: number;
@@ -71,7 +69,7 @@ function dayStatus(points: HourPoint[]): Status {
 
 export function summarizeDays(days: string[], points: HourPoint[], names: Map<string, string>): DaySummary[] {
   return days.map((day) => {
-    const dayPoints = points.filter((point) => point.day === day && WINDOW_HOURS.includes(point.hour));
+    const dayPoints = points.filter((point) => point.day === day && point.daylight);
     const bySpot = new Map<string, HourPoint[]>();
     for (const point of dayPoints) {
       const list = bySpot.get(point.spotId);

@@ -123,6 +123,67 @@ async function fetchChunk(spots: SpotRef[]): Promise<Map<string, SpotForecast>> 
   return out;
 }
 
+export interface GridHour {
+  time: string;
+  wind: number | null;
+  dir: number | null;
+  precip: number | null;
+}
+
+export interface GridForecast {
+  id: string;
+  lat: number;
+  lon: number;
+  hours: GridHour[];
+}
+
+async function fetchGridChunk(points: SpotRef[]): Promise<GridForecast[]> {
+  const url = `${FORECAST}?${new URLSearchParams({
+    latitude: points.map((point) => point.lat.toFixed(4)).join(','),
+    longitude: points.map((point) => point.lon.toFixed(4)).join(','),
+    hourly: 'wind_speed_10m,wind_direction_10m,precipitation',
+    wind_speed_unit: 'ms',
+    forecast_days: '4',
+    timezone: 'Atlantic/Reykjavik',
+  })}`;
+  const rows = asRows(await getJson(url));
+  const pool = points.slice();
+  const out: GridForecast[] = [];
+  rows.forEach((row, index) => {
+    const lat = num(row.latitude);
+    const lon = num(row.longitude);
+    const point = lat != null && lon != null ? claimSpot(pool, lat, lon) : points[index];
+    if (!point) return;
+    const hourly = row.hourly;
+    if (!hourly || typeof hourly !== 'object') return;
+    const bag = hourly as Record<string, unknown>;
+    const times = readSeries(bag, 'time');
+    out.push({
+      id: point.id,
+      lat: point.lat,
+      lon: point.lon,
+      hours: times.map((time, hourIndex) => ({
+        time: String(time),
+        wind: num(readSeries(bag, 'wind_speed_10m')[hourIndex]),
+        dir: num(readSeries(bag, 'wind_direction_10m')[hourIndex]),
+        precip: num(readSeries(bag, 'precipitation')[hourIndex]),
+      })),
+    });
+  });
+  return out;
+}
+
+export async function fetchGridForecast(points: SpotRef[]): Promise<GridForecast[]> {
+  const chunks: SpotRef[][] = [];
+  for (let index = 0; index < points.length; index += 90) chunks.push(points.slice(index, index + 90));
+  const settled = await Promise.allSettled(chunks.map((chunk) => fetchGridChunk(chunk)));
+  const out: GridForecast[] = [];
+  for (const item of settled) {
+    if (item.status === 'fulfilled') out.push(...item.value);
+  }
+  return out;
+}
+
 export async function fetchSurfaceForecasts(spots: SpotRef[]): Promise<Map<string, SpotForecast>> {
   const chunks: SpotRef[][] = [];
   for (let index = 0; index < spots.length; index += 25) chunks.push(spots.slice(index, index + 25));

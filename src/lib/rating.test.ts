@@ -3,7 +3,7 @@ import { buildSectors } from './direction';
 import { PRESETS, cloudBaseAgl, rateConditions, type SampleInput } from './rating';
 
 const north = buildSectors('N');
-const limits = PRESETS.kennsla;
+const limits = PRESETS.byrjandi;
 
 function sample(patch: Partial<SampleInput> = {}): SampleInput {
   return {
@@ -20,7 +20,7 @@ function sample(patch: Partial<SampleInput> = {}): SampleInput {
 }
 
 describe('rateConditions', () => {
-  it('calls a calm, dry, on-direction hour perfect for kennsla', () => {
+  it('calls a calm, dry, on-direction hour perfect for byrjandi', () => {
     const rating = rateConditions(sample(), north, limits);
     expect(rating.status).toBe('perfect');
     expect(rating.cloudBaseAgl).toBe(750);
@@ -63,5 +63,15 @@ describe('rateConditions', () => {
   it('fails a gust spike even when the mean wind is light', () => {
     expect(rateConditions(sample({ wind: 2, gust: 8 }), north, limits).status).toBe('nogo');
     expect(rateConditions(sample({ wind: 2, gust: 5 }), north, limits).status).toBe('marginal');
+  });
+
+  it('keeps Kennsla stricter than Byrjandi', () => {
+    expect(PRESETS.kennsla.windMax).toBe(3.5);
+    expect(PRESETS.kennsla.gustMax).toBe(5.5);
+    expect(PRESETS.kennsla.gustSpreadMax).toBe(2);
+    expect(PRESETS.kennsla.precipMax).toBe(0);
+    expect(rateConditions(sample({ wind: 4, gust: 4.5 }), north, PRESETS.kennsla).status).toBe('nogo');
+    expect(rateConditions(sample({ precip: 0.05 }), north, PRESETS.kennsla).status).toBe('nogo');
+    expect(rateConditions(sample({ wind: 2.2, gust: 3 }), north, PRESETS.kennsla).status).toBe('perfect');
   });
 });

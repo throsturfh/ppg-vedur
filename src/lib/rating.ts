@@ -22,8 +22,21 @@ export function applyOverride(base: Thresholds, override: Partial<Thresholds> | 
   return next;
 }
 
-export const PRESETS: Record<'kennsla' | 'midlungs' | 'reyndur', Thresholds> = {
+export const PRESETS: Record<'kennsla' | 'byrjandi' | 'medal' | 'lengra', Thresholds> = {
   kennsla: {
+    windIdealMax: 2.5,
+    windMax: 3.5,
+    gustMax: 5.5,
+    gustSpreadMax: 2,
+    precipMax: 0,
+    precipMarginal: 0,
+    rhMarginal: 88,
+    rhMax: 95,
+    cloudClearanceMin: 200,
+    cloudClearanceGood: 400,
+    dirMarginDeg: 12,
+  },
+  byrjandi: {
     windIdealMax: 3.5,
     windMax: 5,
     gustMax: 6.5,
@@ -36,7 +49,7 @@ export const PRESETS: Record<'kennsla' | 'midlungs' | 'reyndur', Thresholds> = {
     cloudClearanceGood: 350,
     dirMarginDeg: 15,
   },
-  midlungs: {
+  medal: {
     windIdealMax: 5,
     windMax: 7,
     gustMax: 9,
@@ -49,7 +62,7 @@ export const PRESETS: Record<'kennsla' | 'midlungs' | 'reyndur', Thresholds> = {
     cloudClearanceGood: 250,
     dirMarginDeg: 20,
   },
-  reyndur: {
+  lengra: {
     windIdealMax: 6.5,
     windMax: 9,
     gustMax: 12,
