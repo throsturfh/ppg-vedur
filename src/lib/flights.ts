@@ -17,6 +17,15 @@ export interface FlightRecord {
   toId: string | null;
   toName: string | null;
   notes: string;
+  visibility?: 'public' | 'private';
+}
+
+export function flightVisibility(flight: Pick<FlightRecord, 'visibility'> | null | undefined): 'public' | 'private' {
+  return flight?.visibility === 'public' ? 'public' : 'private';
+}
+
+export function withPrivateDefault(flight: FlightRecord): FlightRecord {
+  return { ...flight, visibility: flightVisibility(flight) };
 }
 
 export interface ToFlightStats {
@@ -166,6 +175,7 @@ export function igcToFlight(text: string, source: FlightRecord['source'] = 'igc'
     toId: null,
     toName: parsed.site,
     notes: parsed.glider ?? '',
+    visibility: 'private',
   };
 }
 
@@ -246,6 +256,7 @@ export function parseFlightCsv(text: string, source: FlightRecord['source'] = 'c
       toId: null,
       toName,
       notes: noteI >= 0 ? (cols[noteI] ?? '') : '',
+      visibility: 'private',
     });
   }
   return flights;
@@ -313,4 +324,65 @@ export function formatDurationMin(minutes: number | null): string {
 export function newFlightId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
   return `flug-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function parseKmlCoord(token: string): { lat: number; lon: number; altM: number | null } | null {
+  const parts = token.split(',').map((item) => Number(item.trim()));
+  if (parts.length < 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return null;
+  return { lon: parts[0], lat: parts[1], altM: Number.isFinite(parts[2]) ? parts[2] : null };
+}
+
+/** Parse a Flightlog.org KML tracklog into one flight summary. */
+export function kmlToFlight(text: string, source: FlightRecord['source'] = 'flightlog'): FlightRecord | null {
+  if (!/<kml|<coordinates/i.test(text)) return null;
+  const coordBlocks = [...text.matchAll(/<coordinates[^>]*>([\s\S]*?)<\/coordinates>/gi)];
+  const points = coordBlocks.flatMap((block) => block[1].trim().split(/\s+/).map(parseKmlCoord).filter((item): item is NonNullable<typeof item> => item != null));
+  if (!points.length) return null;
+  const times = [...text.matchAll(/<when>([^<]+)<\/when>/gi)].map((match) => match[1].trim()).filter(Boolean);
+  const name = text.match(/<name>([^<]+)<\/name>/i)?.[1]?.trim() || null;
+  const launch = points[0];
+  let maxAlt = launch.altM;
+  let maxDist = 0;
+  for (const point of points) {
+    if (point.altM != null && (maxAlt == null || point.altM > maxAlt)) maxAlt = point.altM;
+    const dist = haversineKm(launch.lat, launch.lon, point.lat, point.lon);
+    if (dist > maxDist) maxDist = dist;
+  }
+  const start = times[0] ?? null;
+  const end = times[times.length - 1] ?? null;
+  let durationMin: number | null = null;
+  if (start && end) {
+    const elapsed = Date.parse(end) - Date.parse(start);
+    if (Number.isFinite(elapsed) && elapsed > 0) durationMin = Math.round(elapsed / 60_000);
+  }
+  const flownOn = start && /^\d{4}-\d{2}-\d{2}/.test(start) ? start.slice(0, 10) : null;
+  return {
+    id: `kml-${flownOn ?? 'x'}-${launch.lat.toFixed(4)}-${launch.lon.toFixed(4)}`,
+    source,
+    flownOn,
+    startedAt: start,
+    durationMin,
+    maxAltM: maxAlt,
+    maxDistanceKm: Math.round(maxDist * 100) / 100,
+    launchLat: launch.lat,
+    launchLon: launch.lon,
+    toId: null,
+    toName: name,
+    notes: '',
+    visibility: 'private',
+  };
+}
+
+export function parseImportedFlights(text: string, source: FlightRecord['source']): FlightRecord[] {
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+  if (/<kml|<coordinates/i.test(trimmed)) {
+    const flight = kmlToFlight(trimmed, source === 'syride' ? 'syride' : 'flightlog');
+    return flight ? [flight] : [];
+  }
+  if (trimmed.includes('HFDTE') || trimmed.startsWith('A')) {
+    const flight = igcToFlight(trimmed, source === 'syride' ? 'syride' : 'igc');
+    return flight ? [flight] : [];
+  }
+  return parseFlightCsv(trimmed, source);
 }

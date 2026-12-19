@@ -1,4 +1,5 @@
 import type { LevelInput } from '../lib/profile';
+import { retryDelayMs, shouldRetryStatus, sleep } from '../lib/retry';
 import type { HourSample, SpotForecast } from '../types';
 
 const FORECAST = 'https://api.open-meteo.com/v1/forecast';
@@ -53,10 +54,16 @@ function asRows(data: unknown): Record<string, unknown>[] {
   return [];
 }
 
-async function getJson(url: string): Promise<unknown> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Open-Meteo ${response.status}`);
-  return response.json();
+export async function getJson(url: string, attempts = 4): Promise<unknown> {
+  let lastStatus = 0;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const response = await fetch(url);
+    if (response.ok) return response.json();
+    lastStatus = response.status;
+    if (!shouldRetryStatus(response.status) || attempt === attempts - 1) break;
+    await sleep(retryDelayMs(attempt, response.headers.get('Retry-After')));
+  }
+  throw new Error(`Open-Meteo ${lastStatus}`);
 }
 
 function readSeries(hourly: Record<string, unknown>, key: string): unknown[] {

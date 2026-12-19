@@ -3,8 +3,10 @@ import { TAKEOFFS } from '../data/catalog';
 import {
   attachTakeoff,
   matchFlightToTakeoff,
+  kmlToFlight,
   parseFlightCsv,
   parseIgc,
+  parseImportedFlights,
   statsForTakeoff,
   type FlightRecord,
 } from './flights';
@@ -79,5 +81,23 @@ describe('flight to TO matching and stats', () => {
     expect(rows[0].toName).toBe('Kambar');
     expect(rows[0].durationMin).toBe(33);
     expect(rows[0].maxDistanceKm).toBe(12.5);
+    expect(rows[0].visibility).toBe('private');
+  });
+
+  it('parses a Flightlog KML tracklog as a private flight', () => {
+    const kml = `<?xml version="1.0"?><kml><Document><name>Úlfarsfell</name>
+      <Placemark><TimeSpan></TimeSpan>
+      <LineString><coordinates>
+        -21.70864,64.147,120
+        -21.70000,64.150,240
+      </coordinates></LineString></Placemark>
+      <when>2026-12-18T14:00:00Z</when>
+      <when>2026-12-18T14:40:00Z</when>
+    </Document></kml>`;
+    const flight = kmlToFlight(kml);
+    expect(flight?.toName).toBe('Úlfarsfell');
+    expect(flight?.durationMin).toBe(40);
+    expect(flight?.visibility).toBe('private');
+    expect(parseImportedFlights(kml, 'flightlog')).toHaveLength(1);
   });
 });

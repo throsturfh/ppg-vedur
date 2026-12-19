@@ -14,17 +14,16 @@ export function isFreshPixWeather(station: StationObservation, now = Date.now())
   return !isStationTooOldForWind(station.time, now);
 }
 
-/** Closest fresh PIXWeather station within ~2.5 km of a takeoff. */
-export function onsitePixWeather(
+function closestPixWeather(
   takeoff: Pick<Takeoff, 'lat' | 'lon'>,
   stations: StationObservation[],
-  now = Date.now(),
-  radiusKm = ONSITE_PIX_RADIUS_KM,
+  radiusKm: number,
+  accept: (station: StationObservation) => boolean,
 ): StationObservation | null {
   let best: StationObservation | null = null;
   let bestKm = Infinity;
   for (const station of stations) {
-    if (!isFreshPixWeather(station, now)) continue;
+    if (!accept(station)) continue;
     if (!Number.isFinite(station.lat) || !Number.isFinite(station.lon)) continue;
     const distanceKm = haversineKm(takeoff.lat, takeoff.lon, station.lat, station.lon);
     if (distanceKm > radiusKm) continue;
@@ -34,4 +33,27 @@ export function onsitePixWeather(
     }
   }
   return best;
+}
+
+/** Closest fresh PIXWeather station within ~2.5 km of a takeoff. Used for live wind. */
+export function onsitePixWeather(
+  takeoff: Pick<Takeoff, 'lat' | 'lon'>,
+  stations: StationObservation[],
+  now = Date.now(),
+  radiusKm = ONSITE_PIX_RADIUS_KM,
+): StationObservation | null {
+  return closestPixWeather(takeoff, stations, radiusKm, (station) => isFreshPixWeather(station, now));
+}
+
+/**
+ * Closest PIXWeather station for the takeoff sheet, including photos and readings.
+ * The dedicated PIXWeather tab lists stations even when a reading is older than
+ * the live-wind cutoff, so the takeoff sheet uses the same station feed.
+ */
+export function takeoffPixWeather(
+  takeoff: Pick<Takeoff, 'lat' | 'lon'>,
+  stations: StationObservation[],
+  radiusKm = ONSITE_PIX_RADIUS_KM,
+): StationObservation | null {
+  return closestPixWeather(takeoff, stations, radiusKm, (station) => isPixWeatherStation(station));
 }

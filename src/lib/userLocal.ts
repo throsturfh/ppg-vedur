@@ -58,6 +58,7 @@ function asFlight(value: unknown): FlightRecord | null {
     toId: typeof row.toId === 'string' ? row.toId : null,
     toName: typeof row.toName === 'string' ? row.toName : null,
     notes: typeof row.notes === 'string' ? row.notes : '',
+    visibility: row.visibility === 'public' ? 'public' : 'private',
   };
 }
 

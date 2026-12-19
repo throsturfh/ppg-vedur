@@ -9,9 +9,11 @@ import {
   loadFriendStates,
   loadMessages,
   loadProfilesByIds,
+  loadPublicFlights,
   markConversationRead,
   notifyFriends,
   removeFriendship,
+  requestPasswordReset,
   respondFriendRequest,
   searchProfiles,
   sendFriendRequest,
@@ -20,6 +22,7 @@ import {
   signOutCloud,
   signUpEmail,
   syrideUrl,
+  updatePassword,
   upsertChallengeEntry,
   type ChallengeEntryRow,
   type CloudProfile,
@@ -29,13 +32,16 @@ import {
 import { challengeProgress, metricLabel, STARTER_CHALLENGES, type ChallengeDef, type ChallengeMetric, type ChallengePeriod } from '../lib/challenges';
 import {
   attachTakeoff,
+  flightVisibility,
   formatDurationMin,
-  igcToFlight,
   newFlightId,
-  parseFlightCsv,
+  parseImportedFlights,
   statsForTakeoff,
+  withPrivateDefault,
   type FlightRecord,
 } from '../lib/flights';
+import { FLIGHTLOG_IMPORT_NOTE, SYRIDE_IMPORT_NOTE, tryFetchPublicLogbook } from '../lib/logbookImport';
+import { PasswordField } from './PasswordField';
 import { formatMs } from '../lib/format';
 import type { LocalProfile } from '../lib/userLocal';
 import type { Takeoff } from '../types';
@@ -54,9 +60,11 @@ export function UserModal({
   unread,
   startTab,
   startFriendId,
+  recovery = false,
   onProfile,
   onFlights,
   onSignedIn,
+  onRecoveryDone,
   onSignedOut,
   onClose,
 }: {
@@ -71,9 +79,11 @@ export function UserModal({
   unread: number;
   startTab?: UserTab;
   startFriendId?: string | null;
+  recovery?: boolean;
   onProfile: (next: LocalProfile) => void;
   onFlights: (next: FlightRecord[]) => void;
   onSignedIn: () => void;
+  onRecoveryDone: () => void;
   onSignedOut: () => void;
   onClose: () => void;
 }) {
@@ -102,6 +112,12 @@ export function UserModal({
   const [customMetric, setCustomMetric] = useState<ChallengeMetric>('distance_km');
   const [paste, setPaste] = useState('');
   const [manual, setManual] = useState({ date: today, site: '', duration: '', distance: '', alt: '', lat: '', lon: '' });
+  const [forgot, setForgot] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [pilotHits, setPilotHits] = useState<CloudProfile[]>([]);
+  const [pilotQuery, setPilotQuery] = useState('');
+  const [pilotFlights, setPilotFlights] = useState<FlightRecord[]>([]);
+  const [pilotName, setPilotName] = useState('');
 
   useEffect(() => {
     if (!open) return;
@@ -182,17 +198,40 @@ export function UserModal({
     onSignedIn();
   }
 
+  async function submitForgot() {
+    setBusy(true);
+    setNote('');
+    const result = await requestPasswordReset(formEmail.trim());
+    setBusy(false);
+    if (result.error) {
+      setNote(result.error);
+      return;
+    }
+    setNote('Ef netfangið er skráð sendum við hlekk til að velja nýtt lykilorð.');
+  }
+
+  async function submitNewPassword() {
+    setBusy(true);
+    setNote('');
+    const result = await updatePassword(newPassword);
+    setBusy(false);
+    if (result.error) {
+      setNote(result.error);
+      return;
+    }
+    setNote('Lykilorði hefur verið breytt.');
+    onRecoveryDone();
+  }
+
   async function importText(text: string, source: FlightRecord['source']) {
-    const parsed = text.includes('HFDTE') || text.trim().startsWith('A')
-      ? [igcToFlight(text, source === 'syride' ? 'syride' : 'igc')].filter((item): item is FlightRecord => item != null)
-      : parseFlightCsv(text, source);
+    const parsed = parseImportedFlights(text, source);
     if (!parsed.length) {
       setNote('Engin flug fundust í skránni.');
       return;
     }
-    const next = [...parsed.map((flight) => attachTakeoff({ ...flight, id: newFlightId() }, takeoffs)), ...flights];
+    const next = [...parsed.map((flight) => attachTakeoff(withPrivateDefault({ ...flight, id: newFlightId() }), takeoffs)), ...flights];
     onFlights(next);
-    setNote(`${parsed.length} flug flutt inn.`);
+    setNote(`${parsed.length} flug flutt inn. Ný flug eru lokuð þar til þú opnar þau.`);
     setPaste('');
   }
 
@@ -216,6 +255,7 @@ export function UserModal({
       toId: null,
       toName: manual.site || null,
       notes: '',
+      visibility: 'private',
     }, takeoffs);
     onFlights([flight, ...flights]);
     setNote('Flug skráð.');
@@ -225,12 +265,20 @@ export function UserModal({
     <div className="modal user-modal" role="presentation" onClick={onClose}>
       <div className="sheet user-sheet" role="dialog" aria-modal="true" aria-labelledby="user-title" onClick={(event) => event.stopPropagation()}>
         <header className="sheet-head">
-          <h2 id="user-title">{userId ? 'Notandi' : 'Innskráning'}</h2>
+          <h2 id="user-title">{recovery ? 'Nýtt lykilorð' : userId ? (profile.username || profile.displayName || 'Notandi') : 'Innskráning'}</h2>
           <button type="button" onClick={onClose}>Loka</button>
         </header>
         {schemaNote && <p className="banner compact" role="status">{schemaNote}</p>}
         {note && <p className="quiet" role="status">{note}</p>}
 
+        {recovery ? (
+          <form className="user-form" onSubmit={(event) => { event.preventDefault(); void submitNewPassword(); }}>
+            <p>Veldu nýtt lykilorð fyrir aðganginn þinn.</p>
+            <PasswordField label="Nýtt lykilorð" value={newPassword} onChange={setNewPassword} autoComplete="new-password" />
+            <button type="submit" disabled={busy}>Vista lykilorð</button>
+          </form>
+        ) : (
+        <>
         <div className="seg user-tabs" role="tablist" aria-label="Notandi">
           <button type="button" role="tab" aria-selected={tab === 'adgangur'} onClick={() => setTab('adgangur')}>Aðgangur</button>
           <button type="button" role="tab" aria-selected={tab === 'flugbok'} onClick={() => setTab('flugbok')}>Flugbók</button>
@@ -249,9 +297,21 @@ export function UserModal({
                   <button type="button" aria-selected={mode === 'inn'} onClick={() => setMode('inn')}>Skrá inn</button>
                   <button type="button" aria-selected={mode === 'nyskraning'} onClick={() => setMode('nyskraning')}>Nýskráning</button>
                 </div>
+                {forgot ? (
+                  <form className="user-form" onSubmit={(event) => { event.preventDefault(); void submitForgot(); }}>
+                    <label>Netfang<input type="email" value={formEmail} onChange={(event) => setFormEmail(event.target.value)} required /></label>
+                    <button type="submit" disabled={busy}>Senda endurstillingarhlekk</button>
+                    <button type="button" className="texty" onClick={() => setForgot(false)}>Til baka í innskráningu</button>
+                  </form>
+                ) : (
                 <form className="user-form" onSubmit={(event) => { event.preventDefault(); void submitAuth(); }}>
-                  <label>Netfang<input type="email" value={formEmail} onChange={(event) => setFormEmail(event.target.value)} required /></label>
-                  <label>Lykilorð<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={6} /></label>
+                  <label>Netfang<input type="email" value={formEmail} onChange={(event) => setFormEmail(event.target.value)} required autoComplete="email" /></label>
+                  <PasswordField
+                    label="Lykilorð"
+                    value={password}
+                    onChange={setPassword}
+                    autoComplete={mode === 'inn' ? 'current-password' : 'new-password'}
+                  />
                   {mode === 'nyskraning' && (
                     <>
                       <label>Notandanafn<input type="text" value={username} onChange={(event) => setUsername(event.target.value)} required minLength={3} /></label>
@@ -259,7 +319,11 @@ export function UserModal({
                     </>
                   )}
                   <button type="submit" disabled={busy}>{mode === 'inn' ? 'Skrá inn' : 'Nýskrá'}</button>
+                  {mode === 'inn' && (
+                    <button type="button" className="texty" onClick={() => { setForgot(true); setNote(''); }}>Gleymt lykilorð?</button>
+                  )}
                 </form>
+                )}
                 <p className="quiet">Án innskráningar vistast flognir staðir, uppáhöld og flugbók í þessum vafra.</p>
               </>
             ) : (
@@ -315,18 +379,44 @@ export function UserModal({
             {profile.flightlogUserId && (
               <p><a href={flightlogUrl(profile.flightlogUserId)} target="_blank" rel="noreferrer">Opna Flightlog.org flugbók</a></p>
             )}
+            <p className="quiet">{FLIGHTLOG_IMPORT_NOTE}</p>
+            <button
+              type="button"
+              onClick={() => {
+                if (!profile.flightlogUserId.trim()) {
+                  setNote('Skráðu Flightlog.org notandanafnið fyrst.');
+                  return;
+                }
+                void tryFetchPublicLogbook('flightlog', profile.flightlogUserId.trim()).then((result) => setNote(result.reason));
+              }}
+            >
+              Sækja flug af Flightlog.org
+            </button>
             <label>Syride notandi
               <input type="text" value={profile.syrideUsername} onChange={(event) => onProfile({ ...profile, syrideUsername: event.target.value })} />
             </label>
             {profile.syrideUsername && (
               <p><a href={syrideUrl(profile.syrideUsername)} target="_blank" rel="noreferrer">Opna Syride prófíl</a></p>
             )}
-            <label>Líma Flightlog / CSV
+            <p className="quiet">{SYRIDE_IMPORT_NOTE}</p>
+            <button
+              type="button"
+              onClick={() => {
+                if (!profile.syrideUsername.trim()) {
+                  setNote('Skráðu Syride notandanafnið fyrst.');
+                  return;
+                }
+                void tryFetchPublicLogbook('syride', profile.syrideUsername.trim()).then((result) => setNote(result.reason));
+              }}
+            >
+              Sækja flug af Syride
+            </button>
+            <label>Líma Flightlog / CSV / IGC / KML
               <textarea value={paste} onChange={(event) => setPaste(event.target.value)} rows={4} />
             </label>
             <button type="button" onClick={() => void importText(paste, 'flightlog')}>Flytja inn límda skrá</button>
-            <label>Hlaða upp .igc / .csv
-              <input type="file" accept=".igc,.csv,text/csv,text/plain" onChange={(event) => void onFile(event.target.files?.[0] ?? null, 'igc')} />
+            <label>Hlaða upp .igc / .csv / .kml
+              <input type="file" accept=".igc,.csv,.kml,text/csv,text/plain,application/vnd.google-earth.kml+xml" onChange={(event) => void onFile(event.target.files?.[0] ?? null, 'igc')} />
             </label>
             <h3>Skrá flug handvirkt</h3>
             <div className="pair">
@@ -344,10 +434,62 @@ export function UserModal({
                 <li key={flight.id}>
                   <strong>{flight.toName ?? 'Óþekktur staður'}</strong>
                   <span className="num">{flight.flownOn ?? '—'} · {formatDurationMin(flight.durationMin)} · {formatMs(flight.maxDistanceKm)} km</span>
+                  <button
+                    type="button"
+                    className={`pill${flightVisibility(flight) === 'public' ? ' on' : ''}`}
+                    aria-pressed={flightVisibility(flight) === 'public'}
+                    onClick={() => onFlights(flights.map((item) => item.id === flight.id
+                      ? { ...item, visibility: flightVisibility(item) === 'public' ? 'private' : 'public' }
+                      : item))}
+                  >
+                    {flightVisibility(flight) === 'public' ? 'Opið' : 'Lokað'}
+                  </button>
                 </li>
               ))}
             </ul>
             {!flights.length && <p className="quiet">Engin flug skráð enn.</p>}
+            <h3>Skoða flugmenn</h3>
+            {!userId ? <p className="quiet">Skráðu þig inn til að sjá opinber flug annarra.</p> : (
+              <>
+                <form onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!userId) return;
+                  void searchProfiles(pilotQuery, userId).then((result) => {
+                    setPilotHits(result.data);
+                    if (result.error) setNote(result.error);
+                  });
+                }}>
+                  <label>Leita að flugmanni
+                    <input type="search" value={pilotQuery} onChange={(event) => setPilotQuery(event.target.value)} />
+                  </label>
+                  <button type="submit">Leita</button>
+                </form>
+                <ul className="friend-list">
+                  {pilotHits.map((hit) => (
+                    <li key={hit.id}>
+                      <span>{hit.display_name || hit.username}</span>
+                      <button type="button" onClick={() => {
+                        setPilotName(hit.display_name || hit.username);
+                        void loadPublicFlights(hit.id).then((result) => {
+                          setPilotFlights(result.data);
+                          if (result.error) setNote(result.error);
+                        });
+                      }}>Sjá opinber flug</button>
+                    </li>
+                  ))}
+                </ul>
+                {pilotName && <h3>Opinber flug · {pilotName}</h3>}
+                <ul className="flight-list">
+                  {pilotFlights.map((flight) => (
+                    <li key={flight.id}>
+                      <strong>{flight.toName ?? 'Óþekktur staður'}</strong>
+                      <span className="num">{flight.flownOn ?? '—'} · {formatDurationMin(flight.durationMin)} · {formatMs(flight.maxDistanceKm)} km</span>
+                    </li>
+                  ))}
+                </ul>
+                {pilotName && !pilotFlights.length && <p className="quiet">Engin opinber flug.</p>}
+              </>
+            )}
           </section>
         )}
 
@@ -565,6 +707,8 @@ export function UserModal({
               </form>
             )}
           </section>
+        )}
+        </>
         )}
       </div>
     </div>

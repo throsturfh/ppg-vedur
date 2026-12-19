@@ -1,4 +1,4 @@
-const CACHE = 'vedurgluggi-v16';
+const CACHE = 'vedurgluggi-v17';
 const SHELL = [
   './',
   './index.html',

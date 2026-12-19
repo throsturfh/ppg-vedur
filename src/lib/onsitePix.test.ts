@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { onsitePixWeather } from './onsitePix';
+import { onsitePixWeather, takeoffPixWeather } from './onsitePix';
 import type { StationObservation } from '../types';
 
 const now = Date.parse('2026-12-19T15:00:00Z');
@@ -52,5 +52,12 @@ describe('on-site PIXWeather matching', () => {
     expect(onsitePixWeather({ lat: 65.0, lon: -18.0 }, [
       pix({ id: 'pix-Hafrafell', name: 'Hafrafell', lat: 64.13689, lon: -21.65369 }),
     ], now)).toBeNull();
+  });
+
+  it('still opens the PIXWeather station on a takeoff when the reading is older than the live-wind cutoff', () => {
+    const stations = [
+      pix({ id: 'pix-Hafrafell', name: 'Hafrafell', lat: 64.13689, lon: -21.65369, time: '2026-12-19T12:00:00Z' }),
+    ];
+    expect(takeoffPixWeather({ lat: 64.1369, lon: -21.65302 }, stations)?.id).toBe('pix-Hafrafell');
   });
 });
