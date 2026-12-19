@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildWindGrid, interpolateWind, sampleWindGrid, stationsForWind, stepLatLon, travelBearing, windComponents } from './windField';
+import { buildWindGrid, interpolateWind, particleScreenTravel, sampleWindGrid, stationsForWind, stepLatLon, travelBearing, windComponents } from './windField';
 
 const westWind = { lat: 64.15, lon: -21.9, windMs: 10, dirDeg: 270 };
 const northWind = { lat: 64.15, lon: -21.4, windMs: 10, dirDeg: 0 };
@@ -23,6 +23,13 @@ describe('windComponents', () => {
     const wind = windComponents(8, 0);
     expect(wind.u).toBeCloseTo(0, 5);
     expect(wind.v).toBeCloseTo(-8, 5);
+  });
+
+  it('moves a north-wind particle down the screen', () => {
+    const wind = windComponents(8, 0);
+    const step = particleScreenTravel(wind.u, wind.v, 3);
+    expect(step.dx).toBeCloseTo(0, 5);
+    expect(step.dy).toBeCloseTo(3, 5);
   });
 });
 
