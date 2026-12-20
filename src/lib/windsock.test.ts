@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { windsockDownwindDeg, windsockMarkerHtml, windsockStreamDeg } from './windsock';
+import { windsockCssRotateDeg, windsockDownwindDeg, windsockMarkerHtml, windsockStreamDeg } from './windsock';
 
 describe('PIXWeather mini-map windsock', () => {
   it.each([
@@ -11,13 +11,16 @@ describe('PIXWeather mini-map windsock', () => {
   ])('streams downwind when the wind comes from $fromDeg°', ({ fromDeg, stream }) => {
     expect(windsockDownwindDeg(fromDeg)).toBe(stream);
     expect(windsockStreamDeg(fromDeg)).toBe(stream);
-    expect(windsockMarkerHtml(fromDeg)).toContain(`rotate(${stream}deg)`);
     expect(windsockMarkerHtml(fromDeg)).toContain(`data-stream-deg="${stream}"`);
+    expect(windsockCssRotateDeg(fromDeg)).toBe((stream + 270) % 360);
+    expect(windsockMarkerHtml(fromDeg)).toContain(`rotate(${windsockCssRotateDeg(fromDeg)}deg)`);
   });
 
-  it('draws the sock pointing north so CSS rotation matches compass bearings', () => {
-    const html = windsockMarkerHtml(0);
-    expect(html).toContain('M27 12 L21 30 L33 30 Z');
-    expect(html).not.toContain('M27 12 L46 18 L27 24 Z');
+  it('draws the approved tapered sock pointing east so downwind rotation stays correct', () => {
+    const html = windsockMarkerHtml(89);
+    expect(html).toContain('M66 40 L314 52 L314 88 L66 100 Z');
+    expect(html).toContain('#D42027');
+    expect(windsockStreamDeg(89)).toBe(269);
+    expect(windsockCssRotateDeg(89)).toBe(179);
   });
 });

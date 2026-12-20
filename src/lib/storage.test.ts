@@ -5,11 +5,11 @@ describe('migratePreset', () => {
   it('keeps Kennsla and maps every older pilot preset to Flugmaður', () => {
     expect(migratePreset('kennsla')).toBe('kennsla');
     expect(migratePreset('flugmadur')).toBe('flugmadur');
-    expect(migratePreset('byrjandi')).toBe('flugmadur');
+    expect(migratePreset('byrjandi')).toBe('kennsla');
     expect(migratePreset('medal')).toBe('flugmadur');
     expect(migratePreset('lengra')).toBe('flugmadur');
     expect(migratePreset('midlungs')).toBe('flugmadur');
-    expect(migratePreset('reyndur')).toBe('flugmadur');
+    expect(migratePreset('reyndur')).toBe('reyndur');
     expect(migratePreset('unknown')).toBe('flugmadur');
   });
 });

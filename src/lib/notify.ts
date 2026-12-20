@@ -22,7 +22,7 @@ export function normalizeNotify(value: unknown): NotifyPrefs {
   return {
     enabled: raw.enabled === true,
     minHours,
-    watch: raw.watch === 'kennsla' ? 'kennsla' : 'flugmadur',
+    watch: raw.watch === 'kennsla' || raw.watch === 'reyndur' ? raw.watch : 'flugmadur',
   };
 }
 

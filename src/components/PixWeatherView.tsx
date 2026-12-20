@@ -21,7 +21,7 @@ export function PixWeatherView({
     () => stations.filter((station) => station.kind === 'pixweather' || station.id.startsWith('pix-')),
     [stations],
   );
-  const [onlyFav, setOnlyFav] = useState(false);
+  const [onlyFav, setOnlyFav] = useState(favorites.length > 0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const visible = onlyFav ? pix.filter((station) => favorites.includes(station.id) || favorites.includes(station.shortName ?? '')) : pix;
   const selected = pix.find((station) => station.id === selectedId) ?? null;
@@ -34,8 +34,11 @@ export function PixWeatherView({
           <button type="button" onClick={onClose}>Loka</button>
         </header>
         <div className="pix-view-toolbar">
-          <button type="button" className={`pill${onlyFav ? ' on' : ''}`} aria-pressed={onlyFav} onClick={() => setOnlyFav((value) => !value)}>
+          <button type="button" className={`pill${onlyFav ? ' on' : ''}`} aria-pressed={onlyFav} onClick={() => setOnlyFav(true)}>
             ★ Bara uppáhalds
+          </button>
+          <button type="button" className={`pill${!onlyFav ? ' on' : ''}`} aria-pressed={!onlyFav} onClick={() => setOnlyFav(false)}>
+            Sjá allar
           </button>
           <p className="quiet-inline">{visible.length === 1 ? '1 stöð' : `${visible.length} stöðvar`}</p>
         </div>

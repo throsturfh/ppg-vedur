@@ -2,8 +2,9 @@ import { formatMs } from '../lib/format';
 import type { PresetId } from '../types';
 
 const PRESET_LABEL: Record<PresetId, string> = {
-  kennsla: 'Kennsla',
+  kennsla: 'Byrjandi / kennsla',
   flugmadur: 'Flugmaður',
+  reyndur: 'Reyndur',
 };
 
 export function PresetSwitch({

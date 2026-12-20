@@ -17,7 +17,8 @@ import { isStationStale } from '../lib/stationAge';
 import { stationHasCamera, stationMarkerHtml, stationPopup, webcamDotHtml } from '../lib/stationPopup';
 import { WindStreamlines } from '../lib/streamlines';
 import type { Theme } from '../lib/theme';
-import { takeoffMarkerSize, takeoffPieSvg } from '../lib/toMarker';
+import { takeoffPixWeather } from '../lib/onsitePix';
+import { takeoffMarkerBox, takeoffPieSvg } from '../lib/toMarker';
 import type { MapBounds } from '../lib/viewport';
 import { WIND_LEGEND_TICKS, windLegendGradient } from '../lib/windColor';
 import { stationPhotos } from '../lib/pixPhotos';
@@ -566,7 +567,8 @@ export function FlyMap({
       const placed: DOMRect[] = [];
       for (const spot of ordered) {
         const isSelected = spot.id === data.selectedId;
-        const size = takeoffMarkerSize(isSelected);
+        const pixweather = takeoffPixWeather(spot, data.stations) != null;
+        const box = takeoffMarkerBox(isSelected, pixweather);
         const marker = L.marker([spot.lat, spot.lon], {
           icon: L.divIcon({
             className: 'to-icon',
@@ -575,10 +577,10 @@ export function FlyMap({
               status: spot.status,
               selected: isSelected,
               night,
-              size,
+              pixweather,
             }),
-            iconSize: [size, size],
-            iconAnchor: [size / 2, size / 2],
+            iconSize: [box.width, box.height],
+            iconAnchor: [box.anchorX, box.anchorY],
           }),
           keyboard: false,
           pane: TAKEOFF_PANE,

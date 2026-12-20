@@ -61,18 +61,20 @@ describe('rateConditions', () => {
   });
 
   it('fails a gust spike even when the mean wind is light', () => {
-    expect(rateConditions(sample({ wind: 2, gust: 8 }), north, limits).status).toBe('nogo');
+    expect(rateConditions(sample({ wind: 2, gust: 12 }), north, limits).status).toBe('nogo');
     expect(rateConditions(sample({ wind: 2, gust: 5.2 }), north, limits).status).toBe('marginal');
   });
 
-  it('keeps Kennsla stricter than Flugmaður', () => {
-    expect(PRESETS.kennsla.windMax).toBe(3.5);
-    expect(PRESETS.kennsla.gustMax).toBe(5.5);
+  it('keeps Byrjandi stricter than Flugmaður and Reyndur', () => {
+    expect(PRESETS.kennsla.windMax).toBe(5);
+    expect(PRESETS.kennsla.gustMax).toBe(7);
     expect(PRESETS.kennsla.gustSpreadMax).toBe(2);
     expect(PRESETS.kennsla.precipMax).toBe(0);
     expect(PRESETS.flugmadur.windMax).toBe(7);
-    expect(PRESETS.flugmadur.gustMax).toBe(9);
-    expect(rateConditions(sample({ wind: 4, gust: 4.5 }), north, PRESETS.kennsla).status).toBe('nogo');
+    expect(PRESETS.flugmadur.gustMax).toBe(11.5);
+    expect(PRESETS.reyndur.windMax).toBe(9);
+    expect(PRESETS.reyndur.gustMax).toBe(13);
+    expect(rateConditions(sample({ wind: 5.4, gust: 6 }), north, PRESETS.kennsla).status).toBe('nogo');
     expect(rateConditions(sample({ precip: 0.05 }), north, PRESETS.kennsla).status).toBe('nogo');
     expect(rateConditions(sample({ wind: 2.2, gust: 3 }), north, PRESETS.kennsla).status).toBe('perfect');
     expect(rateConditions(sample({ wind: 4, gust: 4.5 }), north, PRESETS.flugmadur).status).toBe('perfect');

@@ -31,8 +31,8 @@ export function PixStationMiniMap({
     }).addTo(map);
     const sock = L.divIcon({
       className: 'pix-windsock-icon',
-      iconSize: [54, 54],
-      iconAnchor: [27, 42],
+      iconSize: [88, 88],
+      iconAnchor: [44, 44],
       html: windsockMarkerHtml(dirDeg),
     });
     L.marker([lat, lon], { icon: sock, keyboard: false, interactive: false }).addTo(map);

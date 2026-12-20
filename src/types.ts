@@ -1,6 +1,6 @@
 export type Status = 'perfect' | 'flyable' | 'marginal' | 'nogo' | 'unknown';
 
-export type PresetId = 'kennsla' | 'flugmadur';
+export type PresetId = 'kennsla' | 'flugmadur' | 'reyndur';
 
 export interface Sector {
   /** Degrees clockwise from north, inclusive. */
@@ -56,7 +56,7 @@ export interface Thresholds {
 }
 
 export type ThresholdOverride = Partial<
-  Pick<Thresholds, 'windMax' | 'gustMax' | 'precipMax' | 'cloudClearanceMin' | 'dirMarginDeg'>
+  Pick<Thresholds, 'windMax' | 'gustMax' | 'gustSpreadMax' | 'precipMax' | 'cloudClearanceMin' | 'dirMarginDeg'>
 >;
 
 export type FactorId = 'wind' | 'gust' | 'dir' | 'precip' | 'rh' | 'cloud';

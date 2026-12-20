@@ -24,16 +24,22 @@ function wedgePath(cx: number, cy: number, radius: number, sector: Sector): stri
   return `M ${cx} ${cy} L ${start[0].toFixed(2)} ${start[1].toFixed(2)} A ${radius} ${radius} 0 ${large} 1 ${end[0].toFixed(2)} ${end[1].toFixed(2)} Z`;
 }
 
+export const PIXWEATHER_ICON_SRC = './pixweather-icon.png';
+
 export function takeoffPieSvg(opts: {
   sectors: Sector[];
   status: Status;
   selected: boolean;
   night: boolean;
   size?: number;
+  pixweather?: boolean;
 }): string {
   const size = opts.size ?? (opts.selected ? 24 : 20);
+  const badge = opts.pixweather ? 8 : 0;
+  const boxW = size + badge;
+  const boxH = size + badge;
   const cx = size / 2;
-  const cy = size / 2;
+  const cy = badge + size / 2;
   const outer = size / 2 - 1;
   const inner = outer - (opts.selected ? 3.2 : 2.6);
   const fill = STATUS_COLOR[opts.status];
@@ -42,9 +48,23 @@ export function takeoffPieSvg(opts: {
   const wedges = (opts.sectors.length ? opts.sectors : [{ start: 0, end: 360 }])
     .map((sector) => `<path d="${wedgePath(cx, cy, inner, sector)}" fill="${pie}"/>`)
     .join('');
-  return `<svg class="to-pie" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${outer}" fill="${fill}" stroke="${ring}" stroke-width="2"/>${wedges}</svg>`;
+  const logo = opts.pixweather
+    ? `<image class="to-pix-badge" href="${PIXWEATHER_ICON_SRC}" x="${size - 10}" y="0" width="16" height="16" preserveAspectRatio="xMidYMid meet"/>`
+    : '';
+  return `<svg class="to-pie${opts.pixweather ? ' has-pix' : ''}" viewBox="0 0 ${boxW} ${boxH}" width="${boxW}" height="${boxH}" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${outer}" fill="${fill}" stroke="${ring}" stroke-width="2"/>${wedges}${logo}</svg>`;
 }
 
 export function takeoffMarkerSize(selected: boolean): number {
   return selected ? 24 : 20;
+}
+
+export function takeoffMarkerBox(selected: boolean, pixweather: boolean): { width: number; height: number; anchorX: number; anchorY: number } {
+  const size = takeoffMarkerSize(selected);
+  const badge = pixweather ? 8 : 0;
+  return {
+    width: size + badge,
+    height: size + badge,
+    anchorX: size / 2,
+    anchorY: badge + size / 2,
+  };
 }

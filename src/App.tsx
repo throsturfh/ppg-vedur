@@ -3,8 +3,9 @@ import { AreaFilterControl } from './components/AreaFilter';
 import { Detail, type TimelineHour } from './components/Detail';
 import { FavoritesPanel } from './components/FavoritesPanel';
 import { FlyMap, type MapSpot } from './components/FlyMap';
-import { FluggluggarModal } from './components/FluggluggarModal';
+import { FLUGGLUGGAR_HELP, FluggluggarModal } from './components/FluggluggarModal';
 import { PixWeatherView } from './components/PixWeatherView';
+import { UserMenu, type UserMenuTab } from './components/UserMenu';
 import { friendsOnTakeoff, UserModal } from './components/UserModal';
 import { Gear, Moon, Sun } from './components/icons';
 import { MapSearch } from './components/MapSearch';
@@ -21,14 +22,18 @@ import { isRecoveryUrl } from './lib/authRedirect';
 import { deserializeForecasts, forecastAgeLabel, loadForecastCache, saveForecastCache } from './lib/forecastCache';
 import {
   currentUser,
+  deleteSharedTakeoff,
+  insertSharedTakeoff,
   loadFlights,
   loadFriendFlights,
   loadFriendships,
   loadProfile,
   loadProfilesByIds,
+  loadSharedTakeoffs,
   loadUserState,
   saveFlights,
   saveUserState,
+  signOutCloud,
   subscribeMessages,
   subscribeNotifications,
   unreadMessageCount,
@@ -48,7 +53,9 @@ import { fold, hourKey, reykjavikNow, upcomingDays } from './lib/format';
 import { slotIndex, upcomingHours } from './lib/hours';
 import { modelsDisagree, type ModelWind } from './lib/models';
 import { applyNearbyWindLimit, nearestLiveWindMs, nearbyStrongWind, nearbyWindReason } from './lib/nearbyWind';
+import { loadFlightWindows, saveFlightWindows, type FlightWindowPrefs } from './lib/flightWindows';
 import { alertWindows, flyableWindowCount, loadNotifyPrefs, notifySignature, saveNotifyPrefs, type NotifyPrefs } from './lib/notify';
+import { spotsToMigrate } from './lib/sharedTakeoffs';
 import { onsitePixWeather, takeoffPixWeather } from './lib/onsitePix';
 import { buildProfile, detectShear } from './lib/profile';
 import { PRESETS, applyOverride, rateConditions } from './lib/rating';
@@ -79,8 +86,10 @@ function buildSummaries(opts: {
   days: string[];
   thresholds: ReturnType<typeof applyOverride>;
   today: string;
+  minHours: number;
+  allowNight: boolean;
 }): DaySummary[] {
-  const { forecasts, areaSpots, favorites, days, thresholds, today } = opts;
+  const { forecasts, areaSpots, favorites, days, thresholds, today, minHours, allowNight } = opts;
   const focus = new Set(favorites.length ? favorites.filter((id) => areaSpots.some((spot) => spot.id === id)) : areaSpots.map((spot) => spot.id));
   if (!forecasts) {
     return days.map((item) => ({
@@ -109,7 +118,7 @@ function buildSummaries(opts: {
       });
     }
   }
-  return summarizeDays(days, points, names);
+  return summarizeDays(days, points, names, { minHours, allowNight });
 }
 
 function layerLabel(active: boolean, label: string): string {
@@ -126,6 +135,7 @@ export default function App() {
   const [stationFavorites, setStationFavorites] = useState<string[]>(stored.current.stationFavorites);
   const [compareForecast, setCompareForecast] = useState(stored.current.compareForecast);
   const [custom, setCustom] = useState<CustomSpot[]>(stored.current.custom);
+  const [sharedReady, setSharedReady] = useState(false);
   const [selectedId, setSelectedId] = useState(link.current.spot ?? stored.current.selectedId ?? DEFAULT_SPOT_ID);
   const [detailOpen, setDetailOpen] = useState(Boolean(link.current.spot));
   const [panToken, setPanToken] = useState(0);
@@ -147,7 +157,12 @@ export default function App() {
   const [dirOpen, setDirOpen] = useState(false);
   const [favOpen, setFavOpen] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [pickingTakeoff, setPickingTakeoff] = useState(false);
+  const [pickedLat, setPickedLat] = useState<number | null>(null);
+  const [pickedLon, setPickedLon] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [flightWindows, setFlightWindows] = useState<FlightWindowPrefs>(() => loadFlightWindows());
   const [flugOpen, setFlugOpen] = useState(false);
   const [notify, setNotify] = useState<NotifyPrefs>(() => loadNotifyPrefs());
   const [notifyNote, setNotifyNote] = useState('');
@@ -206,6 +221,14 @@ export default function App() {
   useEffect(() => {
     saveNotifyPrefs(notify);
   }, [notify]);
+
+  useEffect(() => {
+    saveFlightWindows(flightWindows);
+  }, [flightWindows]);
+
+  useEffect(() => {
+    setNotify((current) => ({ ...current, watch: preset, minHours: flightWindows.minHours }));
+  }, [preset, flightWindows.minHours]);
 
   useEffect(() => {
     saveLocalUser({ flownToIds, favoritePixweatherIds: pixFavorites, flights, profile });
@@ -338,6 +361,34 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    let alive = true;
+    loadSharedTakeoffs().then((result) => {
+      if (!alive) return;
+      if (result.schemaMissing) {
+        setSharedReady(false);
+        return;
+      }
+      setCustom((current) => {
+        const remoteIds = new Set(result.data.map((spot) => spot.id));
+        return [...result.data, ...current.filter((spot) => !remoteIds.has(spot.id))];
+      });
+      setSharedReady(true);
+    });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!authUserId || !sharedReady) return;
+    const pending = spotsToMigrate(stored.current.custom, custom);
+    if (!pending.length) return;
+    void Promise.all(pending.map((spot) => insertSharedTakeoff({ ...spot, userId: authUserId }, authUserId))).then(async () => {
+      const result = await loadSharedTakeoffs();
+      if (!result.schemaMissing) setCustom(result.data);
+      stored.current = { ...stored.current, custom: [] };
+    });
+  }, [authUserId, sharedReady]);
+
+  useEffect(() => {
     if (recovery) setUserOpen(true);
   }, [recovery]);
 
@@ -416,16 +467,16 @@ export default function App() {
   );
 
   const summaries = useMemo(
-    () => buildSummaries({ forecasts, areaSpots, favorites, days, thresholds, today }),
-    [forecasts, areaSpots, favorites, days, thresholds, today],
+    () => buildSummaries({ forecasts, areaSpots, favorites, days, thresholds, today, minHours: flightWindows.minHours, allowNight: flightWindows.allowNight }),
+    [forecasts, areaSpots, favorites, days, thresholds, today, flightWindows.minHours, flightWindows.allowNight],
   );
 
   const watchSummaries = useMemo(
-    () => buildSummaries({ forecasts, areaSpots, favorites, days, thresholds: watchThresholds, today }),
-    [forecasts, areaSpots, favorites, days, watchThresholds, today],
+    () => buildSummaries({ forecasts, areaSpots, favorites, days, thresholds: watchThresholds, today, minHours: flightWindows.minHours, allowNight: flightWindows.allowNight }),
+    [forecasts, areaSpots, favorites, days, watchThresholds, today, flightWindows.minHours, flightWindows.allowNight],
   );
 
-  const windowCount = flyableWindowCount(summaries);
+  const windowCount = flyableWindowCount(summaries, flightWindows.minHours);
 
   useEffect(() => {
     if (!notify.enabled || !forecasts) return;
@@ -680,15 +731,52 @@ export default function App() {
           <h1>{APP_NAME}</h1>
         </div>
         <div className="header-actions">
-          <button type="button" className="flug-btn" onClick={() => setFlugOpen(true)}>
+          <button type="button" className="flug-btn" title={FLUGGLUGGAR_HELP} onClick={() => setFlugOpen(true)}>
             Fluggluggar
             {windowCount > 0 && <span className="flug-badge num">{windowCount}</span>}
           </button>
           <button type="button" className="flug-btn" onClick={() => setPixOpen(true)}>PIXWeather</button>
-          <button type="button" className="flug-btn header-user" onClick={() => { setUserTab('adgangur'); setUserOpen(true); }}>
-            {headerAccountLabel({ signedIn: Boolean(authUserId), username: profile.username, displayName: profile.displayName })}
-            {unread > 0 && <span className="flug-badge num">{unread}</span>}
-          </button>
+          <div className="header-user-wrap">
+            <button
+              type="button"
+              className="flug-btn header-user"
+              aria-expanded={authUserId ? userMenuOpen : undefined}
+              aria-haspopup={authUserId ? 'menu' : undefined}
+              onClick={() => {
+                if (!authUserId) {
+                  setUserTab('adgangur');
+                  setUserOpen(true);
+                  return;
+                }
+                setUserMenuOpen((value) => !value);
+              }}
+            >
+              {headerAccountLabel({ signedIn: Boolean(authUserId), username: profile.username, displayName: profile.displayName })}
+              {unread > 0 && <span className="flug-badge num">{unread}</span>}
+            </button>
+            {authUserId && userMenuOpen && (
+              <UserMenu
+                displayName={profile.displayName}
+                username={profile.username}
+                unread={unread}
+                onOpen={(tab: UserMenuTab) => {
+                  setUserTab(tab);
+                  setUserOpen(true);
+                  setUserMenuOpen(false);
+                }}
+                onSignOut={() => {
+                  setUserMenuOpen(false);
+                  void signOutCloud().then(() => {
+                    setAuthUserId(null);
+                    setAuthEmail(null);
+                    setUnread(0);
+                    setCloudReady(false);
+                  });
+                }}
+                onClose={() => setUserMenuOpen(false)}
+              />
+            )}
+          </div>
           <button
             type="button"
             className="theme-toggle"
@@ -756,6 +844,7 @@ export default function App() {
             </div>
           </div>
           {picking && tab === 'map' && <p className="quiet pick-hint">Veldu miðju hringsins á kortinu.</p>}
+          {pickingTakeoff && tab === 'map' && <p className="quiet pick-hint">Smelltu á kortið til að velja tökustaðinn.</p>}
           <div className={`map-wrap${tab === 'wind' ? ' wind-mode' : ''}`}>
             <FlyMap
               spots={mapSpots}
@@ -770,7 +859,7 @@ export default function App() {
               resetToken={resetToken}
               visible={tab === 'map'}
               radius={radius}
-              picking={picking}
+              picking={picking || pickingTakeoff}
               theme={theme}
               rotor={rotor}
               rotorToken={rotorToken}
@@ -783,6 +872,13 @@ export default function App() {
               onHideRotor={() => setRotor(null)}
               onToggleStationFavorite={toggleStationFavorite}
               onPick={(lat, lon) => {
+                if (pickingTakeoff) {
+                  setPickedLat(lat);
+                  setPickedLon(lon);
+                  setPickingTakeoff(false);
+                  setSettingsOpen(true);
+                  return;
+                }
                 setArea((currentArea) => ({
                   ...currentArea,
                   mode: 'radius',
@@ -889,10 +985,18 @@ export default function App() {
           lon={daylightLon}
           areaControl={areaControl}
           preset={preset}
-          windMax={thresholds.windMax}
+          override={overrides[preset]}
+          windows={flightWindows}
           notify={notify}
           notifyNote={notifyNote}
-          onPreset={setPreset}
+          onPreset={(next) => {
+            setPreset(next);
+            setOverrides((currentOverrides) => ({ ...currentOverrides, [next]: {} }));
+            setFlightWindows({ minHours: 2, allowNight: false });
+          }}
+          onOverride={(next: ThresholdOverride) => setOverrides((currentOverrides) => ({ ...currentOverrides, [preset]: next }))}
+          onWindows={setFlightWindows}
+          onResetLimits={() => setOverrides((currentOverrides) => ({ ...currentOverrides, [preset]: {} }))}
           onNotify={(next) => { void updateNotify(next); }}
           onSelect={(summary) => {
             setDay(summary.day);
@@ -938,27 +1042,49 @@ export default function App() {
         />
       )}
 
-      {settingsOpen && (
+      {settingsOpen && !pickingTakeoff && (
         <SettingsDialog
-          preset={preset}
           theme={theme}
-          override={overrides[preset]}
           custom={custom}
           compareForecast={compareForecast}
-          onPreset={setPreset}
+          signedIn={Boolean(authUserId)}
+          userId={authUserId}
+          pickedLat={pickedLat}
+          pickedLon={pickedLon}
           onTheme={setTheme}
-          onOverride={(next: ThresholdOverride) => setOverrides((currentOverrides) => ({ ...currentOverrides, [preset]: next }))}
-          onReset={() => setOverrides((currentOverrides) => ({ ...currentOverrides, [preset]: {} }))}
           onAdd={(spot) => {
-            setCustom((currentCustom) => [...currentCustom, spot]);
-            choose(spot.id);
+            if (!authUserId) return;
+            void insertSharedTakeoff(spot, authUserId).then((result) => {
+              if (result.schemaMissing) {
+                setSchemaNote(result.error);
+                setCustom((currentCustom) => [...currentCustom, spot]);
+              } else if (result.data) {
+                setCustom((currentCustom) => [...currentCustom.filter((item) => item.id !== spot.id), result.data!]);
+              } else {
+                setSchemaNote(result.error);
+              }
+              choose(spot.id);
+            });
           }}
           onRemove={(id) => {
-            setCustom((currentCustom) => currentCustom.filter((spot) => spot.id !== id));
-            setFavorites((currentFav) => currentFav.filter((item) => item !== id));
-            if (selectedId === id) setSelectedId(DEFAULT_SPOT_ID);
+            if (!authUserId) return;
+            void deleteSharedTakeoff(id, authUserId).then((result) => {
+              if (result.schemaMissing) setSchemaNote(result.error);
+              setCustom((currentCustom) => currentCustom.filter((spot) => spot.id !== id));
+              setFavorites((currentFav) => currentFav.filter((item) => item !== id));
+              if (selectedId === id) setSelectedId(DEFAULT_SPOT_ID);
+            });
           }}
           onCompareForecast={setCompareForecast}
+          onPickMap={() => {
+            setPickingTakeoff(true);
+            setTab('map');
+          }}
+          onNeedSignIn={() => {
+            setSettingsOpen(false);
+            setUserTab('adgangur');
+            setUserOpen(true);
+          }}
           onClose={() => setSettingsOpen(false)}
         />
       )}
