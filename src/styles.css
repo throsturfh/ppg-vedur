@@ -901,6 +901,13 @@ html[data-theme="nott"] .presets-strong button[aria-pressed="true"] {
 .cam-switch-sep { color: var(--slate); }
 
 .webcam-lightbox { z-index: 2400; }
+body:has(.modal) .leaflet-popup-pane,
+body:has(.map-search-hits) .leaflet-popup-pane,
+body:has(.dir-pop) .leaflet-popup-pane,
+body:has(.user-menu) .leaflet-popup-pane {
+  visibility: hidden;
+  pointer-events: none;
+}
 .lightbox-sheet {
   background: var(--card);
   border: 1px solid var(--line);
@@ -1397,7 +1404,7 @@ legend { color: var(--slate); font-size: 12px; padding: 0 4px; }
     right: 12px;
     top: auto;
     bottom: 12px;
-    z-index: 2100;
+    z-index: 1400;
     max-height: 46vh;
   }
   .leaflet-popup-content { max-height: 200px; }

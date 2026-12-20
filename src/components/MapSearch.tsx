@@ -8,10 +8,14 @@ export function MapSearch({
   takeoffs,
   stations,
   onPick,
+  onOpen,
+  dismissToken = 0,
 }: {
   takeoffs: Takeoff[];
   stations: StationObservation[];
   onPick: (hit: SearchHit) => void;
+  onOpen?: () => void;
+  dismissToken?: number;
 }) {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -19,6 +23,10 @@ export function MapSearch({
   const hits = searchPlaces(query, takeoffs, stations);
   const resultsOpen = open && Boolean(query.trim());
   useOverlayDismiss(resultsOpen, () => setOpen(false), 'map-search');
+
+  useEffect(() => {
+    setOpen(false);
+  }, [dismissToken]);
 
   useEffect(() => {
     if (!open) return;
@@ -46,8 +54,12 @@ export function MapSearch({
         onChange={(event) => {
           setQuery(event.target.value);
           setOpen(true);
+          onOpen?.();
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={() => {
+          setOpen(true);
+          onOpen?.();
+        }}
       />
       {resultsOpen && (
         <div className="map-search-hits">

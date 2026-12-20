@@ -195,6 +195,7 @@ export default function App() {
   const [flights, setFlights] = useState<FlightRecord[]>(localUser.current.flights);
   const [profile, setProfile] = useState<LocalProfile>(localUser.current.profile);
   const [pixOpen, setPixOpen] = useState(false);
+  const [menuDismiss, setMenuDismiss] = useState(0);
   const [userOpen, setUserOpen] = useState(false);
   const [userTab, setUserTab] = useState<'adgangur' | 'flugbok' | 'vinalisti' | 'skilabod' | 'askoranir'>('adgangur');
   const [chatFriendId, setChatFriendId] = useState<string | null>(null);
@@ -220,6 +221,20 @@ export default function App() {
   const selected = spots.find((spot) => spot.id === selectedId) ?? spots[0] ?? null;
   const sliderIndex = Math.max(0, slotIndex(slots, day, hour));
   const favCount = favorites.length + stationFavorites.length;
+  const overlayOpen = Boolean(
+    (detailOpen && selected != null)
+    || favOpen
+    || flugOpen
+    || pixOpen
+    || userOpen
+    || (settingsOpen && !pickingTakeoff),
+  );
+
+  function closeFloatingMenus() {
+    setDirOpen(false);
+    setUserMenuOpen(false);
+    setMenuDismiss((token) => token + 1);
+  }
 
   useEffect(() => {
     saveStore({
@@ -641,6 +656,7 @@ export default function App() {
   });
 
   function choose(id: string) {
+    closeFloatingMenus();
     setSelectedId(id);
     setDetailOpen(true);
     setPanToken((token) => token + 1);
@@ -785,11 +801,11 @@ export default function App() {
           <h1>{APP_NAME}</h1>
         </div>
         <div className="header-actions">
-          <button type="button" className="flug-btn" title={FLUGGLUGGAR_HELP} onClick={() => setFlugOpen(true)}>
+          <button type="button" className="flug-btn" title={FLUGGLUGGAR_HELP} onClick={() => { closeFloatingMenus(); setFlugOpen(true); }}>
             Fluggluggar
             {windowCount > 0 && <span className="flug-badge num">{windowCount}</span>}
           </button>
-          <button type="button" className="flug-btn" onClick={() => setPixOpen(true)}>PIXWeather</button>
+          <button type="button" className="flug-btn" onClick={() => { closeFloatingMenus(); setPixOpen(true); }}>PIXWeather</button>
           <div className="header-user-wrap">
             <button
               type="button"
@@ -798,11 +814,19 @@ export default function App() {
               aria-haspopup={authUserId ? 'menu' : undefined}
               onClick={() => {
                 if (!authUserId) {
+                  closeFloatingMenus();
                   setUserTab('adgangur');
                   setUserOpen(true);
                   return;
                 }
-                setUserMenuOpen((value) => !value);
+                setUserMenuOpen((value) => {
+                  const next = !value;
+                  if (next) {
+                    setDirOpen(false);
+                    setMenuDismiss((token) => token + 1);
+                  }
+                  return next;
+                });
               }}
             >
               {headerAccountLabel({ signedIn: Boolean(authUserId), username: profile.username, displayName: profile.displayName })}
@@ -840,7 +864,7 @@ export default function App() {
           >
             {theme === 'dagur' ? <Moon /> : <Sun />}
           </button>
-          <button type="button" className="ghost header-settings" aria-label="Stillingar" onClick={() => setSettingsOpen(true)}>
+          <button type="button" className="ghost header-settings" aria-label="Stillingar" onClick={() => { closeFloatingMenus(); setSettingsOpen(true); }}>
             <Gear />
             <span className="header-settings-label">Stillingar</span>
           </button>
@@ -870,7 +894,7 @@ export default function App() {
               <span className="tool-label">Kort</span>
               <div className="seg tabs" role="tablist" aria-label="Kort">
                 <button type="button" role="tab" aria-selected={tab === 'map'} onClick={() => setTab('map')}>Athugun & TO</button>
-                <button type="button" role="tab" aria-selected={tab === 'wind'} onClick={() => setTab('wind')}>Vindspá</button>
+                <button type="button" role="tab" aria-selected={tab === 'wind'} onClick={() => { closeFloatingMenus(); setTab('wind'); }}>Vindspá</button>
               </div>
             </div>
             {tab === 'map' && (
@@ -895,15 +919,33 @@ export default function App() {
                 <WindDirFilter
                   value={dirFilter}
                   open={dirOpen}
-                  onToggle={() => setDirOpen((value) => !value)}
+                  onToggle={() => {
+                    setDirOpen((value) => {
+                      const next = !value;
+                      if (next) {
+                        setUserMenuOpen(false);
+                        setMenuDismiss((token) => token + 1);
+                      }
+                      return next;
+                    });
+                  }}
                   onClose={() => setDirOpen(false)}
                   onChange={setDirFilter}
                 />
-                <button type="button" className={`pill fav-pill${favCount ? ' on' : ''}`} aria-pressed={favOpen} onClick={() => setFavOpen(true)}>
+                <button type="button" className={`pill fav-pill${favCount ? ' on' : ''}`} aria-pressed={favOpen} onClick={() => { closeFloatingMenus(); setFavOpen(true); }}>
                   ★ Uppáhalds{favCount ? ` · ${favCount}` : ''}
                 </button>
               </div>
-              <MapSearch takeoffs={spots} stations={stations} onPick={onSearchPick} />
+              <MapSearch
+                takeoffs={spots}
+                stations={stations}
+                onPick={onSearchPick}
+                dismissToken={menuDismiss}
+                onOpen={() => {
+                  setDirOpen(false);
+                  setUserMenuOpen(false);
+                }}
+              />
             </div>
             )}
           </div>
@@ -944,6 +986,7 @@ export default function App() {
               onBounds={setBounds}
               onHideRotor={() => setRotor(null)}
               onToggleStationFavorite={toggleStationFavorite}
+              overlayOpen={overlayOpen}
               onPick={(lat, lon) => {
                 if (pickingTakeoff) {
                   setPickedLat(lat);

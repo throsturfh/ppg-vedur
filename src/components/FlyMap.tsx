@@ -180,6 +180,7 @@ export function FlyMap({
   onBounds,
   onHideRotor,
   onToggleStationFavorite,
+  overlayOpen = false,
 }: {
   spots: MapSpot[];
   stations: StationObservation[];
@@ -211,6 +212,7 @@ export function FlyMap({
   onBounds: (bounds: MapBounds) => void;
   onHideRotor: () => void;
   onToggleStationFavorite: (id: string) => void;
+  overlayOpen?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -228,6 +230,13 @@ export function FlyMap({
   const [locateNote, setLocateNote] = useState('');
   const [lightbox, setLightbox] = useState<{ src: string; title: string } | null>(null);
   const [carousel, setCarousel] = useState<{ photos: PixPhoto[]; title: string } | null>(null);
+
+  useEffect(() => {
+    if (visible && !overlayOpen) return;
+    mapRef.current?.closePopup();
+    setLightbox(null);
+    setCarousel(null);
+  }, [visible, overlayOpen]);
   const [mapContainer, setMapContainer] = useState<HTMLElement | null>(null);
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
