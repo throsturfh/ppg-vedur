@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { Theme } from '../lib/theme';
+import { useOverlayDismiss, useOverlayHistory } from '../lib/useOverlay';
 import type { StationObservation } from '../types';
+import { DialogBar } from './DialogBar';
 import { HolfuyStationRow } from './PixReadings';
 import { PixStationDetail } from './PixStationDetail';
 
@@ -25,14 +27,24 @@ export function PixWeatherView({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const visible = onlyFav ? pix.filter((station) => favorites.includes(station.id) || favorites.includes(station.shortName ?? '')) : pix;
   const selected = pix.find((station) => station.id === selectedId) ?? null;
+  useOverlayDismiss(true, () => {
+    if (selectedId) {
+      setSelectedId(null);
+      return;
+    }
+    onClose();
+  }, 'pixweather');
+  useOverlayHistory(Boolean(selectedId), () => setSelectedId(null), 'pixweather-station');
 
   return (
     <div className="modal pix-view-modal" role="presentation" onClick={onClose}>
       <div className="sheet pix-view-sheet" role="dialog" aria-modal="true" aria-labelledby="pix-view-title" onClick={(event) => event.stopPropagation()}>
-        <header className="sheet-head">
-          <h2 id="pix-view-title">PIXWeather</h2>
-          <button type="button" onClick={onClose}>Loka</button>
-        </header>
+        <DialogBar
+          title={selected ? selected.name : 'PIXWeather'}
+          titleId="pix-view-title"
+          onClose={onClose}
+          onBack={selected ? () => setSelectedId(null) : undefined}
+        />
         <div className="pix-view-toolbar">
           <button type="button" className={`pill${onlyFav ? ' on' : ''}`} aria-pressed={onlyFav} onClick={() => setOnlyFav(true)}>
             ★ Bara uppáhalds
@@ -64,7 +76,6 @@ export function PixWeatherView({
           </ul>
         ) : (
           <div className="pix-station-detail">
-            <button type="button" className="pill" onClick={() => setSelectedId(null)}>Til baka</button>
             <PixStationDetail station={selected} theme={theme} />
           </div>
         )}

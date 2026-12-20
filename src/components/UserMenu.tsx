@@ -1,4 +1,6 @@
 import { useEffect, useRef } from 'react';
+import { useOverlayDismiss } from '../lib/useOverlay';
+import { DialogBar } from './DialogBar';
 
 export type UserMenuTab = 'adgangur' | 'flugbok' | 'vinalisti' | 'skilabod' | 'askoranir';
 
@@ -18,26 +20,21 @@ export function UserMenu({
   onClose: () => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
+  useOverlayDismiss(true, onClose, 'user-menu');
 
   useEffect(() => {
     const onDoc = (event: MouseEvent) => {
       if (!root.current?.contains(event.target as Node)) onClose();
     };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
     document.addEventListener('mousedown', onDoc);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDoc);
-      document.removeEventListener('keydown', onKey);
-    };
+    return () => document.removeEventListener('mousedown', onDoc);
   }, [onClose]);
 
   const initials = (displayName || username || 'N').slice(0, 2).toUpperCase();
 
   return (
     <div className="user-menu" ref={root} role="menu" aria-label="Notandi">
+      <DialogBar title="Notandi" onClose={onClose} />
       <div className="user-menu-head">
         <span className="user-menu-avatar" aria-hidden="true">{initials}</span>
         <span>

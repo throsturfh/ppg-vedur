@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { WIND_DIR_FILTERS, windDirPillLabel, type WindDirFilter as WindDirValue } from '../lib/windDirFilter';
+import { useOverlayDismiss } from '../lib/useOverlay';
+import { DialogBar } from './DialogBar';
 
 export function WindDirFilter({
   value,
@@ -33,20 +35,15 @@ export function WindDirFilter({
     setShift(next);
   }, [open, value]);
 
+  useOverlayDismiss(open, onClose, 'wind-dir');
+
   useEffect(() => {
     if (!open) return;
     const onDoc = (event: MouseEvent) => {
       if (!root.current?.contains(event.target as Node)) onClose();
     };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
     document.addEventListener('mousedown', onDoc);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDoc);
-      document.removeEventListener('keydown', onKey);
-    };
+    return () => document.removeEventListener('mousedown', onDoc);
   }, [open, onClose]);
 
   return (
@@ -63,6 +60,9 @@ export function WindDirFilter({
       </button>
       {open && (
         <div className="dir-pop" role="listbox" aria-label="Vindátt" ref={pop} style={{ transform: `translateX(${shift}px)` }}>
+          <div className="dir-pop-head">
+            <DialogBar title="Vindátt" onClose={onClose} />
+          </div>
           <button
             type="button"
             role="option"

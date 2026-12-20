@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { LANDSHLUTAR, LANDSHLUTI_LABEL, areaPillLabel, type AreaFilter, type Landshluti } from '../lib/regions';
+import { useOverlayDismiss } from '../lib/useOverlay';
+import { DialogBar } from './DialogBar';
 
 export function AreaFilterControl({
   area,
@@ -22,20 +24,15 @@ export function AreaFilterControl({
 }) {
   const root = useRef<HTMLDivElement>(null);
 
+  useOverlayDismiss(open, onClose, 'area-filter');
+
   useEffect(() => {
     if (!open) return;
     const onDoc = (event: MouseEvent) => {
       if (!root.current?.contains(event.target as Node)) onClose();
     };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
     document.addEventListener('mousedown', onDoc);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDoc);
-      document.removeEventListener('keydown', onKey);
-    };
+    return () => document.removeEventListener('mousedown', onDoc);
   }, [open, onClose]);
 
   function toggleRegion(id: Landshluti) {
@@ -55,6 +52,7 @@ export function AreaFilterControl({
       </button>
       {open && (
         <div className="area-pop" role="dialog" aria-label="Svæði">
+          <DialogBar title="Svæði" onClose={onClose} />
           <div className="seg" role="tablist" aria-label="Svæðisval">
             <button
               type="button"

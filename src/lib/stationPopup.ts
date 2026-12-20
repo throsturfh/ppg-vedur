@@ -50,6 +50,14 @@ function starButton(stationId: string, favorite: boolean): string {
   return `<button type="button" class="popup-star" data-fav-station="${esc(stationId)}" aria-pressed="${favorite ? 'true' : 'false'}" aria-label="${label}">${favorite ? '★' : '☆'}</button>`;
 }
 
+function popupCloseButton(): string {
+  return '<button type="button" class="dialog-close popup-close" data-popup-close="1"><span aria-hidden="true">×</span> Loka</button>';
+}
+
+function popupHead(name: string, stationId: string, favorite: boolean): string {
+  return `<div class="popup-head"><strong>${esc(name)}</strong><span class="popup-head-actions">${starButton(stationId, favorite)}${popupCloseButton()}</span></div>`;
+}
+
 function webcamBlock(src: string, title: string, stamp = ''): string {
   const time = stamp ? `<div class="webcam-stamp num">${esc(stamp)}</div>` : '';
   return `<button type="button" class="webcam-open" data-webcam="${esc(src)}" data-title="${esc(title)}"><span class="webcam-frame"><img class="webcam-shot" src="${esc(src)}" alt="Vefmyndavél ${esc(title)}" /></span></button>${time}<div class="webcam-fallback" hidden>Myndavél næst ekki.</div>`;
@@ -96,7 +104,7 @@ function pixPopup(station: StationObservation, now: number, favorite: boolean, v
   const cameras = station.cameras ?? [];
   const observing = view.viewingNow === false;
   return `<div class="popup popup-pix" data-station-id="${esc(station.id)}">
-    <div class="popup-head"><strong>${esc(station.name)}</strong>${starButton(station.id, favorite)}</div>
+    ${popupHead(station.name, station.id, favorite)}
     ${forecastLead(view)}
     ${observing ? measurementLead() : ''}
     <div class="num">${formatMs(station.windMs)} m/s · hviða ${gust} · lægsti ${lull}</div>
@@ -131,5 +139,5 @@ export function stationPopup(
     ? webcamBlock(webcamImageUrl(webcam.url, now), station.name, 'Mæling · vefmyndavél')
     : '';
   const observing = view.viewingNow === false;
-  return `<div class="popup" data-station-id="${esc(station.id)}"><div class="popup-head"><strong>${esc(station.name)}</strong>${starButton(station.id, favorite)}</div>${forecastLead(view)}${observing ? measurementLead() : ''}<div class="num">${formatMs(station.windMs)} m/s${gust}${dir}</div>${temp}${badge}<div>${esc(meta)}</div>${shot}</div>`;
+  return `<div class="popup" data-station-id="${esc(station.id)}">${popupHead(station.name, station.id, favorite)}${forecastLead(view)}${observing ? measurementLead() : ''}<div class="num">${formatMs(station.windMs)} m/s${gust}${dir}</div>${temp}${badge}<div>${esc(meta)}</div>${shot}</div>`;
 }

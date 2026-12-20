@@ -1,4 +1,6 @@
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { useOverlayDismiss } from '../lib/useOverlay';
+import { DialogBar } from './DialogBar';
 
 export function ToDetailModal({
   open,
@@ -11,14 +13,7 @@ export function ToDetailModal({
   onClose: () => void;
   children: ReactNode;
 }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  useOverlayDismiss(open, onClose, 'to-detail');
 
   if (!open) return null;
 
@@ -31,9 +26,7 @@ export function ToDetailModal({
         aria-label={title}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="to-detail-toolbar">
-          <button type="button" className="sheet-close" aria-label="Loka" onClick={onClose}>✕</button>
-        </div>
+        <DialogBar onClose={onClose} />
         {children}
       </div>
     </div>

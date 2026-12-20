@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import L from 'leaflet';
 import { destination, inwardWindArrow } from '../lib/arrow';
 import {
@@ -26,6 +27,7 @@ import { stationsForMap } from '../lib/mapStations';
 import { stationWindForTime, stationWithDisplayWind } from '../lib/mapWind';
 import type { WindStation } from '../lib/windField';
 import type { PixPhoto, Sector, StationObservation, Status, Takeoff } from '../types';
+import { pushOverlay, releaseOverlay } from '../lib/overlayHistory';
 import { PhotoCarousel } from './PhotoCarousel';
 import { WebcamLightbox } from './WebcamLightbox';
 
@@ -33,13 +35,17 @@ export const ICELAND_VIEW = { lat: 64.9, lon: -18.6, zoom: 6 };
 
 export function stationPopupOptions(): L.PopupOptions {
   const phone = typeof window !== 'undefined' && window.innerWidth < 720;
+  const maxWidth = phone && typeof window !== 'undefined'
+    ? Math.min(248, Math.max(200, window.innerWidth - 142))
+    : 300;
   return {
     autoPan: true,
     keepInView: true,
-    autoPanPaddingTopLeft: L.point(16, 72),
-    autoPanPaddingBottomRight: L.point(16, 24),
-    maxWidth: 280,
-    maxHeight: phone ? 200 : 400,
+    autoPanPaddingTopLeft: L.point(phone ? 60 : 16, phone ? 16 : 72),
+    autoPanPaddingBottomRight: L.point(16, phone ? 56 : 24),
+    maxWidth,
+    maxHeight: phone ? 220 : 400,
+    closeButton: false,
   };
 }
 
@@ -103,10 +109,44 @@ function locateMessage(error: GeolocationPositionError | null): string {
 }
 
 function relayoutPopup(popup: L.Popup): void {
-  const live = popup as L.Popup & { _updateLayout?: () => void; _adjustPan?: () => void; _updatePosition?: () => void };
+  const live = popup as L.Popup & { _updateLayout?: () => void; _adjustPan?: () => void; _updatePosition?: () => void; _map?: L.Map };
   live._updateLayout?.();
   live._adjustPan?.();
   live._updatePosition?.();
+  if (live._map) fitPopupInMap(live._map, popup);
+}
+
+/** Keep the open popup fully on the map and clear of zoom, locate and the wind legend. */
+export function fitPopupInMap(map: L.Map, popup: L.Popup): void {
+  const el = popup.getElement();
+  if (!el) return;
+  const mapBox = map.getContainer().getBoundingClientRect();
+  const popBox = el.getBoundingClientRect();
+  if (!popBox.width || !popBox.height) return;
+  const phone = window.innerWidth < 720;
+  const padLeft = phone ? 60 : 16;
+  const padRight = 12;
+  const padTop = 12;
+  const padBottom = phone ? 56 : 28;
+  const minLeft = Math.max(mapBox.left + padLeft, 8);
+  const maxRight = Math.min(mapBox.right - padRight, window.innerWidth - 8);
+  const minTop = Math.max(mapBox.top + padTop, 8);
+  const maxBottom = Math.min(mapBox.bottom - padBottom, window.innerHeight - 8);
+  let dx = 0;
+  let dy = 0;
+  if (popBox.width <= maxRight - minLeft) {
+    if (popBox.left < minLeft) dx = popBox.left - minLeft;
+    else if (popBox.right > maxRight) dx = popBox.right - maxRight;
+  } else if (popBox.left < minLeft) {
+    dx = popBox.left - minLeft;
+  }
+  if (popBox.height <= maxBottom - minTop) {
+    if (popBox.top < minTop) dy = popBox.top - minTop;
+    else if (popBox.bottom > maxBottom) dy = popBox.bottom - maxBottom;
+  } else if (popBox.top < minTop) {
+    dy = popBox.top - minTop;
+  }
+  if (dx || dy) map.panBy([dx, dy], { animate: false });
 }
 
 export function FlyMap({
@@ -188,6 +228,7 @@ export function FlyMap({
   const [locateNote, setLocateNote] = useState('');
   const [lightbox, setLightbox] = useState<{ src: string; title: string } | null>(null);
   const [carousel, setCarousel] = useState<{ photos: PixPhoto[]; title: string } | null>(null);
+  const [mapContainer, setMapContainer] = useState<HTMLElement | null>(null);
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
   const dataRef = useRef({
@@ -210,6 +251,7 @@ export function FlyMap({
     userLayer.current = L.layerGroup().addTo(map);
     rotorLayer.current = L.layerGroup().addTo(map);
     mapRef.current = map;
+    setMapContainer(map.getContainer());
     const streams = new WindStreamlines(map);
     streams.setTheme(dataRef.current.theme);
     streams.setWindField(dataRef.current.streamField);
@@ -325,8 +367,19 @@ export function FlyMap({
           if (stampEl) stampEl.textContent = stamp;
           relayoutPopup(popup);
           bindPopup(popup);
+          const liveMap = (popup as L.Popup & { _map?: L.Map })._map;
+          if (liveMap) fitPopupInMap(liveMap, popup);
         });
       });
+      const closer = root.querySelector<HTMLButtonElement>('[data-popup-close]');
+      if (closer && closer.dataset.bound !== '1') {
+        closer.dataset.bound = '1';
+        closer.addEventListener('click', (clickEvent) => {
+          clickEvent.preventDefault();
+          clickEvent.stopPropagation();
+          popup.close();
+        });
+      }
       const star = root.querySelector<HTMLButtonElement>('.popup-star');
       if (star && star.dataset.bound !== '1') {
         star.dataset.bound = '1';
@@ -344,11 +397,31 @@ export function FlyMap({
         });
       }
     };
+    let popupToken = 0;
     const onPopup = (event: L.PopupEvent) => {
       (event.popup as L.Popup & { _vedurLaidOut?: boolean })._vedurLaidOut = false;
       bindPopup(event.popup);
+      fitPopupInMap(map, event.popup);
+      window.setTimeout(() => {
+        if (mapRef.current === map) fitPopupInMap(map, event.popup);
+      }, 280);
+      if (popupToken) releaseOverlay(popupToken);
+      popupToken = pushOverlay('map-popup', () => map.closePopup());
+    };
+    const onPopupClose = () => {
+      if (!popupToken) return;
+      const token = popupToken;
+      popupToken = 0;
+      releaseOverlay(token);
+    };
+    const onPopupKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (document.querySelector('.modal')) return;
+      map.closePopup();
     };
     map.on('popupopen', onPopup);
+    map.on('popupclose', onPopupClose);
+    document.addEventListener('keydown', onPopupKey);
     let alive = true;
     const frame = requestAnimationFrame(() => {
       if (!alive || mapRef.current !== map) return;
@@ -374,10 +447,17 @@ export function FlyMap({
       map.off('zoomend', report);
       map.off('click', click);
       map.off('popupopen', onPopup);
+      map.off('popupclose', onPopupClose);
+      document.removeEventListener('keydown', onPopupKey);
+      if (popupToken) {
+        releaseOverlay(popupToken);
+        popupToken = 0;
+      }
       streams.destroy();
       streamsRef.current = null;
       map.remove();
       mapRef.current = null;
+      setMapContainer(null);
       tilesRef.current = null;
       toLayer.current = null;
       stLayer.current = null;
@@ -706,14 +786,15 @@ export function FlyMap({
   return (
     <div className={`map-stage${visible ? '' : ' parked'}`}>
       <div ref={host} className={`map-host${picking ? ' picking' : ''}`} />
-      {visible && showStreams && (
+      {visible && showStreams && mapContainer && createPortal(
         <div className="wind-legend" aria-hidden="true">
           <span className="wind-legend-bar" style={{ background: windLegendGradient() }} />
           <span className="wind-legend-ticks num">
             {WIND_LEGEND_TICKS.map((tick) => <span key={tick}>{tick === 24 ? '24+' : tick}</span>)}
             <span>m/s</span>
           </span>
-        </div>
+        </div>,
+        mapContainer,
       )}
       {visible && locateNote && <p className="locate-note" role="status">{locateNote}</p>}
       {visible && rotor && (
