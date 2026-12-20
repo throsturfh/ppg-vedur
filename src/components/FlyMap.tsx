@@ -26,6 +26,7 @@ import { stationsForMap } from '../lib/mapStations';
 import { stationWindForTime, stationWithDisplayWind } from '../lib/mapWind';
 import type { WindStation } from '../lib/windField';
 import type { PixPhoto, Sector, StationObservation, Status, Takeoff } from '../types';
+import { pushOverlay, releaseOverlay } from '../lib/overlayHistory';
 import { PhotoCarousel } from './PhotoCarousel';
 import { WebcamLightbox } from './WebcamLightbox';
 
@@ -38,8 +39,9 @@ export function stationPopupOptions(): L.PopupOptions {
     keepInView: true,
     autoPanPaddingTopLeft: L.point(16, 72),
     autoPanPaddingBottomRight: L.point(16, 24),
-    maxWidth: 280,
-    maxHeight: phone ? 200 : 400,
+    maxWidth: 300,
+    maxHeight: phone ? 220 : 400,
+    closeButton: false,
   };
 }
 
@@ -327,6 +329,15 @@ export function FlyMap({
           bindPopup(popup);
         });
       });
+      const closer = root.querySelector<HTMLButtonElement>('[data-popup-close]');
+      if (closer && closer.dataset.bound !== '1') {
+        closer.dataset.bound = '1';
+        closer.addEventListener('click', (clickEvent) => {
+          clickEvent.preventDefault();
+          clickEvent.stopPropagation();
+          popup.close();
+        });
+      }
       const star = root.querySelector<HTMLButtonElement>('.popup-star');
       if (star && star.dataset.bound !== '1') {
         star.dataset.bound = '1';
@@ -344,11 +355,27 @@ export function FlyMap({
         });
       }
     };
+    let popupToken = 0;
     const onPopup = (event: L.PopupEvent) => {
       (event.popup as L.Popup & { _vedurLaidOut?: boolean })._vedurLaidOut = false;
       bindPopup(event.popup);
+      if (popupToken) releaseOverlay(popupToken);
+      popupToken = pushOverlay('map-popup', () => map.closePopup());
+    };
+    const onPopupClose = () => {
+      if (!popupToken) return;
+      const token = popupToken;
+      popupToken = 0;
+      releaseOverlay(token);
+    };
+    const onPopupKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (document.querySelector('.modal')) return;
+      map.closePopup();
     };
     map.on('popupopen', onPopup);
+    map.on('popupclose', onPopupClose);
+    document.addEventListener('keydown', onPopupKey);
     let alive = true;
     const frame = requestAnimationFrame(() => {
       if (!alive || mapRef.current !== map) return;
@@ -374,6 +401,12 @@ export function FlyMap({
       map.off('zoomend', report);
       map.off('click', click);
       map.off('popupopen', onPopup);
+      map.off('popupclose', onPopupClose);
+      document.removeEventListener('keydown', onPopupKey);
+      if (popupToken) {
+        releaseOverlay(popupToken);
+        popupToken = 0;
+      }
       streams.destroy();
       streamsRef.current = null;
       map.remove();

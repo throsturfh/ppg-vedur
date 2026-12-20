@@ -41,6 +41,8 @@ import {
   type FlightRecord,
 } from '../lib/flights';
 import { FLIGHTLOG_IMPORT_NOTE, SYRIDE_IMPORT_NOTE, tryFetchPublicLogbook } from '../lib/logbookImport';
+import { useOverlayDismiss, useOverlayHistory } from '../lib/useOverlay';
+import { DialogBar } from './DialogBar';
 import { PasswordField } from './PasswordField';
 import { formatMs } from '../lib/format';
 import type { LocalProfile } from '../lib/userLocal';
@@ -125,12 +127,26 @@ export function UserModal({
     setTab(startTab ?? 'adgangur');
     setNote('');
     if (startFriendId) setChatFriend(startFriendId);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose, startTab, startFriendId]);
+  }, [open, startTab, startFriendId]);
+
+  const nestedBack = forgot
+    ? () => setForgot(false)
+    : tab === 'skilabod' && chatFriend
+      ? () => setChatFriend(null)
+      : tab === 'askoranir' && openChallenge
+        ? () => setOpenChallenge(null)
+        : tab === 'flugbok' && pilotName
+          ? () => { setPilotName(''); setPilotFlights([]); setPilotHits([]); }
+          : undefined;
+
+  useOverlayDismiss(open, () => {
+    if (nestedBack) {
+      nestedBack();
+      return;
+    }
+    onClose();
+  }, 'user-modal');
+  useOverlayHistory(Boolean(nestedBack), () => nestedBack?.(), 'user-nested');
 
   useEffect(() => {
     if (!open || !userId) return;
@@ -266,10 +282,12 @@ export function UserModal({
   return (
     <div className="modal user-modal" role="presentation" onClick={onClose}>
       <div className="sheet user-sheet" role="dialog" aria-modal="true" aria-labelledby="user-title" onClick={(event) => event.stopPropagation()}>
-        <header className="sheet-head">
-          <h2 id="user-title">{recovery ? 'Nýtt lykilorð' : userId ? (profile.username || profile.displayName || 'Notandi') : 'Innskráning'}</h2>
-          <button type="button" onClick={onClose}>Loka</button>
-        </header>
+        <DialogBar
+          title={recovery ? 'Nýtt lykilorð' : userId ? (profile.username || profile.displayName || 'Notandi') : 'Innskráning'}
+          titleId="user-title"
+          onClose={onClose}
+          onBack={nestedBack}
+        />
         {recovery ? (
           <div className="user-sheet-body">
             {schemaNote && <p className="banner compact" role="status">{schemaNote}</p>}

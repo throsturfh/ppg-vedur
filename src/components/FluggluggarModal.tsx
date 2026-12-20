@@ -1,4 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useOverlayDismiss, useOverlayHistory } from '../lib/useOverlay';
+import { DialogBar } from './DialogBar';
 import { flyableCount, formatDayDate, formatDaylightWindow } from '../lib/format';
 import type { FlightWindowPrefs } from '../lib/flightWindows';
 import type { NotifyPrefs } from '../lib/notify';
@@ -58,31 +60,31 @@ export function FluggluggarModal({
   onClose: () => void;
 }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useOverlayDismiss(true, () => {
+    if (settingsOpen) {
+      setSettingsOpen(false);
+      return;
+    }
+    onClose();
+  }, 'fluggluggar');
+  useOverlayHistory(settingsOpen, () => setSettingsOpen(false), 'flugmork');
 
   return (
     <div className="modal" role="presentation" onClick={onClose}>
       <div className="sheet flug-sheet" role="dialog" aria-modal="true" aria-labelledby="flug-title" onClick={(event) => event.stopPropagation()}>
-        <header className="sheet-head">
-          <div>
-            <h2 id="flug-title">Fluggluggar <span>{favoritesOnly ? 'stjörnur' : windows.allowNight ? 'allan sólarhringinn' : 'dagsbirta'}</span></h2>
-            <p className="flug-sub">{FLUGGLUGGAR_HELP}</p>
-          </div>
-          <div className="flug-head-actions">
-            <button type="button" className="ghost" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((value) => !value)}>
+        <DialogBar
+          title={settingsOpen ? 'Flugmörk' : <h2 id="flug-title">Fluggluggar <span>{favoritesOnly ? 'stjörnur' : windows.allowNight ? 'allan sólarhringinn' : 'dagsbirta'}</span></h2>}
+          titleId="flug-title"
+          onClose={onClose}
+          onBack={settingsOpen ? () => setSettingsOpen(false) : undefined}
+          extra={!settingsOpen ? (
+            <button type="button" className="ghost" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)}>
               <Gear />
               Flugmörk
             </button>
-            <button type="button" onClick={onClose}>Loka</button>
-          </div>
-        </header>
+          ) : null}
+        />
+        {!settingsOpen && <p className="flug-sub">{FLUGGLUGGAR_HELP}</p>}
 
         <div className="flug-controls">
           {areaControl}

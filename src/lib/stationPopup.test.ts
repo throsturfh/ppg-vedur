@@ -41,6 +41,7 @@ describe('station popup', () => {
     expect(html).toContain('sandskeid_1.jpg');
     expect(html).toContain(`t=${now}`);
     expect(html).toContain('popup-star');
+    expect(html).toContain('Loka');
   });
 
   it('shows PIXWeather measurements, camera switcher and attribution', () => {

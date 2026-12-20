@@ -1,5 +1,7 @@
 import { formatMs } from '../lib/format';
+import { useOverlayDismiss } from '../lib/useOverlay';
 import type { StationObservation, Takeoff } from '../types';
+import { DialogBar } from './DialogBar';
 
 export function FavoritesPanel({
   takeoffs,
@@ -27,14 +29,12 @@ export function FavoritesPanel({
   const starredTakeoffs = takeoffs.filter((spot) => favoriteTakeoffs.includes(spot.id));
   const starredStations = stations.filter((station) => favoriteStations.includes(station.id));
   const empty = !starredTakeoffs.length && !starredStations.length;
+  useOverlayDismiss(true, onClose, 'favorites');
 
   return (
     <div className="modal" role="presentation" onClick={onClose}>
       <div className="sheet fav-sheet" role="dialog" aria-modal="true" aria-labelledby="fav-title" onClick={(event) => event.stopPropagation()}>
-        <header className="sheet-head">
-          <h2 id="fav-title">★ Uppáhalds</h2>
-          <button type="button" onClick={onClose}>Loka</button>
-        </header>
+        <DialogBar title="★ Uppáhalds" titleId="fav-title" onClose={onClose} />
         {empty && <p className="quiet">Engin uppáhalds enn. Stjörnumerktu tökustað eða veðurstöð.</p>}
         {starredTakeoffs.length > 0 && (
           <>

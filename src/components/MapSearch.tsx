@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { searchPlaces, type SearchHit } from '../lib/search';
+import { useOverlayDismiss } from '../lib/useOverlay';
 import type { StationObservation, Takeoff } from '../types';
+import { DialogBar } from './DialogBar';
 
 export function MapSearch({
   takeoffs,
@@ -15,21 +17,16 @@ export function MapSearch({
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const hits = searchPlaces(query, takeoffs, stations);
+  const resultsOpen = open && Boolean(query.trim());
+  useOverlayDismiss(resultsOpen, () => setOpen(false), 'map-search');
 
   useEffect(() => {
     if (!open) return;
     const onDoc = (event: MouseEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false);
-    };
     document.addEventListener('mousedown', onDoc);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDoc);
-      document.removeEventListener('keydown', onKey);
-    };
+    return () => document.removeEventListener('mousedown', onDoc);
   }, [open]);
 
   function choose(hit: SearchHit) {
@@ -52,18 +49,21 @@ export function MapSearch({
         }}
         onFocus={() => setOpen(true)}
       />
-      {open && query.trim() && (
-        <ul className="map-search-hits" role="listbox" aria-label="Leitarniðurstöður">
-          {!hits.length && <li className="quiet">Ekkert fannst.</li>}
-          {hits.map((hit) => (
-            <li key={`${hit.kind}:${hit.id}`}>
-              <button type="button" role="option" onClick={() => choose(hit)}>
-                <span>{hit.name}</span>
-                <span className="quiet-inline">{hit.detail}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      {resultsOpen && (
+        <div className="map-search-hits">
+          <DialogBar title="Leit" onClose={() => setOpen(false)} />
+          <ul role="listbox" aria-label="Leitarniðurstöður">
+            {!hits.length && <li className="quiet">Ekkert fannst.</li>}
+            {hits.map((hit) => (
+              <li key={`${hit.kind}:${hit.id}`}>
+                <button type="button" role="option" onClick={() => choose(hit)}>
+                  <span>{hit.name}</span>
+                  <span className="quiet-inline">{hit.detail}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

@@ -653,29 +653,7 @@ html[data-theme="nott"] .presets-strong button[aria-pressed="true"] {
   max-height: min(90vh, 860px);
   padding: 0 14px 18px;
 }
-.to-detail-toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  display: flex;
-  justify-content: flex-end;
-  padding: 8px 4px 0;
-  background: transparent;
-  pointer-events: none;
-}
-.to-detail-toolbar .sheet-close {
-  pointer-events: auto;
-  background: var(--card);
-}
 .to-detail-sheet .detail { padding: 12px 0 8px; }
-.to-detail-sheet .holfuy-main { padding-right: 28px; }
-.sheet-close {
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border-radius: 999px;
-  line-height: 30px;
-}
 .leaflet-div-icon.radius-handle {
   background: var(--card);
   border: 2px solid var(--accent);
@@ -1825,4 +1803,153 @@ button.texty {
     font-size: 12px;
     padding: 6px 8px;
   }
+}
+
+.dialog-bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  background: var(--card);
+  padding: 10px 0 8px;
+  margin: 0 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.dialog-bar-lead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.dialog-bar-lead h2 {
+  margin: 0;
+  min-width: 0;
+}
+.dialog-bar-extra {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.dialog-bar .dialog-close { justify-self: end; }
+@media (max-width: 719px) {
+  .dialog-bar:has(.dialog-bar-extra) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .dialog-bar:has(.dialog-bar-extra) .dialog-close {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .dialog-bar:has(.dialog-bar-extra) .dialog-bar-extra {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+.dialog-close,
+.dialog-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  background: var(--tile);
+  color: var(--ink);
+  font-weight: 650;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.dialog-close span {
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 500;
+}
+.sheet:has(> .dialog-bar),
+.lightbox-sheet:has(> .dialog-bar) {
+  padding-top: 0;
+}
+.to-detail-sheet {
+  padding-top: 0;
+}
+.to-detail-sheet .detail { padding-top: 4px; }
+.user-menu .dialog-bar {
+  padding: 2px 2px 8px;
+  margin-bottom: 6px;
+}
+.user-menu .dialog-bar h2 { font-size: 14px; }
+.user-menu .dialog-close,
+.user-menu .dialog-back,
+.dir-pop .dialog-close,
+.dir-pop .dialog-back,
+.map-search-hits .dialog-close,
+.map-search-hits .dialog-back,
+.area-pop .dialog-close,
+.area-pop .dialog-back {
+  width: auto;
+  border: 1px solid var(--line);
+  background: var(--tile);
+  border-radius: 999px;
+  padding: 6px 12px;
+  justify-content: center;
+}
+.dir-pop-head {
+  grid-column: 1 / -1;
+}
+.dir-pop .dialog-bar {
+  margin: 0;
+  padding: 0 0 6px;
+}
+.map-search-hits ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.map-search-hits .dialog-bar {
+  margin: 0 0 4px;
+  padding-top: 4px;
+}
+.popup-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--popup);
+  padding-bottom: 6px;
+  align-items: center;
+}
+.popup-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.popup-close {
+  min-height: 32px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+.pick-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 12px 0;
+  padding: 8px 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  position: relative;
+  z-index: 6;
+}
+.pick-bar .pick-hint { margin: 0; }
+.flug-sheet .dialog-bar h2 span {
+  color: var(--slate);
+  font-weight: 400;
+  font-size: 13px;
 }

@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { filterPhotos, photoHonestyLabel } from '../lib/pixPhotos';
+import { useOverlayDismiss } from '../lib/useOverlay';
+import { DialogBar } from './DialogBar';
 import type { PixPhoto } from '../types';
 
 export function PhotoCarousel({
@@ -34,13 +36,13 @@ export function PhotoCarousel({
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
         setIndex((value) => (visible.length ? (value + 1) % visible.length : 0));
-      } else if (event.key === 'Escape' && onClose) {
-        onClose();
       }
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [visible.length, onClose]);
+  }, [visible.length]);
+
+  useOverlayDismiss(Boolean(onClose) && !embedded, () => onClose?.(), 'photo-carousel');
 
   function step(delta: number) {
     if (!visible.length) return;
@@ -96,10 +98,7 @@ export function PhotoCarousel({
   return (
     <div className="modal webcam-lightbox pix-carousel-modal" role="presentation" onClick={onClose}>
       <div className="lightbox-sheet pix-carousel-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
-        <header className="sheet-head">
-          <h2>{title}</h2>
-          {onClose && <button type="button" onClick={onClose}>Loka</button>}
-        </header>
+        {onClose && <DialogBar title={title} onClose={onClose} />}
         {body}
       </div>
     </div>

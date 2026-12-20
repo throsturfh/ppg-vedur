@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { useOverlayDismiss, useOverlayHistory } from '../lib/useOverlay';
+import { DialogBar } from './DialogBar';
 import { compassIs } from '../lib/direction';
 import { sectorsFromWedge } from '../lib/sharedTakeoffs';
 import { takeoffPieSvg } from '../lib/toMarker';
@@ -59,13 +61,14 @@ export function SettingsDialog({
     setSection('stadur');
   }, [pickedLat, pickedLon]);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  useOverlayDismiss(true, () => {
+    if (section === 'stadur') {
+      setSection('utlit');
+      return;
+    }
+    onClose();
+  }, 'settings');
+  useOverlayHistory(section === 'stadur', () => setSection('utlit'), 'settings-stadur');
 
   function addSpot() {
     if (!signedIn) {
@@ -112,10 +115,12 @@ export function SettingsDialog({
   return (
     <div className="modal settings-modal" role="presentation" onClick={onClose}>
       <div className="sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}>
-        <header className="sheet-head">
-          <h2 id="settings-title">Stillingar</h2>
-          <button type="button" onClick={onClose}>Loka</button>
-        </header>
+        <DialogBar
+          title={section === 'stadur' ? 'Bæta við flugstað' : 'Stillingar'}
+          titleId="settings-title"
+          onClose={onClose}
+          onBack={section === 'stadur' ? () => setSection('utlit') : undefined}
+        />
         <div className="settings-layout">
           <nav className="settings-nav" aria-label="Stillingar">
             <button type="button" aria-current={section === 'utlit' ? 'page' : undefined} onClick={() => setSection('utlit')}>Útlit</button>

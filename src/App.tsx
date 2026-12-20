@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AreaFilterControl } from './components/AreaFilter';
+import { CloseButton } from './components/DialogBar';
 import { Detail, type TimelineHour } from './components/Detail';
 import { FavoritesPanel } from './components/FavoritesPanel';
 import { FlyMap, type MapSpot } from './components/FlyMap';
@@ -67,6 +68,7 @@ import { hourIsDaylight, solarDay } from './lib/solar';
 import { sortSpotRows } from './lib/spotSort';
 import { loadStore, saveStore, type CustomSpot } from './lib/storage';
 import { applyTheme, toggleTheme, type Theme } from './lib/theme';
+import { useOverlayDismiss } from './lib/useOverlay';
 import { spotsInBounds, type MapBounds } from './lib/viewport';
 import { takeoffAllowsWindDir, type WindDirFilter as WindDirValue } from './lib/windDirFilter';
 import { summarizeDays, type DaySummary, type HourPoint } from './lib/windows';
@@ -649,6 +651,20 @@ export default function App() {
     setDetailOpen(false);
   }
 
+  function cancelPicking() {
+    if (pickingTakeoff) {
+      setPickingTakeoff(false);
+      setSettingsOpen(true);
+      return;
+    }
+    if (picking) {
+      setPicking(false);
+      setFlugOpen(true);
+    }
+  }
+
+  useOverlayDismiss(picking || pickingTakeoff, cancelPicking, 'map-pick');
+
   function showRotor() {
     if (!selectedRotor) return;
     setRotor(selectedRotor);
@@ -891,8 +907,12 @@ export default function App() {
             </div>
             )}
           </div>
-          {picking && tab === 'map' && <p className="quiet pick-hint">Veldu miðju hringsins á kortinu.</p>}
-          {pickingTakeoff && tab === 'map' && <p className="quiet pick-hint">Smelltu á kortið til að velja tökustaðinn.</p>}
+          {(picking || pickingTakeoff) && tab === 'map' && (
+            <div className="pick-bar">
+              <p className="quiet pick-hint">{pickingTakeoff ? 'Smelltu á kortið til að velja tökustaðinn.' : 'Veldu miðju hringsins á kortinu.'}</p>
+              <CloseButton onClick={cancelPicking} />
+            </div>
+          )}
           <div className={`map-wrap${tab === 'wind' ? ' wind-mode' : ''}`}>
             <FlyMap
               spots={mapSpots}
