@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { WIND_DIR_FILTERS, windDirPillLabel, type WindDirFilter as WindDirValue } from '../lib/windDirFilter';
 
 export function WindDirFilter({
@@ -15,6 +15,23 @@ export function WindDirFilter({
   onChange: (next: WindDirValue) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const [shift, setShift] = useState(0);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setShift(0);
+      return;
+    }
+    const node = pop.current;
+    if (!node) return;
+    const box = node.getBoundingClientRect();
+    const pad = 12;
+    let next = 0;
+    if (box.left < pad) next = pad - box.left;
+    if (box.right + next > window.innerWidth - pad) next -= box.right + next - (window.innerWidth - pad);
+    setShift(next);
+  }, [open, value]);
 
   useEffect(() => {
     if (!open) return;
@@ -45,7 +62,7 @@ export function WindDirFilter({
         {windDirPillLabel(value)}
       </button>
       {open && (
-        <div className="dir-pop" role="listbox" aria-label="Vindátt">
+        <div className="dir-pop" role="listbox" aria-label="Vindátt" ref={pop} style={{ transform: `translateX(${shift}px)` }}>
           <button
             type="button"
             role="option"

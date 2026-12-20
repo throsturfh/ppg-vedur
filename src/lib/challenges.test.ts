@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { challengeProgress, STARTER_CHALLENGES } from './challenges';
+import { challengeProgress, publicChallengeText, STARTER_CHALLENGES } from './challenges';
 import type { FlightRecord } from './flights';
 
 const flights: FlightRecord[] = [
@@ -30,4 +30,10 @@ describe('challenge progress', () => {
     const monthly = STARTER_CHALLENGES.find((item) => item.slug === 'lengsti-timi-manudur');
     expect(challengeProgress(monthly!, flights, '2026-12-19')).toBe(55);
   });
+
+  it('shows place names instead of hopp ids', () => {
+    expect(STARTER_CHALLENGES.every((item) => !item.description.includes('hopp-'))).toBe(true);
+    expect(publicChallengeText('Gildir bæði hopp-7 og hopp-6.')).toContain('Hafrafell 1');
+  });
 });
+

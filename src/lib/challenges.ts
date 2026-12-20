@@ -23,7 +23,7 @@ export const STARTER_CHALLENGES: ChallengeDef[] = [
     id: '11111111-1111-4111-8111-111111111101',
     slug: 'hafrafell-lengsta-vika',
     title: 'Hafrafell: lengsta flug vikunnar',
-    description: 'Lengsta flug í km frá Hafrafelli. Gildir bæði Hafrafell 1 (hopp-7) og Hafrafell 3 (hopp-6).',
+    description: 'Lengsta flug í km frá Hafrafelli. Gildir bæði Hafrafell 1 og Hafrafell 3.',
     period: 'weekly',
     metric: 'distance_km',
     toId: 'hopp-7',
@@ -51,7 +51,7 @@ export const STARTER_CHALLENGES: ChallengeDef[] = [
     id: '11111111-1111-4111-8111-111111111103',
     slug: 'hafrafell-timi-vika',
     title: 'Hafrafell: lengsti flugtími vikunnar',
-    description: 'Lengsti flugtími í mínútum frá Hafrafelli. Gildir bæði hopp-7 og hopp-6.',
+    description: 'Lengsti flugtími í mínútum frá Hafrafelli. Gildir bæði Hafrafell 1 og Hafrafell 3.',
     period: 'weekly',
     metric: 'duration_min',
     toId: 'hopp-7',
@@ -152,6 +152,20 @@ export function challengeProgress(challenge: ChallengeDef, flights: FlightRecord
   return best;
 }
 
+const TAKEOFF_NAMES: Record<string, string> = {
+  'hopp-7': 'Hafrafell 1',
+  'hopp-6': 'Hafrafell 3',
+};
+
+/** Replace internal takeoff ids such as hopp-7 with the names pilots see on the map. */
+export function publicChallengeText(text: string, names: Record<string, string> = TAKEOFF_NAMES): string {
+  return text
+    .replace(/\s*\((hopp-\d+)\)/gi, '')
+    .replace(/\bhopp-\d+\b/gi, (id) => names[id.toLowerCase()] ?? names[id] ?? 'tökustaður')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 export function metricLabel(metric: ChallengeMetric, value: number): string {
   if (metric === 'distance_km') return `${value.toFixed(1).replace('.', ',')} km`;
   if (metric === 'duration_min') return `${Math.round(value)} mín`;
@@ -173,7 +187,7 @@ export function parseChallengeRow(value: unknown): ChallengeDef | null {
     id: row.id,
     slug: typeof row.slug === 'string' ? row.slug : null,
     title: row.title,
-    description: typeof row.description === 'string' ? row.description : '',
+    description: publicChallengeText(typeof row.description === 'string' ? row.description : ''),
     period,
     metric,
     toId: typeof row.to_id === 'string' ? row.to_id : null,

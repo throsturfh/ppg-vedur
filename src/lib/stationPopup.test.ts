@@ -71,8 +71,9 @@ describe('station popup', () => {
     expect(html).toContain('skýjahæð 500 m');
     expect(html).toContain('Myndavél 1');
     expect(html).toContain('Myndavél 2');
-    expect(html).toContain('Gögn og myndir: PIXWeather');
+    expect(html).toContain('PIXWeather');
     expect(html).toContain('https://pixweather.io');
+    expect(html).toContain('Mæling ·');
     expect(html).toContain('★');
   });
 });

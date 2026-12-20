@@ -50,7 +50,7 @@ import {
   type LocalProfile,
 } from './lib/userLocal';
 import { fold, hourKey, reykjavikNow, upcomingDays } from './lib/format';
-import { slotIndex, upcomingHours } from './lib/hours';
+import { sliderLabel, slotIndex, upcomingHours } from './lib/hours';
 import { modelsDisagree, type ModelWind } from './lib/models';
 import { applyNearbyWindLimit, nearestLiveWindMs, nearbyStrongWind, nearbyWindReason } from './lib/nearbyWind';
 import { loadFlightWindows, saveFlightWindows, type FlightWindowPrefs } from './lib/flightWindows';
@@ -75,6 +75,7 @@ import { fetchAtmosphere, fetchModels, fetchSurfaceForecasts, fetchWindForecastG
 import { loadStations } from './services/stations';
 import { forecastWindStations, icelandWindGrid } from './lib/forecastGrid';
 import { stationsForWind } from './lib/windField';
+import { takeoffHasPixWeather } from './lib/mapStations';
 import type { PresetId, Rating, StationObservation, Status, Takeoff, ThresholdOverride } from './types';
 
 type Tab = 'map' | 'wind';
@@ -149,8 +150,8 @@ export default function App() {
   const [onlyFlyable, setOnlyFlyable] = useState(false);
   const [showTo, setShowTo] = useState(true);
   const [showStations, setShowStations] = useState(true);
-  const [showStreams, setShowStreams] = useState(true);
   const [pixStationsOnly, setPixStationsOnly] = useState(stored.current.pixStationsOnly);
+  const [showStreams, setShowStreams] = useState(true);
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<Tab>('map');
   const [area, setArea] = useState<AreaFilter>(stored.current.area);
@@ -173,6 +174,7 @@ export default function App() {
   const [forecasts, setForecasts] = useState<Awaited<ReturnType<typeof fetchSurfaceForecasts>> | null>(null);
   const [windForecast, setWindForecast] = useState<Awaited<ReturnType<typeof fetchWindForecastGrid>> | null>(null);
   const [windForecastError, setWindForecastError] = useState('');
+  const [windForecastLoading, setWindForecastLoading] = useState(true);
   const [forecastError, setForecastError] = useState('');
   const [forecastStale, setForecastStale] = useState(false);
   const [forecastFetchedAt, setForecastFetchedAt] = useState<string | null>(null);
@@ -439,15 +441,19 @@ export default function App() {
   useEffect(() => {
     let cancel = false;
     setWindForecastError('');
+    setWindForecastLoading(true);
     fetchWindForecastGrid(icelandWindGrid())
       .then((data) => {
         if (cancel) return;
         setWindForecast(data);
+        setWindForecastError('');
       })
       .catch(() => {
         if (cancel) return;
+        setWindForecast(null);
         setWindForecastError('Ekki tókst að sækja vindspá fyrir kortið.');
-      });
+      })
+      .finally(() => { if (!cancel) setWindForecastLoading(false); });
     return () => { cancel = true; };
   }, [reload]);
 
@@ -527,11 +533,15 @@ export default function App() {
 
   const liveNow = reykjavikNow();
   const viewingNow = day === liveNow.day && hour === liveNow.hour;
+  const forecastField = useMemo(
+    () => forecastWindStations(windForecast, day, hour),
+    [windForecast, day, hour],
+  );
   const streamField = useMemo(() => {
     if (viewingNow) return stationsForWind(stations);
-    const forecast = forecastWindStations(windForecast, day, hour);
-    return forecast.length ? forecast : stationsForWind(stations);
-  }, [viewingNow, stations, windForecast, day, hour]);
+    return forecastField;
+  }, [viewingNow, stations, forecastField]);
+  const selectedWhen = sliderLabel({ day, hour, key: `${day}T${String(hour).padStart(2, '0')}` });
 
   const rated = useMemo(() => spots.map((spot) => {
     const sample = forecasts?.get(spot.id)?.hours.find((item) => item.time.startsWith(hourKey(day, hour))) ?? null;
@@ -549,8 +559,11 @@ export default function App() {
     return true;
   });
 
-  const mapSpots: MapSpot[] = visible.map((row) => ({ ...row.spot, status: row.status }));
-  const viewportRows = spotsInBounds(visible, bounds, (row) => row.spot);
+  const mapVisible = pixStationsOnly
+    ? visible.filter((row) => takeoffHasPixWeather(row.spot, stations))
+    : visible;
+  const mapSpots: MapSpot[] = mapVisible.map((row) => ({ ...row.spot, status: row.status }));
+  const viewportRows = spotsInBounds(mapVisible, bounds, (row) => row.spot);
   const listRows: ListRow[] = sortSpotRows(viewportRows, favorites)
     .map((row) => ({ spot: row.spot, status: row.status, wind: row.sample?.wind ?? null, dir: row.sample?.dir ?? null }));
 
@@ -811,9 +824,9 @@ export default function App() {
           >
             {theme === 'dagur' ? <Moon /> : <Sun />}
           </button>
-          <button type="button" className="ghost" onClick={() => setSettingsOpen(true)}>
+          <button type="button" className="ghost header-settings" aria-label="Stillingar" onClick={() => setSettingsOpen(true)}>
             <Gear />
-            Stillingar
+            <span className="header-settings-label">Stillingar</span>
           </button>
         </div>
       </header>
@@ -844,6 +857,7 @@ export default function App() {
                 <button type="button" role="tab" aria-selected={tab === 'wind'} onClick={() => setTab('wind')}>Vindspá</button>
               </div>
             </div>
+            {tab === 'map' && (
             <div className="map-toolbar-extra">
               <div className="tool-group">
                 <span className="tool-label">Lög</span>
@@ -854,15 +868,9 @@ export default function App() {
                   type="button"
                   className={`pill layer${pixStationsOnly ? ' on' : ''}`}
                   aria-pressed={pixStationsOnly}
-                  onClick={() => {
-                    setPixStationsOnly((value) => {
-                      const next = !value;
-                      if (next) setShowStations(true);
-                      return next;
-                    });
-                  }}
+                  onClick={() => setPixStationsOnly((value) => !value)}
                 >
-                  {layerLabel(pixStationsOnly, 'PIXWeather')}
+                  {layerLabel(pixStationsOnly, 'Bara PIXWeather')}
                 </button>
               </div>
               <div className="tool-group">
@@ -881,6 +889,7 @@ export default function App() {
               </div>
               <MapSearch takeoffs={spots} stations={stations} onPick={onSearchPick} />
             </div>
+            )}
           </div>
           {picking && tab === 'map' && <p className="quiet pick-hint">Veldu miðju hringsins á kortinu.</p>}
           {pickingTakeoff && tab === 'map' && <p className="quiet pick-hint">Smelltu á kortið til að velja tökustaðinn.</p>}
@@ -891,8 +900,11 @@ export default function App() {
               streamField={streamField}
               showTo={showTo}
               showStations={showStations}
-              showStreams={showStreams}
               pixStationsOnly={pixStationsOnly}
+              showStreams={showStreams}
+              viewingNow={viewingNow}
+              forecastField={forecastField}
+              selectedWhen={selectedWhen}
               selectedId={selected?.id ?? null}
               selectedDir={mapDir}
               selectedSectors={selected?.sectors ?? []}
@@ -930,10 +942,16 @@ export default function App() {
                 setPicking(false);
               }}
             />
-            {tab === 'wind' && <VedurPane spot={selected} />}
+            {tab === 'wind' && <VedurPane spot={selected} theme={theme} />}
           </div>
+          {tab === 'map' && !viewingNow && windForecastLoading && !forecastField.length && (
+            <p className="quiet forecast-stale" role="status">Sæki vindspá fyrir kortið…</p>
+          )}
           {tab === 'map' && !viewingNow && windForecastError && (
-            <p className="quiet forecast-stale" role="status">{windForecastError}</p>
+            <p className="banner forecast-fail" role="alert">
+              {windForecastError} Vindstraumar og stöðvamerkingar sýna ekki núverandi mælingar sem spá.
+              <button type="button" onClick={() => setReload((value) => value + 1)}>Reyna aftur</button>
+            </p>
           )}
           {tab === 'map' && <TimeSlider slots={slots} index={sliderIndex} onIndex={setSlot} />}
           {tab === 'map' && (
@@ -979,6 +997,8 @@ export default function App() {
           rotorReady={selectedRotor != null}
           onShowRotor={showRotor}
           onsitePix={selectedPix}
+          viewingNow={viewingNow}
+          selectedWhen={selectedWhen}
           theme={theme}
           compareOn={compareForecast}
           onToggleCompare={() => setCompareForecast((value) => !value)}
@@ -1031,6 +1051,7 @@ export default function App() {
           preset={preset}
           override={overrides[preset]}
           windows={flightWindows}
+          allowNight={flightWindows.allowNight}
           notify={notify}
           notifyNote={notifyNote}
           onPreset={(next) => {

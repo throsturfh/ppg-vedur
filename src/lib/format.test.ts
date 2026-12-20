@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { flyableCount, formatDayDate, formatHourClock, formatWindow } from './format';
+import { flyableCount, formatDayDate, formatDaylightWindow, formatHourClock, formatWindow } from './format';
 
 describe('formatHourClock', () => {
   it('writes hour labels with minutes', () => {
@@ -15,6 +15,13 @@ describe('formatWindow', () => {
     expect(formatWindow(13, 13)).not.toBe('13');
   });
 });
+
+describe('formatDaylightWindow', () => {
+  it('clips a window that would otherwise run past sunset', () => {
+    expect(formatDaylightWindow(12, 15, 11 * 60 + 22, 15 * 60 + 42)).toBe('kl. 12–15:42');
+  });
+});
+
 
 describe('formatDayDate', () => {
   it('writes weekday and short month', () => {

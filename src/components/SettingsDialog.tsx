@@ -138,8 +138,7 @@ export function SettingsDialog({
             {section === 'stadur' && (
               <>
                 <h3>Bæta við flugstað</h3>
-                <p className="quiet">Staðir sem þú bætir við sjást öllum sem nota Veðurglugga. Innskráning þarf til að bæta við.</p>
-                {!signedIn && <p className="quiet">Þú þarft að skrá þig inn til að vista nýjan stað.</p>}
+                <p className="quiet">{signedIn ? 'Staðir sem þú bætir við sjást öllum sem nota Veðurglugga.' : 'Skráðu þig inn til að bæta við og vista nýjan stað.'}</p>
                 <form onSubmit={(event) => { event.preventDefault(); addSpot(); }}>
                   <label>Nafn<input value={name} onChange={(event) => setName(event.target.value)} /></label>
                   <div className="pair">
@@ -160,7 +159,7 @@ export function SettingsDialog({
                   <div className="sector-preview" dangerouslySetInnerHTML={{ __html: preview }} />
                   <label>Athugasemd<input value={note} onChange={(event) => setNote(event.target.value)} /></label>
                   {error && <p className="form-error">{error}</p>}
-                  <button type="submit">Vista stað</button>
+                  <button type="submit" disabled={!signedIn}>Vista stað</button>
                 </form>
                 {custom.length > 0 && (
                   <ul className="custom-list">

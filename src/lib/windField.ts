@@ -36,6 +36,14 @@ export function windComponents(speed: number, fromDeg: number): WindVector {
   return { u, v, speed };
 }
 
+/** Recover meteorological speed and from-direction from an east/north vector. */
+export function windFromVector(u: number, v: number): { windMs: number; dirDeg: number } {
+  const windMs = Math.hypot(u, v);
+  if (windMs < 1e-6) return { windMs: 0, dirDeg: 0 };
+  const dirDeg = (Math.atan2(-u, -v) * 180) / Math.PI;
+  return { windMs, dirDeg: ((dirDeg % 360) + 360) % 360 };
+}
+
 /**
  * Screen travel of a Vindstraumar particle. Leaflet y grows downward, so a
  * northward `v` moves the particle up the canvas.

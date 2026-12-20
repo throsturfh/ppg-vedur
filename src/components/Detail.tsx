@@ -52,6 +52,8 @@ export function Detail({
   rotorReady,
   onShowRotor,
   onsitePix,
+  viewingNow,
+  selectedWhen,
   compareOn,
   onToggleCompare,
   liveMeasuredMs,
@@ -83,6 +85,8 @@ export function Detail({
   rotorReady: boolean;
   onShowRotor: () => void;
   onsitePix: StationObservation | null;
+  viewingNow: boolean;
+  selectedWhen: string;
   compareOn: boolean;
   onToggleCompare: () => void;
   liveMeasuredMs: number | null;
@@ -217,8 +221,11 @@ export function Detail({
             <img className="pix-live-logo" src={PIXWEATHER_ICON_SRC} alt="" width={22} height={22} />
             PIXWeather á staðnum · {onsitePix.name}
           </h3>
+          {!viewingNow && (
+            <p className="quiet pix-measure-note">Mælingar og myndir hér eru núverandi athuganir, ekki spá fyrir {selectedWhen}.</p>
+          )}
           {pixLcl != null && <p className="metric-sub num">skýjahæð {pixLcl} m</p>}
-          <PixStationDetail station={onsitePix} theme={theme} />
+          <PixStationDetail station={onsitePix} theme={theme} hideName viewingNow={viewingNow} />
         </section>
       )}
 
