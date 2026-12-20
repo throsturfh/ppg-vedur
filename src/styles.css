@@ -1923,6 +1923,22 @@ button.texty {
   padding-bottom: 6px;
   align-items: center;
 }
+.popup-head strong {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.leaflet-container .wind-legend {
+  z-index: 660;
+}
+.leaflet-popup,
+.leaflet-popup-content-wrapper {
+  max-width: calc(100vw - 88px);
+}
+@media (max-width: 719px) {
+  .leaflet-popup-content {
+    max-width: calc(100vw - 132px);
+  }
+}
 .popup-head-actions {
   display: inline-flex;
   align-items: center;

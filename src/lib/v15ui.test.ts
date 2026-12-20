@@ -61,6 +61,8 @@ describe('v15 close and back controls', () => {
     expect(html).toContain('Loka');
     expect(flyMap).toContain('data-popup-close');
     expect(flyMap).toContain('closeButton: false');
+    expect(flyMap).toContain('fitPopupInMap');
+    expect(flyMap).toContain('autoPanPaddingTopLeft: L.point(phone ? 60 : 16');
   });
 
   it('closes overlays with the browser back button', () => {
