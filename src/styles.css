@@ -1317,6 +1317,10 @@ footer p { margin: 16px 0 0; }
   overflow: auto;
   padding: 14px 14px 18px;
 }
+.sheet.to-detail-sheet {
+  width: min(760px, 100%);
+  max-height: min(92vh, 900px);
+}
 
 .sheet h2, .sheet h3 { margin: 0 0 8px; font-size: 16px; }
 .sheet h3 { margin-top: 18px; }
