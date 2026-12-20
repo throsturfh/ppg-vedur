@@ -10,12 +10,14 @@ export function PixStationMiniMap({
   dirDeg,
   windMs,
   theme,
+  measured = false,
 }: {
   lat: number;
   lon: number;
   dirDeg: number | null;
   windMs: number | null;
   theme: Theme;
+  measured?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -52,6 +54,7 @@ export function PixStationMiniMap({
         {dirDeg == null ? '—' : `${Math.round(dirDeg)}°`}
         {' / '}
         {formatMs(windMs)} m/s
+        {measured ? ' · mæling' : ''}
       </p>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { filterPhotos, formatPhotoStamp } from '../lib/pixPhotos';
+import { filterPhotos, photoHonestyLabel } from '../lib/pixPhotos';
 import type { PixPhoto } from '../types';
 
 export function PhotoCarousel({
@@ -72,9 +72,9 @@ export function PhotoCarousel({
         {photo ? (
           <figure>
             <img src={photo.photoUrl} alt={`${title} · Myndavél ${photo.cameraId}`} />
-            <figcaption className="pix-carousel-stamp num">
+            <figcaption className={`pix-carousel-stamp num${photo.timestampUtc && photoHonestyLabel(photo.timestampUtc).includes('úrelt') ? ' stale' : ''}`}>
               Myndavél {photo.cameraId}
-              {photo.timestampUtc ? ` · ${formatPhotoStamp(photo.timestampUtc)}` : ''}
+              {photo.timestampUtc ? ` · ${photoHonestyLabel(photo.timestampUtc)}` : ''}
               {visible.length ? ` · ${index + 1}/${visible.length}` : ''}
             </figcaption>
           </figure>
@@ -83,9 +83,11 @@ export function PhotoCarousel({
         )}
         <button type="button" className="pix-carousel-nav" aria-label="Næsta mynd" onClick={() => step(1)}>›</button>
       </div>
-      <p className="popup-attr">
-        <a href="https://pixweather.io" target="_blank" rel="noreferrer">Gögn og myndir: PIXWeather</a>
-      </p>
+      {!embedded && (
+        <p className="popup-attr quiet-attr">
+          <a href="https://pixweather.io" target="_blank" rel="noreferrer">PIXWeather</a>
+        </p>
+      )}
     </div>
   );
 

@@ -31,6 +31,29 @@ export function formatWindow(from: number, to: number): string {
   return `kl. ${from}–${to + 1}`;
 }
 
+function clockOrHour(minutes: number): string {
+  const wrapped = ((Math.round(minutes) % 1440) + 1440) % 1440;
+  if (wrapped % 60 === 0) return String(wrapped / 60);
+  const hour = Math.floor(wrapped / 60);
+  const minute = wrapped % 60;
+  return `${hour}:${String(minute).padStart(2, '0')}`;
+}
+
+/** Clip a daylight flight window so the printed range never runs past sunrise or sunset. */
+export function formatDaylightWindow(
+  from: number,
+  to: number,
+  sunriseMin: number | null,
+  sunsetMin: number | null,
+  allowNight = false,
+): string {
+  if (allowNight || sunriseMin == null || sunsetMin == null) return formatWindow(from, to);
+  const start = Math.max(from * 60, sunriseMin);
+  const end = Math.min((to + 1) * 60, sunsetMin);
+  if (!(end > start)) return formatWindow(from, to);
+  return `kl. ${clockOrHour(start)}–${clockOrHour(end)}`;
+}
+
 export function reykjavikNow(date = new Date()): { day: string; hour: number } {
   const fmt = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Atlantic/Reykjavik',

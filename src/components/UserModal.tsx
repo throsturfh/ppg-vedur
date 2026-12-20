@@ -29,7 +29,7 @@ import {
   type FriendshipRow,
   type MessageRow,
 } from '../lib/cloud';
-import { challengeProgress, metricLabel, STARTER_CHALLENGES, type ChallengeDef, type ChallengeMetric, type ChallengePeriod } from '../lib/challenges';
+import { challengeProgress, metricLabel, publicChallengeText, STARTER_CHALLENGES, type ChallengeDef, type ChallengeMetric, type ChallengePeriod } from '../lib/challenges';
 import {
   attachTakeoff,
   flightVisibility,
@@ -94,6 +94,7 @@ export function UserModal({
   const [username, setUsername] = useState(profile.username);
   const [displayName, setDisplayName] = useState(profile.displayName);
   const [note, setNote] = useState('');
+  const [uploadName, setUploadName] = useState('');
   const [busy, setBusy] = useState(false);
   const [friendQuery, setFriendQuery] = useState('');
   const [hits, setHits] = useState<CloudProfile[]>([]);
@@ -122,6 +123,7 @@ export function UserModal({
   useEffect(() => {
     if (!open) return;
     setTab(startTab ?? 'adgangur');
+    setNote('');
     if (startFriendId) setChatFriend(startFriendId);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -281,13 +283,13 @@ export function UserModal({
         ) : (
         <>
         <div className="seg user-tabs" role="tablist" aria-label="Notandi">
-          <button type="button" role="tab" aria-selected={tab === 'adgangur'} onClick={() => setTab('adgangur')}>Aðgangur</button>
-          <button type="button" role="tab" aria-selected={tab === 'flugbok'} onClick={() => setTab('flugbok')}>Flugbók</button>
-          <button type="button" role="tab" aria-selected={tab === 'vinalisti'} onClick={() => setTab('vinalisti')}>Vinalisti</button>
-          <button type="button" role="tab" aria-selected={tab === 'skilabod'} onClick={() => setTab('skilabod')}>
+          <button type="button" role="tab" aria-selected={tab === 'adgangur'} onClick={() => { setTab('adgangur'); setNote(''); }}>Aðgangur</button>
+          <button type="button" role="tab" aria-selected={tab === 'flugbok'} onClick={() => { setTab('flugbok'); setNote(''); }}>Flugbók</button>
+          <button type="button" role="tab" aria-selected={tab === 'vinalisti'} onClick={() => { setTab('vinalisti'); setNote(''); }}>Vinalisti</button>
+          <button type="button" role="tab" aria-selected={tab === 'skilabod'} onClick={() => { setTab('skilabod'); setNote(''); }}>
             Skilaboð{unread ? ` · ${unread}` : ''}
           </button>
-          <button type="button" role="tab" aria-selected={tab === 'askoranir'} onClick={() => setTab('askoranir')}>Áskoranir</button>
+          <button type="button" role="tab" aria-selected={tab === 'askoranir'} onClick={() => { setTab('askoranir'); setNote(''); }}>Áskoranir</button>
         </div>
         <div className="user-sheet-body">
         {schemaNote && <p className="banner compact" role="status">{schemaNote}</p>}
@@ -419,9 +421,22 @@ export function UserModal({
               <textarea value={paste} onChange={(event) => setPaste(event.target.value)} rows={4} />
             </label>
             <button type="button" onClick={() => void importText(paste, 'flightlog')}>Flytja inn límda skrá</button>
-            <label>Hlaða upp .igc / .csv / .kml
-              <input type="file" accept=".igc,.csv,.kml,text/csv,text/plain,application/vnd.google-earth.kml+xml" onChange={(event) => void onFile(event.target.files?.[0] ?? null, 'igc')} />
-            </label>
+            <div className="file-upload">
+              <span>Hlaða upp .igc / .csv / .kml</span>
+              <label className="file-upload-btn">
+                Velja skrá
+                <input
+                  type="file"
+                  accept=".igc,.csv,.kml,text/csv,text/plain,application/vnd.google-earth.kml+xml"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0] ?? null;
+                    setUploadName(file?.name ?? '');
+                    void onFile(file, 'igc');
+                  }}
+                />
+              </label>
+              <span className="quiet-inline">{uploadName || 'Engin skrá valin'}</span>
+            </div>
             <h3>Skrá flug handvirkt</h3>
             <div className="pair">
               <label>Dagur<input type="date" value={manual.date} onChange={(event) => setManual({ ...manual, date: event.target.value })} /></label>
@@ -598,7 +613,7 @@ export function UserModal({
 
         {tab === 'askoranir' && (
           <section>
-            {!userId && <p className="quiet">Áskoranir birtast hér. Skráðu þig inn til að taka þátt með vinum.</p>}
+            {!userId && tab === 'askoranir' && <p className="quiet">Áskoranir birtast hér. Skráðu þig inn til að taka þátt með vinum.</p>}
             {(['weekly', 'monthly'] as const).map((period) => (
               <div key={period}>
                 <h3>{period === 'weekly' ? 'Vikulegar' : 'Mánaðarlegar'}</h3>
@@ -612,7 +627,7 @@ export function UserModal({
                           void loadChallengeEntries(challenge.id).then((result) => setEntries(result.data));
                         }}>
                           <strong>{challenge.title}</strong>
-                          <span className="quiet-inline">{challenge.description}</span>
+                          <span className="quiet-inline">{publicChallengeText(challenge.description)}</span>
                           <span className="num">Þitt gildi: {metricLabel(challenge.metric, progress)}</span>
                         </button>
                         {userId && (

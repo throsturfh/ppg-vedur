@@ -23,6 +23,7 @@ import type { MapBounds } from '../lib/viewport';
 import { WIND_LEGEND_TICKS, windLegendGradient } from '../lib/windColor';
 import { stationPhotos } from '../lib/pixPhotos';
 import { stationsForMap } from '../lib/mapStations';
+import { stationWindForTime, stationWithDisplayWind } from '../lib/mapWind';
 import type { WindStation } from '../lib/windField';
 import type { PixPhoto, Sector, StationObservation, Status, Takeoff } from '../types';
 import { PhotoCarousel } from './PhotoCarousel';
@@ -114,8 +115,11 @@ export function FlyMap({
   streamField,
   showTo,
   showStations,
-  showStreams,
   pixStationsOnly,
+  showStreams,
+  viewingNow,
+  forecastField,
+  selectedWhen,
   selectedId,
   selectedDir,
   selectedSectors,
@@ -142,8 +146,11 @@ export function FlyMap({
   streamField: WindStation[];
   showTo: boolean;
   showStations: boolean;
-  showStreams: boolean;
   pixStationsOnly: boolean;
+  showStreams: boolean;
+  viewingNow: boolean;
+  forecastField: WindStation[];
+  selectedWhen: string;
   selectedId: string | null;
   selectedDir: number | null;
   selectedSectors: Sector[];
@@ -184,10 +191,10 @@ export function FlyMap({
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
   const dataRef = useRef({
-    spots, stations, streamField, showTo, showStations, showStreams, pixStationsOnly, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
+    spots, stations, streamField, showTo, showStations, pixStationsOnly, showStreams, viewingNow, forecastField, selectedWhen, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
   });
   dataRef.current = {
-    spots, stations, streamField, showTo, showStations, showStreams, pixStationsOnly, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
+    spots, stations, streamField, showTo, showStations, pixStationsOnly, showStreams, viewingNow, forecastField, selectedWhen, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
   };
 
   useEffect(() => {
@@ -386,7 +393,7 @@ export function FlyMap({
     + `#${selectedId ?? ''}:${showTo}:${selectedDir ?? ''}:${radius ? `${radius.lat}:${radius.lon}:${radius.km}` : ''}:${picking}:${theme}`
     + `:rotor:${rotor ? `${rotor.ridgeLat}:${rotor.ridgeLon}:${rotor.reachM}:${rotor.windMs}` : ''}`
     + `:flown:${flownIds.join(',')}`;
-  const stationSig = `${showStations}:${pixStationsOnly}:${stations.map((station) => `${station.id}:${station.windMs}:${station.dirDeg}:${station.tempC}:${station.time}:${station.cameras?.map((camera) => camera.photoUrl).join('+') ?? ''}`).join(',')}`;
+  const stationSig = `${showStations}:${pixStationsOnly}:${viewingNow}:${selectedWhen}:${forecastField.map((item) => `${item.lat}:${item.lon}:${item.windMs}:${item.dirDeg}`).join('|')}:${stations.map((station) => `${station.id}:${station.windMs}:${station.dirDeg}:${station.tempC}:${station.time}:${station.cameras?.map((camera) => camera.photoUrl).join('+') ?? ''}`).join(',')}`;
   const streamSig = streamField.map((station) => `${station.lat}:${station.lon}:${station.windMs}:${station.dirDeg}`).join('|');
 
   useEffect(() => {
@@ -643,13 +650,20 @@ export function FlyMap({
     if (!data.showStations) return;
     const zoom = map.getZoom();
     const now = Date.now();
-    for (const station of stationsForMap(data.stations, data.pixStationsOnly)) {
+    for (const station of stationsForMap(data.stations, data.showStations, data.pixStationsOnly)) {
       const pix = station.kind === 'pixweather' || station.id.startsWith('pix-');
-      if (!pix && station.windMs == null) continue;
-      const stale = isStationStale(station.time, now);
+      const view = stationWindForTime(station, data.viewingNow, data.forecastField);
+      const display = stationWithDisplayWind(station, data.viewingNow, data.forecastField);
+      if (!pix && display.windMs == null && data.viewingNow) continue;
+      const stale = data.viewingNow && isStationStale(station.time, now);
       const webcam = stationHasCamera(station);
       const favorite = data.stationFavorites.includes(station.id);
-      const popup = stationPopup(station, now, favorite);
+      const popup = stationPopup(station, now, favorite, {
+        viewingNow: data.viewingNow,
+        forecastWindMs: view.kind === 'forecast' ? view.windMs : null,
+        forecastDirDeg: view.kind === 'forecast' ? view.dirDeg : null,
+        selectedWhen: data.selectedWhen,
+      });
       if (zoom < 8 && !webcam) {
         const dot = L.circleMarker([station.lat, station.lon], {
           pane: STATION_PANE,
@@ -666,7 +680,7 @@ export function FlyMap({
       } else if (zoom < 8 && webcam) {
         const icon = L.divIcon({
           className: 'wx-icon',
-          html: webcamDotHtml(stale),
+          html: webcamDotHtml(Boolean(stale)),
           iconSize: [18, 18],
           iconAnchor: [9, 9],
         });
@@ -677,7 +691,7 @@ export function FlyMap({
       } else {
         const icon = L.divIcon({
           className: 'wx-icon',
-          html: stationMarkerHtml(station, stale, webcam),
+          html: stationMarkerHtml(display, Boolean(stale), webcam, view.kind === 'forecast'),
           iconSize: webcam ? [58, 18] : [46, 18],
           iconAnchor: [8, 9],
         });

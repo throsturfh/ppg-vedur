@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { flyableCount, formatDayDate, formatWindow } from '../lib/format';
+import { flyableCount, formatDayDate, formatDaylightWindow } from '../lib/format';
 import type { FlightWindowPrefs } from '../lib/flightWindows';
 import type { NotifyPrefs } from '../lib/notify';
 import { daylightLabel, solarDay, twilightLabel } from '../lib/solar';
@@ -26,6 +26,7 @@ export function FluggluggarModal({
   preset,
   override,
   windows,
+  allowNight,
   notify,
   notifyNote,
   onPreset,
@@ -45,6 +46,7 @@ export function FluggluggarModal({
   preset: PresetId;
   override: ThresholdOverride | undefined;
   windows: FlightWindowPrefs;
+  allowNight: boolean;
   notify: NotifyPrefs;
   notifyNote: string;
   onPreset: (preset: PresetId) => void;
@@ -76,7 +78,7 @@ export function FluggluggarModal({
           <div className="flug-head-actions">
             <button type="button" className="ghost" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((value) => !value)}>
               <Gear />
-              Stillingar
+              Flugmörk
             </button>
             <button type="button" onClick={onClose}>Loka</button>
           </div>
@@ -100,8 +102,10 @@ export function FluggluggarModal({
 
         <div className="day-grid">
           {days.map((day) => {
-            const hours = day.from != null && day.to != null ? formatWindow(day.from, day.to) : '—';
             const solar = solarDay(day.day, lat, lon);
+            const hours = day.from != null && day.to != null
+              ? formatDaylightWindow(day.from, day.to, solar.sunriseMin, solar.sunsetMin, allowNight)
+              : '—';
             const twilight = twilightLabel(solar);
             return (
               <button

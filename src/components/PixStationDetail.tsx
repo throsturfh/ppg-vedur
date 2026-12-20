@@ -3,6 +3,7 @@ import { formatMs } from '../lib/format';
 import { observationsOrLatest } from '../lib/pixweather';
 import { stationPhotos } from '../lib/pixPhotos';
 import { formatStationAge } from '../lib/stationAge';
+import { photoHonestyLabel } from '../lib/pixPhotos';
 import type { Theme } from '../lib/theme';
 import type { StationObservation } from '../types';
 import { PhotoCarousel } from './PhotoCarousel';
@@ -28,27 +29,34 @@ export function stationObservationRows(station: StationObservation) {
 export function PixStationDetail({
   station,
   theme,
+  hideName = false,
+  viewingNow = true,
 }: {
   station: StationObservation;
   theme: Theme;
+  hideName?: boolean;
+  viewingNow?: boolean;
 }) {
   const photos = stationPhotos(station);
   const observations = stationObservationRows(station);
+  const latestPhoto = photos[0]?.timestampUtc ?? '';
   return (
     <div className="pix-station-detail">
-      <h3>{station.name}</h3>
+      {!hideName && <h3>{station.name}</h3>}
+      <p className="measure-lead">Mæling{viewingNow ? '' : ', ekki spá'}</p>
       <p className="num">
         {formatMs(station.windMs)} m/s
         {station.dirDeg != null ? ` · ${compassIs(station.dirDeg)} ${Math.round(station.dirDeg)}°` : ''}
         {station.time ? ` · ${formatStationAge(station.time)}` : ''}
       </p>
+      {latestPhoto && <p className="quiet-inline num">{photoHonestyLabel(latestPhoto)}</p>}
       <PhotoCarousel photos={photos} title={station.name} embedded />
       <h3>Nýlegar mælingar</h3>
       <PixReadings rows={observations} />
       <h3>Stöð á korti</h3>
-      <PixStationMiniMap lat={station.lat} lon={station.lon} dirDeg={station.dirDeg} windMs={station.windMs} theme={theme} />
-      <p className="popup-attr">
-        <a href="https://pixweather.io" target="_blank" rel="noreferrer">Gögn og myndir: PIXWeather</a>
+      <PixStationMiniMap lat={station.lat} lon={station.lon} dirDeg={station.dirDeg} windMs={station.windMs} theme={theme} measured />
+      <p className="popup-attr quiet-attr">
+        <a href="https://pixweather.io" target="_blank" rel="noreferrer">PIXWeather</a>
       </p>
     </div>
   );
