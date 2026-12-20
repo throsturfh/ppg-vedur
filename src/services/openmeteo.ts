@@ -130,6 +130,46 @@ async function fetchChunk(spots: SpotRef[]): Promise<Map<string, SpotForecast>> 
   return out;
 }
 
+const WIND_ONLY = ['wind_speed_10m', 'wind_direction_10m'].join(',');
+
+async function fetchWindChunk(spots: SpotRef[]): Promise<Map<string, SpotForecast>> {
+  const url = `${FORECAST}?${new URLSearchParams({
+    latitude: spots.map((spot) => spot.lat.toFixed(4)).join(','),
+    longitude: spots.map((spot) => spot.lon.toFixed(4)).join(','),
+    hourly: WIND_ONLY,
+    wind_speed_unit: 'ms',
+    forecast_days: '4',
+    timezone: 'Atlantic/Reykjavik',
+  })}`;
+  const rows = asRows(await getJson(url));
+  const pool = spots.slice();
+  const out = new Map<string, SpotForecast>();
+  rows.forEach((row, index) => {
+    const lat = num(row.latitude);
+    const lon = num(row.longitude);
+    const spot = lat != null && lon != null ? claimSpot(pool, lat, lon) : spots[index];
+    if (!spot) return;
+    const forecast = parseSurface(row, spot.id);
+    if (forecast) out.set(spot.id, forecast);
+  });
+  return out;
+}
+
+/** Hourly 10 m wind on a grid of Icelandic coordinates, for Vindstraumar away from now. */
+export async function fetchWindForecastGrid(spots: SpotRef[]): Promise<Map<string, SpotForecast>> {
+  const chunks: SpotRef[][] = [];
+  for (let index = 0; index < spots.length; index += 25) chunks.push(spots.slice(index, index + 25));
+  const settled = await Promise.allSettled(chunks.map((chunk) => fetchWindChunk(chunk)));
+  const out = new Map<string, SpotForecast>();
+  for (const item of settled) {
+    if (item.status === 'fulfilled') {
+      for (const [id, forecast] of item.value) out.set(id, forecast);
+    }
+  }
+  if (out.size === 0) throw new Error('Engin vindspá skilaði sér');
+  return out;
+}
+
 export async function fetchSurfaceForecasts(spots: SpotRef[]): Promise<Map<string, SpotForecast>> {
   const chunks: SpotRef[][] = [];
   for (let index = 0; index < spots.length; index += 25) chunks.push(spots.slice(index, index + 25));

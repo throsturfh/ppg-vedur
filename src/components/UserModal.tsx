@@ -268,15 +268,16 @@ export function UserModal({
           <h2 id="user-title">{recovery ? 'Nýtt lykilorð' : userId ? (profile.username || profile.displayName || 'Notandi') : 'Innskráning'}</h2>
           <button type="button" onClick={onClose}>Loka</button>
         </header>
-        {schemaNote && <p className="banner compact" role="status">{schemaNote}</p>}
-        {note && <p className="quiet" role="status">{note}</p>}
-
         {recovery ? (
-          <form className="user-form" onSubmit={(event) => { event.preventDefault(); void submitNewPassword(); }}>
-            <p>Veldu nýtt lykilorð fyrir aðganginn þinn.</p>
-            <PasswordField label="Nýtt lykilorð" value={newPassword} onChange={setNewPassword} autoComplete="new-password" />
-            <button type="submit" disabled={busy}>Vista lykilorð</button>
-          </form>
+          <div className="user-sheet-body">
+            {schemaNote && <p className="banner compact" role="status">{schemaNote}</p>}
+            {note && <p className="quiet" role="status">{note}</p>}
+            <form className="user-form" onSubmit={(event) => { event.preventDefault(); void submitNewPassword(); }}>
+              <p>Veldu nýtt lykilorð fyrir aðganginn þinn.</p>
+              <PasswordField label="Nýtt lykilorð" value={newPassword} onChange={setNewPassword} autoComplete="new-password" />
+              <button type="submit" disabled={busy}>Vista lykilorð</button>
+            </form>
+          </div>
         ) : (
         <>
         <div className="seg user-tabs" role="tablist" aria-label="Notandi">
@@ -288,6 +289,9 @@ export function UserModal({
           </button>
           <button type="button" role="tab" aria-selected={tab === 'askoranir'} onClick={() => setTab('askoranir')}>Áskoranir</button>
         </div>
+        <div className="user-sheet-body">
+        {schemaNote && <p className="banner compact" role="status">{schemaNote}</p>}
+        {note && <p className="quiet" role="status">{note}</p>}
 
         {tab === 'adgangur' && (
           <section>
@@ -708,6 +712,7 @@ export function UserModal({
             )}
           </section>
         )}
+        </div>
         </>
         )}
       </div>

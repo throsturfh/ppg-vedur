@@ -11,6 +11,7 @@ import type { ProfileRow, Shear } from '../lib/profile';
 import { formatDurationMin, type ToFlightStats } from '../lib/flights';
 import type { HourSample, Rating, StationObservation, Status, Takeoff } from '../types';
 import { Star, WindArrow } from './icons';
+import { PIXWEATHER_ICON_SRC } from '../lib/toMarker';
 import { PixStationDetail } from './PixStationDetail';
 import { WindProfile } from './WindProfile';
 
@@ -212,7 +213,10 @@ export function Detail({
 
       {onsitePix && (
         <section className="pix-live">
-          <h3>PIXWeather á staðnum · {onsitePix.name}</h3>
+          <h3 className="pix-live-title">
+            <img className="pix-live-logo" src={PIXWEATHER_ICON_SRC} alt="" width={22} height={22} />
+            PIXWeather á staðnum · {onsitePix.name}
+          </h3>
           {pixLcl != null && <p className="metric-sub num">skýjahæð {pixLcl} m</p>}
           <PixStationDetail station={onsitePix} theme={theme} />
         </section>

@@ -57,7 +57,12 @@ export class WindStreamlines {
   }
 
   setStations(rows: StationObservation[]): void {
-    this.stations = stationsForWind(rows);
+    this.setWindField(stationsForWind(rows));
+  }
+
+  /** Live observations at now, or forecast samples when the time slider is ahead. */
+  setWindField(stations: WindStation[]): void {
+    this.stations = stations;
     this.rebuild();
     this.sync();
   }
