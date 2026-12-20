@@ -27,6 +27,7 @@ export interface Store {
   area: AreaFilter;
   theme: Theme;
   compareForecast: boolean;
+  pixStationsOnly: boolean;
 }
 
 const EMPTY: Store = {
@@ -39,6 +40,7 @@ const EMPTY: Store = {
   area: { ...DEFAULT_AREA, regions: ['allt'] },
   theme: 'dagur',
   compareForecast: true,
+  pixStationsOnly: false,
 };
 
 function validCustom(value: unknown): value is CustomSpot {
@@ -83,7 +85,7 @@ export function migrateOverrides(value: unknown): Store['overrides'] {
 }
 
 function emptyStore(): Store {
-  return { ...EMPTY, overrides: {}, favorites: [], stationFavorites: [], custom: [], area: { ...DEFAULT_AREA, regions: ['allt'] }, theme: 'dagur', compareForecast: true };
+  return { ...EMPTY, overrides: {}, favorites: [], stationFavorites: [], custom: [], area: { ...DEFAULT_AREA, regions: ['allt'] }, theme: 'dagur', compareForecast: true, pixStationsOnly: false };
 }
 
 function read(raw: string | null): Store {
@@ -99,6 +101,7 @@ function read(raw: string | null): Store {
     area: validArea(parsed.area),
     theme: normalizeTheme(parsed.theme),
     compareForecast: parsed.compareForecast !== false,
+    pixStationsOnly: parsed.pixStationsOnly === true,
   };
 }
 

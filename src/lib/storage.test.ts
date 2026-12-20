@@ -52,6 +52,7 @@ describe('loadStore', () => {
     expect(store.overrides.flugmadur).toEqual({ gustMax: 8 });
     expect(store.favorites).toEqual(['listed-hella']);
     expect(store.theme).toBe('dagur');
+    expect(store.pixStationsOnly).toBe(false);
     saveStore(store);
     expect(JSON.parse(memory.get('ppg-vedur-v3') ?? '{}').preset).toBe('flugmadur');
   });
@@ -80,5 +81,19 @@ describe('loadStore', () => {
       setItem: (key: string, value: string) => { memory.set(key, value); },
     });
     expect(loadStore().preset).toBe('kennsla');
+  });
+
+  it('remembers a PIXWeather-only station filter', () => {
+    const memory = new Map<string, string>([
+      ['ppg-vedur-v3', JSON.stringify({ preset: 'flugmadur', pixStationsOnly: true, favorites: [], custom: [] })],
+    ]);
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => memory.get(key) ?? null,
+      setItem: (key: string, value: string) => { memory.set(key, value); },
+    });
+    const store = loadStore();
+    expect(store.pixStationsOnly).toBe(true);
+    saveStore({ ...store, pixStationsOnly: false });
+    expect(JSON.parse(memory.get('ppg-vedur-v3') ?? '{}').pixStationsOnly).toBe(false);
   });
 });

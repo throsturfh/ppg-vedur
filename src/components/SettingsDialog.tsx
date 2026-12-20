@@ -110,7 +110,7 @@ export function SettingsDialog({
   });
 
   return (
-    <div className="modal" role="presentation" onClick={onClose}>
+    <div className="modal settings-modal" role="presentation" onClick={onClose}>
       <div className="sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}>
         <header className="sheet-head">
           <h2 id="settings-title">Stillingar</h2>
@@ -139,7 +139,7 @@ export function SettingsDialog({
               <>
                 <h3>Bæta við flugstað</h3>
                 <p className="quiet">Staðir sem þú bætir við sjást öllum sem nota Veðurglugga. Innskráning þarf til að bæta við.</p>
-                {!signedIn && <p className="quiet">Þú þarft að vera innskráð/ur til að vista nýjan stað.</p>}
+                {!signedIn && <p className="quiet">Þú þarft að skrá þig inn til að vista nýjan stað.</p>}
                 <form onSubmit={(event) => { event.preventDefault(); addSpot(); }}>
                   <label>Nafn<input value={name} onChange={(event) => setName(event.target.value)} /></label>
                   <div className="pair">

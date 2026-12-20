@@ -22,6 +22,8 @@ import { takeoffMarkerBox, takeoffPieSvg } from '../lib/toMarker';
 import type { MapBounds } from '../lib/viewport';
 import { WIND_LEGEND_TICKS, windLegendGradient } from '../lib/windColor';
 import { stationPhotos } from '../lib/pixPhotos';
+import { stationsForMap } from '../lib/mapStations';
+import type { WindStation } from '../lib/windField';
 import type { PixPhoto, Sector, StationObservation, Status, Takeoff } from '../types';
 import { PhotoCarousel } from './PhotoCarousel';
 import { WebcamLightbox } from './WebcamLightbox';
@@ -109,9 +111,11 @@ function relayoutPopup(popup: L.Popup): void {
 export function FlyMap({
   spots,
   stations,
+  streamField,
   showTo,
   showStations,
   showStreams,
+  pixStationsOnly,
   selectedId,
   selectedDir,
   selectedSectors,
@@ -135,9 +139,11 @@ export function FlyMap({
 }: {
   spots: MapSpot[];
   stations: StationObservation[];
+  streamField: WindStation[];
   showTo: boolean;
   showStations: boolean;
   showStreams: boolean;
+  pixStationsOnly: boolean;
   selectedId: string | null;
   selectedDir: number | null;
   selectedSectors: Sector[];
@@ -178,10 +184,10 @@ export function FlyMap({
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
   const dataRef = useRef({
-    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
+    spots, stations, streamField, showTo, showStations, showStreams, pixStationsOnly, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
   });
   dataRef.current = {
-    spots, stations, showTo, showStations, showStreams, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
+    spots, stations, streamField, showTo, showStations, showStreams, pixStationsOnly, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
   };
 
   useEffect(() => {
@@ -199,6 +205,7 @@ export function FlyMap({
     mapRef.current = map;
     const streams = new WindStreamlines(map);
     streams.setTheme(dataRef.current.theme);
+    streams.setWindField(dataRef.current.streamField);
     streamsRef.current = streams;
 
     const LocateControl = L.Control.extend({
@@ -379,15 +386,16 @@ export function FlyMap({
     + `#${selectedId ?? ''}:${showTo}:${selectedDir ?? ''}:${radius ? `${radius.lat}:${radius.lon}:${radius.km}` : ''}:${picking}:${theme}`
     + `:rotor:${rotor ? `${rotor.ridgeLat}:${rotor.ridgeLon}:${rotor.reachM}:${rotor.windMs}` : ''}`
     + `:flown:${flownIds.join(',')}`;
-  const stationSig = `${showStations}:${stations.map((station) => `${station.id}:${station.windMs}:${station.dirDeg}:${station.tempC}:${station.time}:${station.cameras?.map((camera) => camera.photoUrl).join('+') ?? ''}`).join(',')}`;
+  const stationSig = `${showStations}:${pixStationsOnly}:${stations.map((station) => `${station.id}:${station.windMs}:${station.dirDeg}:${station.tempC}:${station.time}:${station.cameras?.map((camera) => camera.photoUrl).join('+') ?? ''}`).join(',')}`;
+  const streamSig = streamField.map((station) => `${station.lat}:${station.lon}:${station.windMs}:${station.dirDeg}`).join('|');
 
   useEffect(() => {
     paint();
   }, [spotSig, stationSig, visible]);
 
   useEffect(() => {
-    streamsRef.current?.setStations(stations);
-  }, [stations]);
+    streamsRef.current?.setWindField(streamField);
+  }, [streamSig, streamField]);
 
   useEffect(() => {
     streamsRef.current?.setEnabled(showStreams);
@@ -635,7 +643,7 @@ export function FlyMap({
     if (!data.showStations) return;
     const zoom = map.getZoom();
     const now = Date.now();
-    for (const station of data.stations) {
+    for (const station of stationsForMap(data.stations, data.pixStationsOnly)) {
       const pix = station.kind === 'pixweather' || station.id.startsWith('pix-');
       if (!pix && station.windMs == null) continue;
       const stale = isStationStale(station.time, now);

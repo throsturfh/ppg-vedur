@@ -272,11 +272,13 @@ export function UserModal({
         {note && <p className="quiet" role="status">{note}</p>}
 
         {recovery ? (
-          <form className="user-form" onSubmit={(event) => { event.preventDefault(); void submitNewPassword(); }}>
-            <p>Veldu nýtt lykilorð fyrir aðganginn þinn.</p>
-            <PasswordField label="Nýtt lykilorð" value={newPassword} onChange={setNewPassword} autoComplete="new-password" />
-            <button type="submit" disabled={busy}>Vista lykilorð</button>
-          </form>
+          <div className="user-sheet-body">
+            <form className="user-form" onSubmit={(event) => { event.preventDefault(); void submitNewPassword(); }}>
+              <p>Veldu nýtt lykilorð fyrir aðganginn þinn.</p>
+              <PasswordField label="Nýtt lykilorð" value={newPassword} onChange={setNewPassword} autoComplete="new-password" />
+              <button type="submit" disabled={busy}>Vista lykilorð</button>
+            </form>
+          </div>
         ) : (
         <>
         <div className="seg user-tabs" role="tablist" aria-label="Notandi">
@@ -288,6 +290,7 @@ export function UserModal({
           </button>
           <button type="button" role="tab" aria-selected={tab === 'askoranir'} onClick={() => setTab('askoranir')}>Áskoranir</button>
         </div>
+        <div className="user-sheet-body">
 
         {tab === 'adgangur' && (
           <section>
@@ -708,6 +711,7 @@ export function UserModal({
             )}
           </section>
         )}
+        </div>
         </>
         )}
       </div>

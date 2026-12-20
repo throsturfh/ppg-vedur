@@ -27,6 +27,6 @@ describe('v11 UI strings and wiring', () => {
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain("vedurgluggi-v18");
+    expect(sw).toContain("vedurgluggi-v19");
   });
 });
