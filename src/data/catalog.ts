@@ -1,4 +1,5 @@
 import { buildSectors, prettyDir } from '../lib/direction';
+import { sectorsFromWedge, wedgeLabel } from '../lib/sharedTakeoffs';
 import type { CustomSpot } from '../lib/storage';
 import type { Takeoff } from '../types';
 import { RAW_TAKEOFFS, type RawTakeoff } from './takeoffs';
@@ -69,6 +70,19 @@ const LISTED: Takeoff[] = [
 export const TAKEOFFS: Takeoff[] = [...RAW_TAKEOFFS.map((row) => rawToTakeoff(row)), ...LISTED];
 
 export function customTakeoff(spot: CustomSpot): Takeoff {
+  if (spot.sectorCenter != null && spot.sectorWidth != null) {
+    return {
+      id: spot.id,
+      name: spot.name,
+      lat: spot.lat,
+      lon: spot.lon,
+      dir: spot.dir,
+      dirLabel: wedgeLabel(spot.sectorCenter, spot.sectorWidth),
+      sectors: sectorsFromWedge(spot.sectorCenter, spot.sectorWidth),
+      note: spot.note,
+      source: 'custom',
+    };
+  }
   return rawToTakeoff(spot, 'custom');
 }
 

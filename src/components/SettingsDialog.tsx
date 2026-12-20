@@ -1,16 +1,11 @@
-import { useState } from 'react';
-import { PRESETS, applyOverride } from '../lib/rating';
+import { useEffect, useState } from 'react';
+import { compassIs } from '../lib/direction';
+import { sectorsFromWedge } from '../lib/sharedTakeoffs';
+import { takeoffPieSvg } from '../lib/toMarker';
 import type { CustomSpot } from '../lib/storage';
 import type { Theme } from '../lib/theme';
-import type { PresetId, ThresholdOverride } from '../types';
-import { InstallSection } from './InstallButton';
 
-const DIRS = ['N', 'NA', 'A', 'SA', 'S', 'SV', 'V', 'NV'] as const;
-
-const PRESET_NAME: Record<PresetId, string> = {
-  kennsla: 'Kennsla',
-  flugmadur: 'Flugmaður',
-};
+type SettingsSection = 'utlit' | 'stadur';
 
 function parseCoord(value: string): number | null {
   const number = Number(value.trim().replace(',', '.'));
@@ -18,47 +13,66 @@ function parseCoord(value: string): number | null {
 }
 
 export function SettingsDialog({
-  preset,
   theme,
-  override,
   custom,
   compareForecast,
-  onPreset,
+  signedIn,
+  userId,
+  pickedLat,
+  pickedLon,
   onTheme,
-  onOverride,
-  onReset,
   onAdd,
   onRemove,
   onCompareForecast,
+  onPickMap,
+  onNeedSignIn,
   onClose,
 }: {
-  preset: PresetId;
   theme: Theme;
-  override: ThresholdOverride | undefined;
   custom: CustomSpot[];
   compareForecast: boolean;
-  onPreset: (preset: PresetId) => void;
+  signedIn: boolean;
+  userId: string | null;
+  pickedLat: number | null;
+  pickedLon: number | null;
   onTheme: (theme: Theme) => void;
-  onOverride: (next: ThresholdOverride) => void;
-  onReset: () => void;
   onAdd: (spot: CustomSpot) => void;
   onRemove: (id: string) => void;
   onCompareForecast: (on: boolean) => void;
+  onPickMap: () => void;
+  onNeedSignIn: () => void;
   onClose: () => void;
 }) {
-  const limits = applyOverride(PRESETS[preset], override);
+  const [section, setSection] = useState<SettingsSection>(pickedLat != null ? 'stadur' : 'utlit');
   const [name, setName] = useState('');
-  const [lat, setLat] = useState('');
-  const [lon, setLon] = useState('');
+  const [lat, setLat] = useState(pickedLat != null ? pickedLat.toFixed(5) : '');
+  const [lon, setLon] = useState(pickedLon != null ? pickedLon.toFixed(5) : '');
   const [note, setNote] = useState('');
-  const [picked, setPicked] = useState<string[]>(['V']);
+  const [center, setCenter] = useState(270);
+  const [width, setWidth] = useState(90);
   const [error, setError] = useState('');
 
-  function setNumber(key: keyof ThresholdOverride, value: number) {
-    onOverride({ ...override, [key]: value });
-  }
+  useEffect(() => {
+    if (pickedLat == null || pickedLon == null) return;
+    setLat(pickedLat.toFixed(5));
+    setLon(pickedLon.toFixed(5));
+    setSection('stadur');
+  }, [pickedLat, pickedLon]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   function addSpot() {
+    if (!signedIn) {
+      setError('Skráðu þig inn til að bæta við flugstað.');
+      onNeedSignIn();
+      return;
+    }
     const latitude = parseCoord(lat);
     const longitude = parseCoord(lon);
     if (!name.trim()) {
@@ -74,8 +88,11 @@ export function SettingsDialog({
       name: name.trim(),
       lat: latitude,
       lon: longitude,
-      dir: picked.join('+'),
+      dir: `${Math.round(center)}/${Math.round(width)}`,
       note: note.trim(),
+      userId: userId ?? undefined,
+      sectorCenter: center,
+      sectorWidth: width,
     });
     setName('');
     setLat('');
@@ -84,101 +101,84 @@ export function SettingsDialog({
     setError('');
   }
 
+  const preview = takeoffPieSvg({
+    sectors: sectorsFromWedge(center, width),
+    status: 'flyable',
+    selected: true,
+    night: theme === 'nott',
+    size: 36,
+  });
+
   return (
     <div className="modal" role="presentation" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}>
+      <div className="sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}>
         <header className="sheet-head">
           <h2 id="settings-title">Stillingar</h2>
           <button type="button" onClick={onClose}>Loka</button>
         </header>
-        <p className="quiet theme-label">Útlit</p>
-        <div className="seg settings-theme" role="group" aria-label="Útlit: Dagur / Nótt">
-          <button type="button" aria-pressed={theme === 'dagur'} onClick={() => onTheme('dagur')}>Dagur</button>
-          <button type="button" aria-pressed={theme === 'nott'} onClick={() => onTheme('nott')}>Nótt</button>
-        </div>
-        <div className="presets settings-presets" role="group" aria-label="Reynsla">
-          {(Object.keys(PRESET_NAME) as PresetId[]).map((id) => (
-            <button key={id} type="button" aria-pressed={preset === id} onClick={() => onPreset(id)}>{PRESET_NAME[id]}</button>
-          ))}
-        </div>
-        <label className="notify-toggle">
-          <input type="checkbox" checked={compareForecast} onChange={(event) => onCompareForecast(event.target.checked)} />
-          Spá vs. raunveruleiki
-        </label>
-        <p className="quiet">Mörk fyrir {PRESET_NAME[preset]}. Þú getur fínstillt mörkin hér.</p>
-        <Slider label="Hámarksvindur" unit="m/s" min={2} max={14} step={0.5} value={limits.windMax} onChange={(value) => setNumber('windMax', value)} />
-        <Slider label="Hámarkshviða" unit="m/s" min={3} max={18} step={0.5} value={limits.gustMax} onChange={(value) => setNumber('gustMax', value)} />
-        <Slider label="Hámarksúrkoma" unit="mm" min={0} max={2} step={0.1} value={limits.precipMax} onChange={(value) => setNumber('precipMax', value)} />
-        <Slider label="Lágmarksfjarlægð í ský" unit="m" min={0} max={600} step={10} value={limits.cloudClearanceMin} onChange={(value) => setNumber('cloudClearanceMin', value)} />
-        <Slider label="Frávik áttar" unit="°" min={0} max={45} step={5} value={limits.dirMarginDeg} onChange={(value) => setNumber('dirMarginDeg', value)} />
-        <button type="button" className="texty" onClick={onReset}>Endurstilla</button>
-
-        <InstallSection />
-
-        <h3>Eigin staður</h3>
-        <form onSubmit={(event) => { event.preventDefault(); addSpot(); }}>
-          <label>Nafn<input value={name} onChange={(event) => setName(event.target.value)} /></label>
-          <div className="pair">
-            <label>Breidd<input inputMode="decimal" value={lat} onChange={(event) => setLat(event.target.value)} /></label>
-            <label>Lengd<input inputMode="decimal" value={lon} onChange={(event) => setLon(event.target.value)} /></label>
-          </div>
-          <fieldset>
-            <legend>Áttir</legend>
-            <div className="dirs">
-              {DIRS.map((dir) => (
-                <label key={dir}>
-                  <input
-                    type="checkbox"
-                    checked={picked.includes(dir)}
-                    onChange={() => setPicked((current) => current.includes(dir) ? current.filter((item) => item !== dir) : [...current, dir])}
-                  />
-                  {dir}
+        <div className="settings-layout">
+          <nav className="settings-nav" aria-label="Stillingar">
+            <button type="button" aria-current={section === 'utlit' ? 'page' : undefined} onClick={() => setSection('utlit')}>Útlit</button>
+            <button type="button" aria-current={section === 'stadur' ? 'page' : undefined} onClick={() => setSection('stadur')}>Bæta við flugstað</button>
+          </nav>
+          <div className="settings-body">
+            {section === 'utlit' && (
+              <>
+                <h3>Útlit</h3>
+                <div className="seg settings-theme" role="group" aria-label="Útlit: Dagur / Nótt">
+                  <button type="button" aria-pressed={theme === 'dagur'} onClick={() => onTheme('dagur')}>Dagur</button>
+                  <button type="button" aria-pressed={theme === 'nott'} onClick={() => onTheme('nott')}>Nótt</button>
+                </div>
+                <label className="notify-toggle">
+                  <input type="checkbox" checked={compareForecast} onChange={(event) => onCompareForecast(event.target.checked)} />
+                  Spá vs. raunveruleiki
                 </label>
-              ))}
-            </div>
-          </fieldset>
-          <label>Athugasemd<input value={note} onChange={(event) => setNote(event.target.value)} /></label>
-          {error && <p className="form-error">{error}</p>}
-          <button type="submit">Vista stað</button>
-        </form>
-        {custom.length > 0 && (
-          <ul className="custom-list">
-            {custom.map((spot) => (
-              <li key={spot.id}>
-                <span>{spot.name}</span>
-                <button type="button" onClick={() => onRemove(spot.id)}>Fjarlægja</button>
-              </li>
-            ))}
-          </ul>
-        )}
+              </>
+            )}
+            {section === 'stadur' && (
+              <>
+                <h3>Bæta við flugstað</h3>
+                <p className="quiet">Staðir sem þú bætir við sjást öllum sem nota Veðurglugga. Innskráning þarf til að bæta við.</p>
+                {!signedIn && <p className="quiet">Þú þarft að vera innskráð/ur til að vista nýjan stað.</p>}
+                <form onSubmit={(event) => { event.preventDefault(); addSpot(); }}>
+                  <label>Nafn<input value={name} onChange={(event) => setName(event.target.value)} /></label>
+                  <div className="pair">
+                    <label>Breidd<input inputMode="decimal" value={lat} onChange={(event) => setLat(event.target.value)} /></label>
+                    <label>Lengd<input inputMode="decimal" value={lon} onChange={(event) => setLon(event.target.value)} /></label>
+                  </div>
+                  <button type="button" className="pill" onClick={onPickMap}>Velja á korti</button>
+                  <label className="slider">
+                    <span>Stefna geira</span>
+                    <span className="num">{compassIs(center)} · {Math.round(center)}°</span>
+                    <input type="range" min={0} max={359} step={1} value={center} onChange={(event) => setCenter(Number(event.target.value))} />
+                  </label>
+                  <label className="slider">
+                    <span>Breidd geira</span>
+                    <span className="num">{Math.round(width)}°</span>
+                    <input type="range" min={20} max={360} step={5} value={width} onChange={(event) => setWidth(Number(event.target.value))} />
+                  </label>
+                  <div className="sector-preview" dangerouslySetInnerHTML={{ __html: preview }} />
+                  <label>Athugasemd<input value={note} onChange={(event) => setNote(event.target.value)} /></label>
+                  {error && <p className="form-error">{error}</p>}
+                  <button type="submit">Vista stað</button>
+                </form>
+                {custom.length > 0 && (
+                  <ul className="custom-list">
+                    {custom.map((spot) => (
+                      <li key={spot.id}>
+                        <span>{spot.name}</span>
+                        {userId && spot.userId === userId && (
+                          <button type="button" onClick={() => onRemove(spot.id)}>Fjarlægja</button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
+          </div>
+        </div>
       </div>
     </div>
-  );
-}
-
-function Slider({
-  label,
-  unit,
-  min,
-  max,
-  step,
-  value,
-  onChange,
-}: {
-  label: string;
-  unit: string;
-  min: number;
-  max: number;
-  step: number;
-  value: number;
-  onChange: (value: number) => void;
-}) {
-  const shown = Number.isInteger(step) ? String(Math.round(value)) : value.toFixed(1).replace('.', ',');
-  return (
-    <label className="slider">
-      <span>{label}</span>
-      <span className="num">{shown} {unit}</span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(event) => onChange(Number(event.target.value))} />
-    </label>
   );
 }

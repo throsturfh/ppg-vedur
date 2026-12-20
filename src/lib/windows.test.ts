@@ -50,4 +50,22 @@ describe('summarizeDays', () => {
     expect(day.workingCount).toBe(0);
     expect(day.topId).toBeNull();
   });
+
+  it('can count night hours and ignore windows shorter than the chosen length', () => {
+    const night = summarizeDays(
+      ['2026-12-18'],
+      [point('a', 2, 'flyable', 4, false), point('a', 3, 'flyable', 4, false)],
+      new Map([['a', 'Esja']]),
+      { allowNight: true, minHours: 2 },
+    );
+    expect(night[0].from).toBe(2);
+    expect(night[0].to).toBe(3);
+    const short = summarizeDays(
+      ['2026-12-18'],
+      [point('a', 11, 'flyable'), point('a', 12, 'flyable')],
+      new Map([['a', 'Esja']]),
+      { minHours: 3 },
+    );
+    expect(short[0].from).toBeNull();
+  });
 });

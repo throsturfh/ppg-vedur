@@ -34,12 +34,12 @@ interface Block {
   hours: number[];
 }
 
-function longest(hours: { hour: number; status: Status }[], minRank: number): Block | null {
+function longest(hours: { hour: number; status: Status }[], minRank: number, minHours = 1): Block | null {
   let best: Block | null = null;
   let run: number[] = [];
   let prev = -100;
   const close = () => {
-    if (!run.length) return;
+    if (run.length < minHours) return;
     if (!best || run.length > best.hours.length) {
       best = { from: run[0], to: run[run.length - 1], hours: run.slice() };
     }
@@ -67,9 +67,16 @@ function dayStatus(points: HourPoint[]): Status {
   return 'unknown';
 }
 
-export function summarizeDays(days: string[], points: HourPoint[], names: Map<string, string>): DaySummary[] {
+export function summarizeDays(
+  days: string[],
+  points: HourPoint[],
+  names: Map<string, string>,
+  opts: { minHours?: number; allowNight?: boolean } = {},
+): DaySummary[] {
+  const minHours = opts.minHours ?? 1;
+  const allowNight = opts.allowNight === true;
   return days.map((day) => {
-    const dayPoints = points.filter((point) => point.day === day && point.daylight);
+    const dayPoints = points.filter((point) => point.day === day && (allowNight || point.daylight));
     const bySpot = new Map<string, HourPoint[]>();
     for (const point of dayPoints) {
       const list = bySpot.get(point.spotId);
@@ -105,8 +112,8 @@ export function summarizeDays(days: string[], points: HourPoint[], names: Map<st
     const status = dayStatus(dayPoints);
     const topPoints = topId ? (bySpot.get(topId) ?? []) : [];
     const ordered = topPoints.slice().sort((a, b) => a.hour - b.hour);
-    const flyBlock = longest(ordered, 2);
-    const block = flyBlock ?? longest(ordered, 1);
+    const flyBlock = longest(ordered, 2, minHours);
+    const block = flyBlock ?? longest(ordered, 1, minHours);
     let bestHour: number | null = block ? block.from : null;
     if (block) {
       const inside = ordered.filter((point) => point.hour >= block.from && point.hour <= block.to);

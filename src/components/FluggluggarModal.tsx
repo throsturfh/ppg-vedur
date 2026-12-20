@@ -1,16 +1,20 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { flyableCount, formatDayDate, formatWindow } from '../lib/format';
+import type { FlightWindowPrefs } from '../lib/flightWindows';
 import type { NotifyPrefs } from '../lib/notify';
 import { daylightLabel, solarDay, twilightLabel } from '../lib/solar';
 import type { DaySummary } from '../lib/windows';
-import type { PresetId } from '../types';
-import { PresetSwitch } from './PresetSwitch';
+import type { PresetId, ThresholdOverride } from '../types';
+import { FlightWindowSettings } from './FlightWindowSettings';
+import { Gear } from './icons';
 
 function dayTone(status: DaySummary['status']): string {
   if (status === 'perfect' || status === 'flyable') return 'flyable';
   if (status === 'marginal') return 'marginal';
   return 'nogo';
 }
+
+export const FLUGGLUGGAR_HELP = 'Sýnir hvenær veður hentar til flugs næstu 7 daga';
 
 export function FluggluggarModal({
   days,
@@ -20,10 +24,14 @@ export function FluggluggarModal({
   lon,
   areaControl,
   preset,
-  windMax,
+  override,
+  windows,
   notify,
   notifyNote,
   onPreset,
+  onOverride,
+  onWindows,
+  onResetLimits,
   onNotify,
   onSelect,
   onClose,
@@ -35,14 +43,20 @@ export function FluggluggarModal({
   lon: number;
   areaControl: ReactNode;
   preset: PresetId;
-  windMax: number;
+  override: ThresholdOverride | undefined;
+  windows: FlightWindowPrefs;
   notify: NotifyPrefs;
   notifyNote: string;
   onPreset: (preset: PresetId) => void;
+  onOverride: (next: ThresholdOverride) => void;
+  onWindows: (next: FlightWindowPrefs) => void;
+  onResetLimits: () => void;
   onNotify: (next: NotifyPrefs) => void;
   onSelect: (day: DaySummary) => void;
   onClose: () => void;
 }) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -55,14 +69,34 @@ export function FluggluggarModal({
     <div className="modal" role="presentation" onClick={onClose}>
       <div className="sheet flug-sheet" role="dialog" aria-modal="true" aria-labelledby="flug-title" onClick={(event) => event.stopPropagation()}>
         <header className="sheet-head">
-          <h2 id="flug-title">Fluggluggar <span>{favoritesOnly ? 'stjörnur' : 'dagsbirta'}</span></h2>
-          <button type="button" onClick={onClose}>Loka</button>
+          <div>
+            <h2 id="flug-title">Fluggluggar <span>{favoritesOnly ? 'stjörnur' : windows.allowNight ? 'allan sólarhringinn' : 'dagsbirta'}</span></h2>
+            <p className="flug-sub">{FLUGGLUGGAR_HELP}</p>
+          </div>
+          <div className="flug-head-actions">
+            <button type="button" className="ghost" aria-expanded={settingsOpen} onClick={() => setSettingsOpen((value) => !value)}>
+              <Gear />
+              Stillingar
+            </button>
+            <button type="button" onClick={onClose}>Loka</button>
+          </div>
         </header>
 
         <div className="flug-controls">
           {areaControl}
-          <PresetSwitch preset={preset} windMax={windMax} onPreset={onPreset} />
         </div>
+
+        {settingsOpen && (
+          <FlightWindowSettings
+            preset={preset}
+            override={override}
+            windows={windows}
+            onPreset={onPreset}
+            onOverride={onOverride}
+            onWindows={onWindows}
+            onReset={onResetLimits}
+          />
+        )}
 
         <div className="day-grid">
           {days.map((day) => {
@@ -98,24 +132,6 @@ export function FluggluggarModal({
             />
             Tilkynna fljúganlega glugga
           </label>
-          <p className="quiet-inline">Lágmarkslengd glugga</p>
-          <div className="seg notify-length" role="group" aria-label="Lágmarkslengd glugga">
-            {([1, 2, 3] as const).map((hours) => (
-              <button
-                key={hours}
-                type="button"
-                aria-pressed={notify.minHours === hours}
-                onClick={() => onNotify({ ...notify, minHours: hours })}
-              >
-                ≥ {hours} klst
-              </button>
-            ))}
-          </div>
-          <p className="quiet-inline">Vakta</p>
-          <div className="seg notify-watch" role="group" aria-label="Vakta reynslu">
-            <button type="button" aria-pressed={notify.watch === 'kennsla'} onClick={() => onNotify({ ...notify, watch: 'kennsla' })}>Kennsla</button>
-            <button type="button" aria-pressed={notify.watch === 'flugmadur'} onClick={() => onNotify({ ...notify, watch: 'flugmadur' })}>Flugmaður</button>
-          </div>
           <p className="quiet notify-note">
             Tilkynningar birtast þegar Veðurgluggi er opinn eða endurhlaðinn. Vafrinn sendir ekki bakgrunnstilkynningar þegar appið er lokað.
           </p>

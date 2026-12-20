@@ -12,6 +12,9 @@ export interface CustomSpot {
   lon: number;
   dir: string;
   note: string;
+  userId?: string;
+  sectorCenter?: number;
+  sectorWidth?: number;
 }
 
 export interface Store {
@@ -51,9 +54,10 @@ function validCustom(value: unknown): value is CustomSpot {
     && Number.isFinite(spot.lon);
 }
 
-/** Keep Kennsla. Every older pilot preset becomes Flugmaður. */
+/** Keep Kennsla and Reyndur. Every older pilot preset becomes Flugmaður. */
 export function migratePreset(value: unknown): PresetId {
-  if (value === 'kennsla') return 'kennsla';
+  if (value === 'kennsla' || value === 'byrjandi') return 'kennsla';
+  if (value === 'reyndur') return 'reyndur';
   return 'flugmadur';
 }
 
@@ -71,10 +75,10 @@ export function migrateOverrides(value: unknown): Store['overrides'] {
   const flugmadur = asOverride(raw.flugmadur)
     ?? asOverride(raw.medal)
     ?? asOverride(raw.midlungs)
-    ?? asOverride(raw.byrjandi)
-    ?? asOverride(raw.lengra)
-    ?? asOverride(raw.reyndur);
+    ?? asOverride(raw.lengra);
   if (flugmadur) next.flugmadur = flugmadur;
+  const reyndur = asOverride(raw.reyndur);
+  if (reyndur) next.reyndur = reyndur;
   return next;
 }
 

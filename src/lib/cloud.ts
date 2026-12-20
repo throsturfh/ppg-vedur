@@ -3,6 +3,8 @@ import { parseChallengeRow, STARTER_CHALLENGES, type ChallengeDef } from './chal
 import { flightVisibility, type FlightRecord } from './flights';
 import { authRedirectUrl } from './authRedirect';
 import { getSupabase, isSchemaMissing, SCHEMA_MISSING_IS } from './supabase';
+import { customSpotFromRow, rowFromCustomSpot } from './sharedTakeoffs';
+import type { CustomSpot } from './storage';
 import type { RemoteUserState } from './userLocal';
 import type { PresetId } from '../types';
 
@@ -430,6 +432,38 @@ export function subscribeNotifications(userId: string, onRow: (row: Notification
       onRow(payload.new as NotificationRow);
     })
     .subscribe();
+}
+
+export async function loadSharedTakeoffs(): Promise<CloudResult<CustomSpot[]>> {
+  const { data, error } = await getSupabase()
+    .from('ppg_shared_takeoffs')
+    .select('*')
+    .order('created_at', { ascending: true });
+  if (error) return fail([], error, 'Ekki tókst að sækja flugstaði.');
+  const spots = (data ?? [])
+    .map((row) => customSpotFromRow(row as Record<string, unknown>))
+    .filter((spot): spot is CustomSpot => spot != null);
+  return ok(spots);
+}
+
+export async function insertSharedTakeoff(spot: CustomSpot, userId: string): Promise<CloudResult<CustomSpot | null>> {
+  const { data, error } = await getSupabase()
+    .from('ppg_shared_takeoffs')
+    .insert(rowFromCustomSpot(spot, userId))
+    .select('*')
+    .maybeSingle();
+  if (error) return fail(null, error, 'Ekki tókst að vista flugstað.');
+  return ok(data ? customSpotFromRow(data as Record<string, unknown>) : spot);
+}
+
+export async function deleteSharedTakeoff(id: string, userId: string): Promise<CloudResult<boolean>> {
+  const { error } = await getSupabase()
+    .from('ppg_shared_takeoffs')
+    .delete()
+    .eq('id', id)
+    .eq('user_id', userId);
+  if (error) return fail(false, error, 'Ekki tókst að fjarlægja flugstað.');
+  return ok(true);
 }
 
 export function flightlogUrl(userId: string): string {

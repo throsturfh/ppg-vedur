@@ -131,7 +131,7 @@ export function mergeRemoteUserState(opts: {
   compareForecast: boolean;
 } {
   const remote = opts.remote;
-  const preset = remote?.pilot_preset === 'kennsla' || remote?.pilot_preset === 'flugmadur'
+  const preset = remote?.pilot_preset === 'kennsla' || remote?.pilot_preset === 'flugmadur' || remote?.pilot_preset === 'reyndur'
     ? remote.pilot_preset
     : opts.localPreset;
   return {
