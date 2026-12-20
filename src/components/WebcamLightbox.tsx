@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useOverlayDismiss } from '../lib/useOverlay';
 import { DialogBar } from './DialogBar';
 
@@ -12,7 +13,7 @@ export function WebcamLightbox({
 }) {
   useOverlayDismiss(true, onClose, 'webcam-lightbox');
 
-  return (
+  const sheet = (
     <div className="modal webcam-lightbox" role="presentation" onClick={onClose}>
       <div className="lightbox-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
         <DialogBar title={title} onClose={onClose} />
@@ -23,4 +24,7 @@ export function WebcamLightbox({
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return sheet;
+  return createPortal(sheet, document.body);
 }

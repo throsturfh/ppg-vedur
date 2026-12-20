@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { filterPhotos, photoHonestyLabel } from '../lib/pixPhotos';
 import { useOverlayDismiss } from '../lib/useOverlay';
 import { DialogBar } from './DialogBar';
@@ -95,7 +96,7 @@ export function PhotoCarousel({
 
   if (embedded) return body;
 
-  return (
+  const sheet = (
     <div className="modal webcam-lightbox pix-carousel-modal" role="presentation" onClick={onClose}>
       <div className="lightbox-sheet pix-carousel-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
         {onClose && <DialogBar title={title} onClose={onClose} />}
@@ -103,4 +104,7 @@ export function PhotoCarousel({
       </div>
     </div>
   );
+
+  if (typeof document === 'undefined') return sheet;
+  return createPortal(sheet, document.body);
 }
