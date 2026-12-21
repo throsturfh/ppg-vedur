@@ -1622,9 +1622,11 @@ legend { color: var(--slate); font-size: 12px; padding: 0 4px; }
 .holfuy-name { display: grid; gap: 1px; min-width: 0; }
 .holfuy-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 720px) {
-  .holfuy-name strong { white-space: normal; overflow-wrap: anywhere; text-overflow: unset; }
+  .holfuy-name strong { white-space: nowrap; }
   .holfuy-thumb { width: 44px; height: 36px; }
   .holfuy-row { grid-template-columns: 44px minmax(0, 1fr) auto auto; gap: 8px; }
+  .holfuy-pie svg { width: 40px; height: 40px; }
+  .holfuy-wind span { display: none; }
 }
 .holfuy-wind { display: inline-flex; align-items: center; gap: 4px; color: var(--ink); font-weight: 700; }
 .holfuy-wind span { color: var(--muted); font-size: 12px; font-weight: 500; }
