@@ -57,6 +57,13 @@ export function windSpeedColor(speed: number): string {
 }
 
 /** Particle stroke: pale cream stays readable on light topo; night calm wind is crisp white. */
+/** Same vedur.is ramp, darkened just enough for small text on a light card. */
+export function windSpeedTextColor(speed: number, night = false): string {
+  if (night && speed <= 2) return '#F8FAFC';
+  if (!night && speed <= 2.5) return '#3F6212';
+  return windSpeedColor(speed);
+}
+
 export function windParticleColor(speed: number, night: boolean): string {
   if (speed <= 2) return night ? '#FFFFFF' : '#F5F7EC';
   return windSpeedColor(speed);

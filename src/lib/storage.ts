@@ -48,7 +48,7 @@ const EMPTY: Store = {
   compareForecast: true,
   pixStationsOnly: false,
   favoritesOnlyMap: false,
-  showPublicWebcams: true,
+  showPublicWebcams: false,
   spotSortMode: 'favorites',
 };
 
@@ -94,12 +94,12 @@ export function migrateOverrides(value: unknown): Store['overrides'] {
 }
 
 function emptyStore(): Store {
-  return { ...EMPTY, overrides: {}, favorites: [], stationFavorites: [], custom: [], area: { ...DEFAULT_AREA, regions: ['allt'] }, theme: 'dagur', compareForecast: true, pixStationsOnly: false, favoritesOnlyMap: false, showPublicWebcams: true, spotSortMode: 'favorites' };
+  return { ...EMPTY, overrides: {}, favorites: [], stationFavorites: [], custom: [], area: { ...DEFAULT_AREA, regions: ['allt'] }, theme: 'dagur', compareForecast: true, pixStationsOnly: false, favoritesOnlyMap: false, showPublicWebcams: false, spotSortMode: 'favorites' };
 }
 
 function read(raw: string | null): Store {
   if (!raw) return emptyStore();
-  const parsed = JSON.parse(raw) as Partial<Store> & { preset?: string };
+  const parsed = JSON.parse(raw) as Partial<Store> & { preset?: string; webcamLayerV18?: boolean };
   return {
     preset: migratePreset(parsed.preset),
     overrides: migrateOverrides(parsed.overrides),
@@ -112,7 +112,7 @@ function read(raw: string | null): Store {
     compareForecast: parsed.compareForecast !== false,
     pixStationsOnly: parsed.pixStationsOnly === true,
     favoritesOnlyMap: parsed.favoritesOnlyMap === true,
-    showPublicWebcams: parsed.showPublicWebcams !== false,
+    showPublicWebcams: parsed.showPublicWebcams === true && parsed.webcamLayerV18 === true,
     spotSortMode: normalizeSpotSortMode(parsed.spotSortMode),
   };
 }
@@ -131,5 +131,5 @@ export function loadStore(): Store {
 }
 
 export function saveStore(store: Store): void {
-  localStorage.setItem(KEY, JSON.stringify(store));
+  localStorage.setItem(KEY, JSON.stringify({ ...store, webcamLayerV18: true }));
 }

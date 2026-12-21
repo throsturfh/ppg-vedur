@@ -33,6 +33,24 @@ Ef einhver þáttur fellur verður staðan rauð. Ef einhver þáttur er á mör
 - Skýjahæð er reiknuð sem `(hiti − daggarmark) × 125` metrar. Daggarmark er aðeins notað í þetta.
 - Ef skýjahula er undir 20 % telst himinn heiðskír og skýjaþáttur stenst.
 
+## Vindur eftir hæð
+
+Jaðarlag yfir sléttlendi á norðurhveli er reiknað út frá 10 m vindi með línulegri brúun milli þessara hæða yfir jörð:
+
+| Hæð yfir jörð | Áttarvik réttsælis | Margfeldi hraða |
+| --- | ---: | ---: |
+| 10 m | +0° | 1,00 |
+| 100 m | +10° | 1,65 |
+| 200 m | +15° | 2,00 |
+| 300 m | +20° | 2,10 |
+| 400 m | +22° | 2,20 |
+| 500 m | +25° | 2,25 |
+| 600 m | +26° | 2,30 |
+| 800 m | +28° | 2,40 |
+| 1.000 m | +30° | 2,50 |
+
+Yfir 1.000 m helst hámarkið +30° og 2,50× nema þrýstiflatar liggi fyrir. Þá er blandað inn í 850/800 hPa vind svo sniðið jafnast ofan 1.000–1.500 m.
+
 ## Vindur, hviða og átt
 
 - Vindur ≤ græn mörk: grænn þáttur.
@@ -57,11 +75,19 @@ Ef einhver þáttur fellur verður staðan rauð. Ef einhver þáttur er á mör
 
 Rótorviðvörun birtist þegar:
 
-- vindur er að minnsta kosti 4 m/s
+- vindur við jörð er að minnsta kosti 4 m/s
 - hryggur upp í vindinn er að minnsta kosti 120 m yfir tökustað
-- sýni eru tekin 0,5–6 km upp í vindinn
+- sýni eru tekin 0,5–6 km upp í vindinn á níu geislum, ±48° um vindátt, svo allur hryggurinn eða fjalllendið upp í vindinn sé tekið með
+- hryggvindur er metinn úr jaðarlagssniðinu í hæð hryggjar
 
-Drægni rótors er `H × clamp(5 + (v − 4) × 0,7, 5, 12)` metrar. Breidd gangs er `clamp(H × 3, 500, 1800)` metrar.
+Fjallabylgjur verða marktækar þegar þvervindur á hrygg er um `≥ 8 m/s` og sterkastar við `≥ 13 m/s`, sérstaklega þegar átt er innan ~30° frá þverstefnu hryggjar. Bylgjulengd er `λ ≈ 2πU / N` og Scorer-tala `l² ≈ N²/U²`, með `N ≈ 0,012 s⁻¹` þegar hitastigull vantar.
+
+Svæðið er þrjú mjúk, hálfgagnsæ lög hlémegin við allan hrygginn:
+- rautt **Rótor** næst hryggnum þegar hryggvindur nægir í rótor
+- gult **Fjallabylgjur** lengra undan eða við miðlungs hryggvind
+- ljósgrænt **Vægar bylgjur** þar sem áhrifa getur gætt án hættu
+
+Drægni fylgir hryggvindi, hæð hindrunar og bylgjulengd. Venjulegur rótor nær að minnsta kosti `1,0 × H` yfir næsta land; sterkur rótor `1,5–2,0 × H`.
 
 ## Stöðvaaldur
 
@@ -101,7 +127,7 @@ Drægni rótors er `H × clamp(5 + (v − 4) × 0,7, 5, 12)` metrar. Breidd gang
 ## Vefmyndavélar
 
 - Vegagerðarvélar eru áfram á veðurstöðvum.
-- Aðrar opinberar vélar, svo sem skíðasvæði og Snerpa, birtast sem sér merki þegar lagið `Vefmyndavélar` er kveikt.
+- Aðrar opinberar vélar, svo sem skíðasvæði og Snerpa, birtast sem sér merki þegar lagið `Vefmyndavélar` er kveikt. Lagið er slökkt sjálfgefið.
 - Hafnar- og sjávarútvegsvélar eru ekki teknar með.
 - Mynd eða streymi hleðst aðeins þegar smellt er á merki.
 

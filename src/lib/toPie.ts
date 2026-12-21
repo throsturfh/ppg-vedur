@@ -1,6 +1,9 @@
 import { directionMatch } from './direction';
 import type { Sector } from '../types';
 
+/** Approved option-2 needle is drawn on a 90 px pie radius. */
+export const NEEDLE_REF_RADIUS = 90;
+
 export function polar(cx: number, cy: number, radius: number, bearing: number): [number, number] {
   const rad = (bearing * Math.PI) / 180;
   return [cx + radius * Math.sin(rad), cy - radius * Math.cos(rad)];
@@ -17,22 +20,37 @@ export function wedgePath(cx: number, cy: number, radius: number, sector: Sector
   return `M ${cx} ${cy} L ${start[0].toFixed(2)} ${start[1].toFixed(2)} A ${radius} ${radius} 0 ${large} 1 ${end[0].toFixed(2)} ${end[1].toFixed(2)} Z`;
 }
 
-/** Compass needle that widens from the centre toward the rim, pointing where the wind comes from. */
+function rotateLocal(cx: number, cy: number, scale: number, fromDeg: number, x: number, y: number): [number, number] {
+  const theta = ((fromDeg - 90) * Math.PI) / 180;
+  const xr = x * Math.cos(theta) - y * Math.sin(theta);
+  const yr = x * Math.sin(theta) + y * Math.cos(theta);
+  return [cx + xr * scale, cy + yr * scale];
+}
+
+function pathFromLocal(cx: number, cy: number, scale: number, fromDeg: number, points: Array<[number, number]>): string {
+  return points.map((point, index) => {
+    const [sx, sy] = rotateLocal(cx, cy, scale, fromDeg, point[0], point[1]);
+    return `${index === 0 ? 'M' : 'L'} ${sx.toFixed(2)} ${sy.toFixed(2)}`;
+  }).join(' ') + ' Z';
+}
+
+/**
+ * Approved TO-kaka arrow, option 2: compass needle that tapers from the hub
+ * toward a filled head at the rim, pointing where the wind comes from.
+ * Geometry matches uploads/to-kaka-orvar.svg on a 90 px radius pie.
+ */
+export function compassNeedlePaths(cx: number, cy: number, radius: number, fromDeg: number): { shaft: string; head: string } {
+  const scale = radius / NEEDLE_REF_RADIUS;
+  return {
+    shaft: pathFromLocal(cx, cy, scale, fromDeg, [[0, -6], [64, -3.2], [64, 3.2], [0, 6]]),
+    head: pathFromLocal(cx, cy, scale, fromDeg, [[83, 0], [59, -12], [64, 0], [59, 12]]),
+  };
+}
+
+/** Combined option-2 needle path, kept for callers that expect a single `d`. */
 export function wideningNeedlePath(cx: number, cy: number, radius: number, fromDeg: number): string {
-  const tip = polar(cx, cy, radius, fromDeg);
-  const left = polar(cx, cy, radius * 0.18, fromDeg - 90);
-  const right = polar(cx, cy, radius * 0.18, fromDeg + 90);
-  const midLeft = polar(cx, cy, radius * 0.55, fromDeg - 18);
-  const midRight = polar(cx, cy, radius * 0.55, fromDeg + 18);
-  return [
-    `M ${cx} ${cy}`,
-    `L ${left[0].toFixed(2)} ${left[1].toFixed(2)}`,
-    `L ${midLeft[0].toFixed(2)} ${midLeft[1].toFixed(2)}`,
-    `L ${tip[0].toFixed(2)} ${tip[1].toFixed(2)}`,
-    `L ${midRight[0].toFixed(2)} ${midRight[1].toFixed(2)}`,
-    `L ${right[0].toFixed(2)} ${right[1].toFixed(2)}`,
-    'Z',
-  ].join(' ');
+  const { shaft, head } = compassNeedlePaths(cx, cy, radius, fromDeg);
+  return `${shaft} ${head}`;
 }
 
 export function needleTone(dir: number | null, sectors: Sector[], marginDeg = 0): 'in' | 'out' | 'none' {
@@ -42,7 +60,7 @@ export function needleTone(dir: number | null, sectors: Sector[], marginDeg = 0)
 }
 
 export function needleColor(tone: 'in' | 'out' | 'none'): string {
-  if (tone === 'in') return '#16A34A';
-  if (tone === 'out') return '#DC2626';
+  if (tone === 'in') return '#34D17A';
+  if (tone === 'out') return '#F0645F';
   return '#94A3B8';
 }

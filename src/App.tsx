@@ -224,6 +224,7 @@ export default function App() {
   const [flights, setFlights] = useState<FlightRecord[]>(localUser.current.flights);
   const [profile, setProfile] = useState<LocalProfile>(localUser.current.profile);
   const [pixOpen, setPixOpen] = useState(false);
+  const [pixStationId, setPixStationId] = useState<string | null>(null);
   const [menuDismiss, setMenuDismiss] = useState(0);
   const [userOpen, setUserOpen] = useState(false);
   const [userTab, setUserTab] = useState<'adgangur' | 'flugbok' | 'vinalisti' | 'skilabod' | 'askoranir'>('adgangur');
@@ -676,6 +677,8 @@ export default function App() {
       windMs: selectedSample?.wind ?? null,
       fromDeg: selectedSample?.dir ?? null,
       samples: elevationProfile.samples,
+      profileRows,
+      tempC: selectedSample?.temp ?? null,
     })
     : null;
   const liveMeasuredMs = selected && viewingNow
@@ -854,7 +857,7 @@ export default function App() {
             Fluggluggar
             {windowCount > 0 && <span className="flug-badge num">{windowCount}</span>}
           </button>
-          <button type="button" className="flug-btn" onClick={() => { closeFloatingMenus(); setPixOpen(true); }}>PIXWeather</button>
+          <button type="button" className="flug-btn" onClick={() => { closeFloatingMenus(); setPixStationId(null); setPixOpen(true); }}>PIXWeather</button>
           <div className="header-user-wrap">
             <button
               type="button"
@@ -1132,6 +1135,7 @@ export default function App() {
           solar={solar}
           disagree={modelsDisagree(models)}
           onHour={setHour}
+          onDay={setDay}
           onToggleFavorite={() => { if (selected) toggleFavorite(selected.id); }}
           rows={profileRows}
           shear={shear}
@@ -1142,8 +1146,11 @@ export default function App() {
           rotorReady={selectedRotor != null}
           onShowRotor={showRotor}
           onsitePix={selectedPix}
-          viewingNow={viewingNow}
-          selectedWhen={selectedWhen}
+          onOpenPix={() => {
+            if (!selectedPix) return;
+            setPixStationId(selectedPix.id);
+            setPixOpen(true);
+          }}
           theme={theme}
           compareOn={compareForecast}
           onToggleCompare={() => setCompareForecast((value) => !value)}
@@ -1237,12 +1244,14 @@ export default function App() {
 
       {pixOpen && (
         <PixWeatherView
+          key={pixStationId ?? 'pix-list'}
           stations={stations}
           favorites={pixFavorites}
           theme={theme}
           takeoffs={spots}
+          initialStationId={pixStationId}
           onToggleFavorite={togglePixFavorite}
-          onClose={() => setPixOpen(false)}
+          onClose={() => { setPixOpen(false); setPixStationId(null); }}
         />
       )}
 

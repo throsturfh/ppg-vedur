@@ -13,14 +13,14 @@ describe('v13 UI strings and wiring', () => {
     expect(settings).not.toContain('innskráð/ur');
   });
 
-  it('places the PIXWeather logo beside the on-site heading', () => {
-    expect(detail).toContain('pix-live-logo');
+  it('places the PIXWeather logo in the takeoff header when a station is on site', () => {
+    expect(detail).toContain('pix-header-btn');
     expect(detail).toContain('PIXWEATHER_ICON_SRC');
-    expect(detail).toContain('PIXWeather á staðnum');
+    expect(detail).not.toContain('PIXWeather á staðnum');
   });
 
-  it('keeps the takeoff PIXWeather camera in the same detail sheet as the heading', () => {
-    expect(detail).toContain('PixStationDetail');
+  it('keeps the takeoff detail sheet and opens PIXWeather from the header', () => {
+    expect(detail).toContain('onOpenPix');
     expect(toDetail).toContain('to-detail-sheet');
   });
 
@@ -46,6 +46,6 @@ describe('v13 UI strings and wiring', () => {
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain('vedurgluggi-v23');
+    expect(sw).toContain('vedurgluggi-v24');
   });
 });

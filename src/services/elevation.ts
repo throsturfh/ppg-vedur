@@ -1,6 +1,7 @@
-import { elevationCacheKey, upwindSamplePoints, type ElevationSample } from '../lib/rotor';
+import { elevationCacheKey, massifSamplePoints, type ElevationSample } from '../lib/rotor';
 
 const ELEVATION = 'https://api.open-meteo.com/v1/elevation';
+const CHUNK = 100;
 
 export interface ElevationProfile {
   takeoffElevationM: number;
@@ -21,18 +22,23 @@ function readElevations(data: unknown, count: number): number[] {
 }
 
 async function fetchElevations(points: { lat: number; lon: number }[]): Promise<number[]> {
-  const lat = points.map((point) => point.lat.toFixed(5)).join(',');
-  const lon = points.map((point) => point.lon.toFixed(5)).join(',');
-  const response = await fetch(`${ELEVATION}?latitude=${lat}&longitude=${lon}`);
-  if (!response.ok) throw new Error(`Open-Meteo ${response.status}`);
-  return readElevations(await response.json(), points.length);
+  const elevations: number[] = [];
+  for (let index = 0; index < points.length; index += CHUNK) {
+    const slice = points.slice(index, index + CHUNK);
+    const lat = slice.map((point) => point.lat.toFixed(5)).join(',');
+    const lon = slice.map((point) => point.lon.toFixed(5)).join(',');
+    const response = await fetch(`${ELEVATION}?latitude=${lat}&longitude=${lon}`);
+    if (!response.ok) throw new Error(`Open-Meteo ${response.status}`);
+    elevations.push(...readElevations(await response.json(), slice.length));
+  }
+  return elevations;
 }
 
 export function cachedElevationProfile(spotId: string, dirDeg: number): ElevationProfile | null {
   return cache.get(elevationCacheKey(spotId, dirDeg)) ?? null;
 }
 
-/** Fetch TO + upwind elevations once per takeoff and 16-point wind bucket. */
+/** Fetch TO + upwind massif elevations once per takeoff and 16-point wind bucket. */
 export async function loadElevationProfile(
   spotId: string,
   lat: number,
@@ -45,7 +51,7 @@ export async function loadElevationProfile(
   const pending = inflight.get(key);
   if (pending) return pending;
   const request = (async () => {
-    const upwind = upwindSamplePoints(lat, lon, fromDeg);
+    const upwind = massifSamplePoints(lat, lon, fromDeg);
     const elevations = await fetchElevations([{ lat, lon }, ...upwind]);
     const profile: ElevationProfile = {
       takeoffElevationM: elevations[0] ?? 0,

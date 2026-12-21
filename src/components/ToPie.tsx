@@ -1,4 +1,4 @@
-import { needleColor, needleTone, wedgePath, wideningNeedlePath } from '../lib/toPie';
+import { compassNeedlePaths, needleColor, needleTone, wedgePath } from '../lib/toPie';
 import type { Sector } from '../types';
 
 export function ToPie({
@@ -24,6 +24,8 @@ export function ToPie({
   const wedges = showSlice && sectors.length
     ? sectors.map((sector) => wedgePath(cx, cy, radius - 4, sector))
     : [];
+  const needle = dir != null ? compassNeedlePaths(cx, cy, radius, dir) : null;
+  const fill = needleColor(tone === 'none' ? 'none' : tone);
   return (
     <svg className="to-pie-chart" viewBox={`${-pad} ${-pad} ${size + pad * 2} ${size + pad * 2}`} width={size} height={size} role="img" aria-label="Vindátt á TO-köku">
       <circle cx={cx} cy={cy} r={radius} fill={night ? '#0F172A' : '#0B1220'} stroke={night ? '#334155' : '#1E293B'} strokeWidth="2" />
@@ -41,8 +43,11 @@ export function ToPie({
           </text>
         );
       })}
-      {dir != null && (
-        <path d={wideningNeedlePath(cx, cy, radius - (compact ? 4 : 8), dir)} fill={needleColor(tone === 'none' ? 'none' : tone)} />
+      {needle && (
+        <>
+          <path d={needle.shaft} fill={fill} />
+          <path d={needle.head} fill={fill} />
+        </>
       )}
       <circle cx={cx} cy={cy} r={hub} fill="#F8FAFC" />
     </svg>

@@ -12,6 +12,7 @@ export function PixWeatherView({
   favorites,
   theme,
   takeoffs = [],
+  initialStationId = null,
   onToggleFavorite,
   onClose,
 }: {
@@ -19,6 +20,7 @@ export function PixWeatherView({
   favorites: string[];
   theme: Theme;
   takeoffs?: Takeoff[];
+  initialStationId?: string | null;
   onToggleFavorite: (id: string) => void;
   onClose: () => void;
 }) {
@@ -27,7 +29,7 @@ export function PixWeatherView({
     [stations],
   );
   const [onlyFav, setOnlyFav] = useState(favorites.length > 0);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialStationId);
   const visible = onlyFav ? pix.filter((station) => favorites.includes(station.id) || favorites.includes(station.shortName ?? '')) : pix;
   const selected = pix.find((station) => station.id === selectedId) ?? null;
   useOverlayDismiss(true, () => {
