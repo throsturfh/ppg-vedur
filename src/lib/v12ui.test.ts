@@ -43,6 +43,6 @@ describe('v12 UI strings and wiring', () => {
     expect(PRESETS.flugmadur.gustMax).toBe(11.5);
     expect(sectorsFromWedge(270, 90)).toEqual([{ start: 225, end: 315 }]);
     expect(spotsToMigrate([{ id: 'custom-1', name: 'A', lat: 64, lon: -21, dir: 'V', note: '' }], [])).toHaveLength(1);
-    expect(sw).toContain('vedurgluggi-v23');
+    expect(sw).toContain('vedurgluggi-v24');
   });
 });

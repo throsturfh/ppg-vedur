@@ -57,7 +57,8 @@ describe('v14 UI strings and wiring', () => {
   });
 
   it('keeps PIXWeather attribution without repeating the station name in takeoff detail', () => {
-    expect(detail).toContain('hideName');
+    expect(detail).toContain('pix-header-btn');
+    expect(detail).not.toContain('PIXWeather á staðnum');
     expect(pixDetail).toContain('hideName');
     expect(pixDetail).toContain('PIXWeather');
     expect(pixDetail).not.toContain('Gögn og myndir: PIXWeather');
@@ -101,6 +102,6 @@ describe('v14 UI strings and wiring', () => {
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain('vedurgluggi-v23');
+    expect(sw).toContain('vedurgluggi-v24');
   });
 });

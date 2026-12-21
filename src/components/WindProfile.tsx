@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { compassIs } from '../lib/direction';
 import { formatM, formatMs } from '../lib/format';
 import type { ProfileRow, Shear } from '../lib/profile';
 import { LineChart, speedTicks } from './LineChart';
@@ -15,6 +17,8 @@ export function WindProfile({
   failed: boolean;
 }) {
   const maxSpeed = Math.max(1, ...(rows ?? []).map((row) => row.speed ?? 0));
+  const [picked, setPicked] = useState<number | null>(null);
+  const row = picked != null ? rows?.[picked] ?? null : null;
   return (
     <section className="profile">
       <header>
@@ -31,24 +35,33 @@ export function WindProfile({
             height={260}
             xLabel="m/s"
             yLabel="Hæð"
+            ariaLabel="Vindur eftir hæð"
+            selectedIndex={picked}
+            onPointClick={(hit) => setPicked(hit.index)}
             xTicks={speedTicks(maxSpeed)}
             yTicks={[0, 300, 600, 1000, 1500, 2000].map((value) => ({ value, label: `${formatM(value)} m` }))}
             series={[{
               id: 'wind',
               color: '#38BDF8',
-              points: rows.map((row) => ({ x: row.speed ?? 0, y: row.altitudeM })),
+              points: rows.map((item) => ({ x: item.speed ?? 0, y: item.altitudeM })),
             }]}
           />
-          <ul className="profile-legend">
-            {rows.map((row) => (
-              <li key={row.altitudeM} className={row.belowSite ? 'below' : undefined} title={row.detail}>
-                <span className="num">{row.altitudeM === 0 ? '0 m' : `${formatM(row.altitudeM)} m`}</span>
-                <strong className="num">{formatMs(row.speed)} m/s</strong>
-                {row.direction != null ? <WindArrow deg={row.direction} size={13} /> : <span>—</span>}
-                {row.belowSite && <span className="below-note">neðan staðar</span>}
-              </li>
-            ))}
-          </ul>
+          {row && (
+            <p className="chart-readout num" role="status">
+              {row.altitudeM === 0 ? '0 m' : `${formatM(row.altitudeM)} m`}
+              {' · '}
+              {formatMs(row.speed)} m/s
+              {row.direction != null && (
+                <>
+                  {' · '}
+                  <WindArrow deg={row.direction} size={13} />
+                  {' '}
+                  {compassIs(row.direction)} {Math.round(row.direction)}°
+                </>
+              )}
+              {row.belowSite ? ' · neðan staðar' : ''}
+            </p>
+          )}
         </>
       )}
     </section>

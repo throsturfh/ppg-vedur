@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { formatMs } from '../lib/format';
 import { knotsToMs } from '../lib/pixweather';
 import { availableRangeLabel, inPeriodWindow, type ChartPeriod } from '../lib/chartPeriod';
+import { stationPhotos } from '../lib/pixPhotos';
+import { windSpeedColor } from '../lib/windColor';
 import type { PixObservation, Sector, StationObservation } from '../types';
-import { LineChart, speedTicks } from './LineChart';
+import { LineChart, speedTicks, valueTicks } from './LineChart';
 import { PeriodSelect } from './PeriodSelect';
 import { ToPie } from './ToPie';
 
@@ -15,6 +18,17 @@ function chartTickIndexes(length: number): number[] {
   return ticks;
 }
 
+function trendMark(current: number | null, previous: number | null): string {
+  if (current == null || previous == null) return '';
+  if (current > previous + 0.05) return ' ↑';
+  if (current < previous - 0.05) return ' ↓';
+  return ' →';
+}
+
+function pressureOf(row: PixObservation): number | null {
+  return row.pressureQnhHpa ?? row.pressureHpa;
+}
+
 export function HolfuyStationRow({
   station,
   sectors = [],
@@ -25,22 +39,30 @@ export function HolfuyStationRow({
   onPick?: () => void;
 }) {
   const speed = station.windMs;
+  const photo = stationPhotos(station)[0];
+  const thumb = photo?.thumbnailUrl || photo?.photoUrl || '';
+  const [broken, setBroken] = useState(false);
   const body = (
     <>
-      <span className="holfuy-pie">
-        <ToPie sectors={sectors} dir={station.dirDeg} size={72} showSlice={sectors.length > 0} />
+      <span className="holfuy-thumb" aria-hidden={!thumb || broken}>
+        {thumb && !broken ? (
+          <img src={thumb} alt="" onError={() => setBroken(true)} />
+        ) : (
+          <span className="holfuy-thumb-placeholder" />
+        )}
       </span>
-      <span className="holfuy-main">
-        <span className="holfuy-name">
-          <strong>{station.name}</strong>
-          <span className="quiet-inline num">
-            {station.tempC == null ? '—' : `${formatMs(station.tempC)} °C`}
-          </span>
+      <span className="holfuy-name">
+        <strong>{station.name}</strong>
+        <span className="quiet-inline num">
+          {station.tempC == null ? '—' : `${formatMs(station.tempC)} °C`}
         </span>
-        <span className="holfuy-wind num">
-          <strong>{formatMs(speed)}</strong>
-          <span>m/s</span>
-        </span>
+      </span>
+      <span className="holfuy-pie">
+        <ToPie sectors={sectors} dir={station.dirDeg} size={56} showSlice={sectors.length > 0} />
+      </span>
+      <span className="holfuy-wind num" style={speed == null ? undefined : { color: windSpeedColor(speed) }}>
+        <strong>{formatMs(speed)}</strong>
+        <span>m/s</span>
       </span>
     </>
   );
@@ -64,18 +86,40 @@ export function PixReadings({
   const ordered = rows.slice().sort((a, b) => Date.parse(a.timestampUtc) - Date.parse(b.timestampUtc));
   const filtered = ordered.filter((row) => inPeriodWindow(row.timestampUtc, period));
   const shown = filtered.length ? filtered : ordered;
+  const [windPick, setWindPick] = useState<number | null>(null);
+  const [wxPick, setWxPick] = useState<number | null>(null);
   if (!rows.length) return <p className="quiet">Engar nýlegar mælingar.</p>;
   const speeds = shown.map((row) => knotsToMs(row.windSpeedKts) ?? 0);
   const gusts = shown.map((row) => knotsToMs(row.windGustKts));
+  const temps = shown.map((row) => row.temperatureC).filter((value): value is number => value != null);
+  const pressures = shown.map(pressureOf).filter((value): value is number => value != null);
   const range = availableRangeLabel(rows.map((row) => row.timestampUtc));
+  const latest = shown[shown.length - 1];
+  const previous = shown[shown.length - 2];
+  const windRow = windPick != null ? shown[windPick] : null;
+  const wxRow = wxPick != null ? shown[wxPick] : null;
+  const tempMin = temps.length ? Math.min(...temps) : 0;
+  const tempMax = temps.length ? Math.max(...temps) : 1;
+  const pressureMin = pressures.length ? Math.min(...pressures) : 980;
+  const pressureMax = pressures.length ? Math.max(...pressures) : 1030;
   return (
     <div className="pix-history">
       <div className="hours-head pix-history-head">
+        <div className="chart-heading">
+          <h3>Vindur og hviður (m/s)</h3>
+          <p className="chart-legend">
+            <span><i className="legend-wind" /> Vindur</span>
+            <span><i className="legend-gust legend-gust-dash" /> Hviða</span>
+          </p>
+        </div>
         <PeriodSelect value={period} onChange={onPeriod} />
       </div>
       {range && (shown.length < rows.length || period !== 'today') && <p className="quiet-inline">{range}</p>}
       <LineChart
         height={220}
+        ariaLabel="Vindur og hviður"
+        selectedX={windPick}
+        onPointClick={(hit) => setWindPick(hit.index)}
         xTicks={chartTickIndexes(shown.length).map((index) => ({
           value: index,
           label: shown[index]?.timestampUtc.slice(11, 16) ?? '',
@@ -86,16 +130,59 @@ export function PixReadings({
           { id: 'gust', color: '#FBBF24', dashed: true, points: shown.map((row, index) => ({ x: index, y: knotsToMs(row.windGustKts) })) },
         ]}
       />
-      <ul className="pix-history-meta">
-        {shown.slice(-6).map((row) => (
-          <li key={`${row.timestampUtc}-${row.windSpeedKts}`} className="num">
-            {row.timestampUtc.slice(11, 16)}
+      {windRow && (
+        <p className="chart-readout num" role="status">
+          {windRow.timestampUtc.slice(11, 16)}
+          {' · '}
+          {formatMs(knotsToMs(windRow.windSpeedKts))} m/s
+          {' · hviða '}
+          {formatMs(knotsToMs(windRow.windGustKts))} m/s
+        </p>
+      )}
+      <div className="hours-head pix-history-head pix-wx-head">
+        <div className="chart-heading">
+          <h3>Hiti (°C) og loftþrýstingur (hPa)</h3>
+          <p className="chart-legend">
+            <span><i className="legend-temp" /> Hiti</span>
+            <span><i className="legend-pressure" /> Loftþrýstingur</span>
+          </p>
+        </div>
+        {latest && (
+          <p className="chart-latest num">
+            {latest.temperatureC == null ? '—' : `${formatMs(latest.temperatureC)} °C${trendMark(latest.temperatureC, previous?.temperatureC ?? null)}`}
             {' · '}
-            {row.temperatureC == null ? '—' : `${formatMs(row.temperatureC)} °C`}
-            {row.pressureQnhHpa == null && row.pressureHpa == null ? '' : ` · ${formatMs(row.pressureQnhHpa ?? row.pressureHpa)} hPa`}
-          </li>
-        ))}
-      </ul>
+            {pressureOf(latest) == null ? '—' : `${formatMs(pressureOf(latest))} hPa${trendMark(pressureOf(latest), previous ? pressureOf(previous) : null)}`}
+          </p>
+        )}
+      </div>
+      <LineChart
+        height={200}
+        includeZero={false}
+        ariaLabel="Hiti og loftþrýstingur"
+        selectedX={wxPick}
+        onPointClick={(hit) => setWxPick(hit.index)}
+        xTicks={chartTickIndexes(shown.length).map((index) => ({
+          value: index,
+          label: shown[index]?.timestampUtc.slice(11, 16) ?? '',
+        }))}
+        yTicks={valueTicks(tempMin - 0.4, tempMax + 0.4, 1)}
+        yTicksRight={valueTicks(pressureMin - 0.4, pressureMax + 0.4, 0)}
+        yLabel="°C"
+        yLabelRight="hPa"
+        series={[
+          { id: 'temp', color: '#FB7185', points: shown.map((row, index) => ({ x: index, y: row.temperatureC })) },
+          { id: 'pressure', color: '#A78BFA', axis: 'right', points: shown.map((row, index) => ({ x: index, y: pressureOf(row) })) },
+        ]}
+      />
+      {wxRow && (
+        <p className="chart-readout num" role="status">
+          {wxRow.timestampUtc.slice(11, 16)}
+          {' · '}
+          {wxRow.temperatureC == null ? '—' : `${formatMs(wxRow.temperatureC)} °C`}
+          {' · '}
+          {pressureOf(wxRow) == null ? '—' : `${formatMs(pressureOf(wxRow))} hPa`}
+        </p>
+      )}
     </div>
   );
 }

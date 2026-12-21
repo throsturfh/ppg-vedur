@@ -53,6 +53,7 @@ describe('loadStore', () => {
     expect(store.favorites).toEqual(['listed-hella']);
     expect(store.theme).toBe('dagur');
     expect(store.pixStationsOnly).toBe(false);
+    expect(store.showPublicWebcams).toBe(false);
     saveStore(store);
     expect(JSON.parse(memory.get('ppg-vedur-v3') ?? '{}').preset).toBe('flugmadur');
   });

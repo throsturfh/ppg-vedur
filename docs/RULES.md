@@ -59,9 +59,9 @@ Rótorviðvörun birtist þegar:
 
 - vindur er að minnsta kosti 4 m/s
 - hryggur upp í vindinn er að minnsta kosti 120 m yfir tökustað
-- sýni eru tekin 0,5–6 km upp í vindinn
+- sýni eru tekin 0,5–6 km upp í vindinn á níu geislum, ±48° um vindátt, svo allur hryggurinn eða fjalllendið upp í vindinn sé tekið með
 
-Drægni rótors er `H × clamp(5 + (v − 4) × 0,7, 5, 12)` metrar. Breidd gangs er `clamp(H × 3, 500, 1800)` metrar.
+Drægni rótors er `H × clamp(5 + (v − 4) × 0,7, 5, 12)` metrar. Svæðið er mjúk, hálfgagnsæ rauð slikja hlémegin við hrygginn. Drægni og deyfð fylgja vindhraða og hæð hindrunar.
 
 ## Stöðvaaldur
 
@@ -101,7 +101,7 @@ Drægni rótors er `H × clamp(5 + (v − 4) × 0,7, 5, 12)` metrar. Breidd gang
 ## Vefmyndavélar
 
 - Vegagerðarvélar eru áfram á veðurstöðvum.
-- Aðrar opinberar vélar, svo sem skíðasvæði og Snerpa, birtast sem sér merki þegar lagið `Vefmyndavélar` er kveikt.
+- Aðrar opinberar vélar, svo sem skíðasvæði og Snerpa, birtast sem sér merki þegar lagið `Vefmyndavélar` er kveikt. Lagið er slökkt sjálfgefið.
 - Hafnar- og sjávarútvegsvélar eru ekki teknar með.
 - Mynd eða streymi hleðst aðeins þegar smellt er á merki.
 

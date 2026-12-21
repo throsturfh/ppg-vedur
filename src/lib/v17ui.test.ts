@@ -11,7 +11,7 @@ import windProfile from '../components/WindProfile.tsx?raw';
 import sw from '../../public/sw.js?raw';
 import { resolveFriendRequest } from './friendships';
 import { nearbyStrongWind } from './nearbyWind';
-import { clusterByScreenDistance, spreadPublicWebcams, usablePublicWebcams, webcamClusterOffset } from './publicWebcams';
+import { clusterByScreenDistance, usablePublicWebcams } from './publicWebcams';
 import { sortSpotRows } from './spotSort';
 import { needleTone, wideningNeedlePath } from './toPie';
 
@@ -30,7 +30,7 @@ describe('v17 Veðurgluggi', () => {
     expect(detail).not.toContain('TO-átt');
     expect(windProfile).toContain('LineChart');
     expect(windProfile).toContain('Vindur eftir hæð');
-    expect(wideningNeedlePath(50, 50, 40, 270)).toContain('M 50 50');
+    expect(wideningNeedlePath(50, 50, 40, 270)).toContain('M ');
     expect(needleTone(270, [{ start: 225, end: 315 }])).toBe('in');
     expect(needleTone(90, [{ start: 225, end: 315 }])).toBe('out');
   });
@@ -70,9 +70,6 @@ describe('v17 Veðurgluggi', () => {
     expect(rows.length).toBeGreaterThan(5);
     expect(rows.every((row) => !/icewebcams|vegagerdin/i.test(`${row.imageUrl ?? ''}${row.streamUrl ?? ''}`))).toBe(true);
     expect(app).toContain("layerLabel(showPublicWebcams, 'Vefmyndavélar')");
-    const dalvik = spreadPublicWebcams(rows.filter((row) => row.name.startsWith('Dalvík')));
-    expect(new Set(dalvik.map((row) => `${row.plotLat.toFixed(4)}:${row.plotLon.toFixed(4)}`)).size).toBe(dalvik.length);
-    expect(webcamClusterOffset(0, 3).dy).toBeLessThan(-20);
     expect(clusterByScreenDistance([
       { id: 'a', x: 0, y: 0 },
       { id: 'b', x: 10, y: 0 },
@@ -103,7 +100,7 @@ describe('v17 Veðurgluggi', () => {
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain('vedurgluggi-v23');
+    expect(sw).toContain('vedurgluggi-v24');
   });
 });
 

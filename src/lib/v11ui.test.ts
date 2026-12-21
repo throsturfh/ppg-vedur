@@ -21,12 +21,12 @@ describe('v11 UI strings and wiring', () => {
 
   it('closes the account dialog after login and restores PIXWeather on takeoffs', () => {
     expect(app).toContain('onSignedIn={() => { setUserOpen(false); }}');
-    expect(detail).toContain('PixStationDetail');
+    expect(detail).toContain('pix-header-btn');
     expect(pixView).toContain('PixStationDetail');
     expect(pixView).toContain('HolfuyStationRow');
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain("vedurgluggi-v23");
+    expect(sw).toContain("vedurgluggi-v24");
   });
 });

@@ -220,8 +220,11 @@ export function usablePublicWebcams(rows: PublicWebcam[] = PUBLIC_WEBCAMS): Publ
   });
 }
 
-export function webcamMarkerHtml(name: string): string {
-  return `<span class="public-webcam-marker" title="${name.replace(/"/g, '')}">▣</span>`;
+export function webcamMarkerHtml(name: string, count = 1): string {
+  const safe = name.replace(/"/g, '');
+  const badge = count > 1 ? `<b class="public-webcam-count">${count}</b>` : '';
+  const label = count > 1 ? `${count} vefmyndavélar` : safe;
+  return `<span class="public-webcam-marker${count > 1 ? ' is-cluster' : ''}" title="${label}">◉${badge}</span>`;
 }
 
 export function webcamClusterKey(row: Pick<PublicWebcam, 'lat' | 'lon'>): string {
@@ -253,37 +256,11 @@ export function clusterByScreenDistance<T extends { id: string; x: number; y: nu
   return groups;
 }
 
-/** Pixel offset so clustered cameras stay separately clickable at the current zoom. */
-export function webcamClusterOffset(index: number, count: number, radiusPx = 34): { dx: number; dy: number } {
-  if (count <= 1) return { dx: 0, dy: 0 };
-  const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
-  return { dx: Math.cos(angle) * radiusPx, dy: Math.sin(angle) * radiusPx };
-}
-
-/** Spread cameras that share almost the same coordinates so each marker stays clickable. */
-export function spreadPublicWebcams(rows: PublicWebcam[]): Array<PublicWebcam & { plotLat: number; plotLon: number }> {
-  const groups = new Map<string, PublicWebcam[]>();
-  for (const row of rows) {
-    const key = webcamClusterKey(row);
-    const list = groups.get(key) ?? [];
-    list.push(row);
-    groups.set(key, list);
-  }
-  const spread: Array<PublicWebcam & { plotLat: number; plotLon: number }> = [];
-  for (const list of groups.values()) {
-    list.forEach((row, index) => {
-      if (list.length === 1) {
-        spread.push({ ...row, plotLat: row.lat, plotLon: row.lon });
-        return;
-      }
-      const angle = (index / list.length) * Math.PI * 2 - Math.PI / 2;
-      const radius = 0.18;
-      spread.push({
-        ...row,
-        plotLat: row.lat + Math.cos(angle) * radius,
-        plotLon: row.lon + Math.sin(angle) * radius * 1.6,
-      });
-    });
-  }
-  return spread;
+/** True when clustered cameras still sit on top of each other after a zoom-in. */
+export function clusterNeedsPicker(points: Array<{ lat: number; lon: number }>, zoom: number): boolean {
+  if (points.length <= 1) return false;
+  if (zoom >= 13) return true;
+  const lats = points.map((point) => point.lat);
+  const lons = points.map((point) => point.lon);
+  return Math.max(...lats) - Math.min(...lats) < 0.002 && Math.max(...lons) - Math.min(...lons) < 0.004;
 }

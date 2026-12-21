@@ -47,6 +47,6 @@ describe('v16 overlapping windows', () => {
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain('vedurgluggi-v23');
+    expect(sw).toContain('vedurgluggi-v24');
   });
 });

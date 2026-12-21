@@ -6,12 +6,25 @@ import { haversineKm } from './regions';
 export const ROTOR_MIN_PROMINENCE_M = 120;
 export const ROTOR_MIN_WIND_MS = 4;
 export const UPWIND_SAMPLE_KM = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6] as const;
+export const UPWIND_RAY_OFFSETS_DEG = [-48, -36, -24, -12, 0, 12, 24, 36, 48] as const;
 
 export interface ElevationSample {
   lat: number;
   lon: number;
   km: number;
   elevationM: number;
+  bearingDeg?: number;
+  offsetDeg?: number;
+  crossKm?: number;
+  alongKm?: number;
+}
+
+export interface RotorCrest {
+  lat: number;
+  lon: number;
+  prominenceM: number;
+  offsetDeg: number;
+  crossKm: number;
 }
 
 export interface RotorHit {
@@ -22,6 +35,14 @@ export interface RotorHit {
   windMs: number;
   fromDeg: number;
   reachM: number;
+  takeoffLat: number;
+  takeoffLon: number;
+  crest: RotorCrest[];
+}
+
+export interface RotorZoneBand {
+  ring: [number, number][];
+  opacity: number;
 }
 
 export function directionBucket(dirDeg: number): number {
@@ -37,6 +58,36 @@ export function upwindSamplePoints(lat: number, lon: number, fromDeg: number): {
     const [sampleLat, sampleLon] = destination(lat, lon, fromDeg, km);
     return { lat: sampleLat, lon: sampleLon, km };
   });
+}
+
+/** Multi-ray sweep so the whole upwind massif is sampled, not a single ridge line. */
+export function massifSamplePoints(lat: number, lon: number, fromDeg: number): Array<{
+  lat: number;
+  lon: number;
+  km: number;
+  bearingDeg: number;
+  offsetDeg: number;
+  crossKm: number;
+  alongKm: number;
+}> {
+  const points = [];
+  for (const offsetDeg of UPWIND_RAY_OFFSETS_DEG) {
+    const bearingDeg = normalizeDeg(fromDeg + offsetDeg);
+    const offsetRad = (offsetDeg * Math.PI) / 180;
+    for (const km of UPWIND_SAMPLE_KM) {
+      const [sampleLat, sampleLon] = destination(lat, lon, bearingDeg, km);
+      points.push({
+        lat: sampleLat,
+        lon: sampleLon,
+        km,
+        bearingDeg,
+        offsetDeg,
+        crossKm: km * Math.sin(offsetRad),
+        alongKm: km * Math.cos(offsetRad),
+      });
+    }
+  }
+  return points;
 }
 
 /** Paragliding lee-rotor reach in metres: H × clamp(5 + (v − 4) × 0.7, 5, 12). */
@@ -55,6 +106,47 @@ export function rotorCorridorWidthM(prominenceM: number): number {
 
 export function rotorChipLabel(hit: Pick<RotorHit, 'prominenceM' | 'windMs' | 'reachM'>): string {
   return `Rótor: H ${Math.round(hit.prominenceM)} m · ${formatMs(hit.windMs)} m/s · ~${formatMs(hit.reachM / 1000)} km`;
+}
+
+function sampleOffset(sample: ElevationSample, fromDeg: number, takeoffLat: number, takeoffLon: number): { offsetDeg: number; crossKm: number } {
+  if (sample.offsetDeg != null && sample.crossKm != null) {
+    return { offsetDeg: sample.offsetDeg, crossKm: sample.crossKm };
+  }
+  const bearing = sample.bearingDeg ?? fromDeg;
+  const offsetDeg = ((bearing - fromDeg + 540) % 360) - 180;
+  const km = sample.km || haversineKm(takeoffLat, takeoffLon, sample.lat, sample.lon);
+  return { offsetDeg, crossKm: km * Math.sin((offsetDeg * Math.PI) / 180) };
+}
+
+function crestFromSamples(
+  samples: ElevationSample[],
+  takeoffLat: number,
+  takeoffLon: number,
+  takeoffElevationM: number,
+  fromDeg: number,
+  maxProminenceM: number,
+): RotorCrest[] {
+  const floor = takeoffElevationM + Math.max(80, maxProminenceM * 0.45);
+  const byRay = new Map<number, ElevationSample>();
+  for (const sample of samples) {
+    if (!Number.isFinite(sample.elevationM) || sample.elevationM < floor) continue;
+    const { offsetDeg } = sampleOffset(sample, fromDeg, takeoffLat, takeoffLon);
+    const key = Math.round(offsetDeg);
+    const prev = byRay.get(key);
+    if (!prev || sample.elevationM > prev.elevationM) byRay.set(key, sample);
+  }
+  const crest = [...byRay.entries()].map(([offsetDeg, sample]) => {
+    const placed = sampleOffset(sample, fromDeg, takeoffLat, takeoffLon);
+    return {
+      lat: sample.lat,
+      lon: sample.lon,
+      prominenceM: sample.elevationM - takeoffElevationM,
+      offsetDeg,
+      crossKm: placed.crossKm,
+    };
+  }).sort((a, b) => a.crossKm - b.crossKm);
+  if (crest.length) return crest;
+  return [];
 }
 
 /**
@@ -89,6 +181,7 @@ export function detectLeeRotor(opts: {
   const ridgeKm = haversineKm(best.lat, best.lon, takeoffLat, takeoffLon);
   if (ridgeKm * 1000 > reachM + 80) return null;
 
+  const crest = crestFromSamples(samples, takeoffLat, takeoffLon, takeoffElevationM, fromDeg, prominenceM);
   return {
     ridgeLat: best.lat,
     ridgeLon: best.lon,
@@ -97,20 +190,60 @@ export function detectLeeRotor(opts: {
     windMs,
     fromDeg,
     reachM,
+    takeoffLat,
+    takeoffLon,
+    crest: crest.length ? crest : [{
+      lat: best.lat,
+      lon: best.lon,
+      prominenceM,
+      offsetDeg: 0,
+      crossKm: 0,
+    }],
   };
 }
 
-/** Translucent warning corridor downwind of the ridge, length = estimated reach. */
-export function rotorCorridorRing(hit: RotorHit): [number, number][] {
+function flankCrest(hit: RotorHit): RotorCrest[] {
+  if (hit.crest.length >= 2) return hit.crest;
+  const halfWidthKm = Math.max(rotorCorridorWidthM(hit.prominenceM), hit.prominenceM * 4) / 2000;
   const downwind = (hit.fromDeg + 180) % 360;
-  const halfWidthKm = rotorCorridorWidthM(hit.prominenceM) / 2000;
-  const backKm = 0.18;
-  const reachKm = hit.reachM / 1000;
-  const start = destination(hit.ridgeLat, hit.ridgeLon, hit.fromDeg, backKm);
-  const end = destination(hit.ridgeLat, hit.ridgeLon, downwind, reachKm);
-  const leftStart = destination(start[0], start[1], downwind - 90, halfWidthKm);
-  const rightStart = destination(start[0], start[1], downwind + 90, halfWidthKm);
-  const leftEnd = destination(end[0], end[1], downwind - 90, halfWidthKm);
-  const rightEnd = destination(end[0], end[1], downwind + 90, halfWidthKm);
-  return [leftStart, leftEnd, rightEnd, rightStart];
+  const left = destination(hit.ridgeLat, hit.ridgeLon, downwind - 90, halfWidthKm);
+  const right = destination(hit.ridgeLat, hit.ridgeLon, downwind + 90, halfWidthKm);
+  return [
+    { lat: left[0], lon: left[1], prominenceM: hit.prominenceM, offsetDeg: -20, crossKm: -halfWidthKm },
+    { lat: hit.ridgeLat, lon: hit.ridgeLon, prominenceM: hit.prominenceM, offsetDeg: 0, crossKm: 0 },
+    { lat: right[0], lon: right[1], prominenceM: hit.prominenceM, offsetDeg: 20, crossKm: halfWidthKm },
+  ];
+}
+
+function downwindPoint(lat: number, lon: number, fromDeg: number, reachKm: number, spread = 1): [number, number] {
+  const downwind = (fromDeg + 180) % 360;
+  return destination(lat, lon, downwind, reachKm * spread);
+}
+
+function zoneRing(hit: RotorHit, inner: number, outer: number): [number, number][] {
+  const crest = flankCrest(hit);
+  const near = crest.map((point) => {
+    const reachKm = rotorReachM(Math.max(point.prominenceM, hit.prominenceM * 0.55), hit.windMs) / 1000;
+    return downwindPoint(point.lat, point.lon, hit.fromDeg, reachKm * inner, 1 + inner * 0.12);
+  });
+  const far = crest.map((point) => {
+    const reachKm = rotorReachM(Math.max(point.prominenceM, hit.prominenceM * 0.55), hit.windMs) / 1000;
+    return downwindPoint(point.lat, point.lon, hit.fromDeg, reachKm * outer, 1 + outer * 0.18);
+  }).reverse();
+  return [...near, ...far];
+}
+
+/** Soft lee-rotor shadow covering the leeward side of the blocking massif. */
+export function rotorLeeZone(hit: RotorHit): { outline: [number, number][]; bands: RotorZoneBand[] } {
+  const bands: RotorZoneBand[] = [
+    { ring: zoneRing(hit, 0, 0.34), opacity: 0.34 },
+    { ring: zoneRing(hit, 0.28, 0.62), opacity: 0.22 },
+    { ring: zoneRing(hit, 0.56, 1), opacity: 0.12 },
+  ];
+  return { outline: zoneRing(hit, 0, 1), bands };
+}
+
+/** Outline of the estimated lee-rotor zone, used for map fit and legacy callers. */
+export function rotorCorridorRing(hit: RotorHit): [number, number][] {
+  return rotorLeeZone(hit).outline;
 }

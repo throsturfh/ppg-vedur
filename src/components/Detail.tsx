@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { compassIs } from '../lib/direction';
 import { formatHourClock, formatM, formatMs } from '../lib/format';
 import { forecastActualDelta } from '../lib/forecastCompare';
-import { lclCloudBaseM } from '../lib/pixweather';
 import { directionPhrase, STATUS_LABEL } from '../lib/rating';
 import type { Theme } from '../lib/theme';
-import { daylightLabel, hourIsDaylight, hourSolarMarker, twilightLabel, type SolarDay } from '../lib/solar';
+import { daylightLabel, hourSolarMarker, twilightLabel, type SolarDay } from '../lib/solar';
 import { deepLinkUrl, shareSummary } from '../lib/share';
 import type { ProfileRow, Shear } from '../lib/profile';
 import { formatDurationMin, type ToFlightStats } from '../lib/flights';
@@ -16,7 +15,6 @@ import type { ChartPeriod } from '../lib/chartPeriod';
 import { availableRangeLabel } from '../lib/chartPeriod';
 import { LineChart, speedTicks } from './LineChart';
 import { PeriodSelect } from './PeriodSelect';
-import { PixStationDetail } from './PixStationDetail';
 import { ToPie } from './ToPie';
 import { WindProfile } from './WindProfile';
 
@@ -44,6 +42,13 @@ function pillClass(status: Status): string {
   return 'unknown';
 }
 
+function statusColor(status: Status): string {
+  if (status === 'perfect' || status === 'flyable') return '#22C55E';
+  if (status === 'marginal') return '#EAB308';
+  if (status === 'nogo') return '#EF4444';
+  return '#64748B';
+}
+
 export function Detail({
   spot,
   rating,
@@ -56,6 +61,7 @@ export function Detail({
   solar,
   disagree,
   onHour,
+  onDay,
   onToggleFavorite,
   rows,
   shear,
@@ -66,8 +72,7 @@ export function Detail({
   rotorReady,
   onShowRotor,
   onsitePix,
-  viewingNow,
-  selectedWhen,
+  onOpenPix,
   compareOn,
   onToggleCompare,
   liveMeasuredMs,
@@ -92,6 +97,7 @@ export function Detail({
   solar: SolarDay | null;
   disagree: boolean;
   onHour: (hour: number) => void;
+  onDay?: (day: string) => void;
   onToggleFavorite: () => void;
   rows: ProfileRow[] | null;
   shear: Shear | null;
@@ -102,8 +108,7 @@ export function Detail({
   rotorReady: boolean;
   onShowRotor: () => void;
   onsitePix: StationObservation | null;
-  viewingNow: boolean;
-  selectedWhen: string;
+  onOpenPix?: () => void;
   compareOn: boolean;
   onToggleCompare: () => void;
   liveMeasuredMs: number | null;
@@ -117,25 +122,13 @@ export function Detail({
   onChartPeriod: (period: ChartPeriod) => void;
   chartHours: Array<TimelineHour & { day?: string; time?: string }>;
 }) {
-  const scroller = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    const root = scroller.current;
-    const node = root?.querySelector<HTMLElement>(`[data-hour="${hour}"]`);
-    if (!root || !node) return;
-    const frame = requestAnimationFrame(() => {
-      const left = node.offsetLeft - root.clientWidth / 2 + node.clientWidth / 2;
-      root.scrollTo({ left: Math.max(0, left), behavior: 'auto' });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [hour, day, spot?.id]);
+  const [pickedHour, setPickedHour] = useState<number | null>(null);
 
   const status: Status = rating?.status ?? 'unknown';
   const word = loading && !sample ? 'Sæki gögn…' : !sample && !loading ? 'Gögn vantar' : STATUS_LABEL[status];
   const twilight = solar ? twilightLabel(solar) : null;
   const compare = compareOn ? forecastActualDelta(sample?.wind ?? null, liveMeasuredMs) : null;
-  const pixLcl = onsitePix ? lclCloudBaseM(onsitePix.tempC, onsitePix.dewpointC) : null;
-
   async function share() {
     if (!spot) return;
     const url = deepLinkUrl(spot.id, day, hour);
@@ -180,6 +173,17 @@ export function Detail({
         </div>
         {spot && (
           <div className="detail-actions">
+            {onsitePix && (
+              <button
+                type="button"
+                className="pix-header-btn"
+                aria-label={`Opna PIXWeather ${onsitePix.name}`}
+                title={`PIXWeather · ${onsitePix.name}`}
+                onClick={onOpenPix}
+              >
+                <img src={PIXWEATHER_ICON_SRC} alt="" width={22} height={22} />
+              </button>
+            )}
             <button type="button" className={`pill flown-toggle${flown ? ' on' : ''}`} aria-pressed={flown} onClick={onToggleFlown}>
               {flown ? '✓ Flogið hér' : 'Flogið hér'}
             </button>
@@ -241,20 +245,6 @@ export function Detail({
         {compareOn && !compare && <p className="quiet compare-line">Raunmæling vantar fyrir þennan tíma.</p>}
       </div>
 
-      {onsitePix && (
-        <section className="pix-live">
-          <h3 className="pix-live-title">
-            <img className="pix-live-logo" src={PIXWEATHER_ICON_SRC} alt="" width={22} height={22} />
-            PIXWeather á staðnum · {onsitePix.name}
-          </h3>
-          {!viewingNow && (
-            <p className="quiet pix-measure-note">Mælingar og myndir hér eru núverandi athuganir, ekki spá fyrir {selectedWhen}.</p>
-          )}
-          {pixLcl != null && <p className="metric-sub num">skýjahæð {pixLcl} m</p>}
-          <PixStationDetail station={onsitePix} theme={theme} hideName viewingNow={viewingNow} />
-        </section>
-      )}
-
       <section className="hours-block">
         <header className="hours-head">
           <h3>Klukkustundir</h3>
@@ -262,20 +252,30 @@ export function Detail({
         </header>
         <p className="chart-legend">
           <span><i className="legend-wind" /> Vindur</span>
-          <span><i className="legend-gust" /> Hviða</span>
+          <span><i className="legend-gust legend-gust-dash" /> Hviða</span>
         </p>
         {chartPeriod !== 'today' && chartHours.length > 0 && (
           <LineChart
             height={220}
             xLabel="Tími"
             yLabel="m/s"
+            ariaLabel="Klukkustundir"
+            selectedX={pickedHour}
+            onPointClick={(hit) => {
+              const slot = chartHours[hit.index];
+              if (!slot) return;
+              setPickedHour(hit.index);
+              if (slot.day) onDay?.(slot.day);
+              onHour(slot.hour);
+            }}
             xTicks={chartTickIndexes(chartHours.length).map((index) => ({
               value: index,
               label: chartHours[index]?.time ? chartHours[index].time!.slice(5, 13).replace('T', ' ') : formatHourClock(chartHours[index]?.hour ?? 0),
             }))}
             yTicks={speedTicks(Math.max(1, ...chartHours.map((slot) => Math.max(slot.wind ?? 0, slot.gust ?? 0))))}
+            xStrip={chartHours.map((slot, index) => ({ x: index, color: statusColor(slot.status) }))}
             series={[
-              { id: 'wind', color: '#38BDF8', points: chartHours.map((slot, index) => ({ x: index, y: slot.wind })) },
+              { id: 'wind', color: '#38BDF8', points: chartHours.map((slot, index) => ({ x: index, y: slot.wind, color: statusColor(slot.status) })) },
               { id: 'gust', color: '#FBBF24', dashed: true, points: chartHours.map((slot, index) => ({ x: index, y: slot.gust })) },
             ]}
           />
@@ -288,39 +288,47 @@ export function Detail({
             height={220}
             xLabel="Klukkustund"
             yLabel="m/s"
+            ariaLabel="Klukkustundir"
+            selectedX={hour}
+            onPointClick={(hit) => {
+              const slot = timeline.find((item) => item.hour === hit.x) ?? timeline[hit.index];
+              if (!slot) return;
+              onHour(slot.hour);
+            }}
             xTicks={timeline.filter((slot) => slot.hour % 3 === 0).map((slot) => ({ value: slot.hour, label: formatHourClock(slot.hour) }))}
             yTicks={speedTicks(Math.max(1, ...timeline.map((slot) => Math.max(slot.wind ?? 0, slot.gust ?? 0))))}
+            xStrip={timeline.map((slot) => ({ x: slot.hour, color: statusColor(slot.status) }))}
+            markers={timeline.flatMap((slot) => {
+              const marker = solar ? hourSolarMarker(slot.hour, solar) : null;
+              return marker ? [{ x: slot.hour, label: marker === 'sunrise' ? 'Sólarupprás' : 'Sólsetur' }] : [];
+            })}
             series={[
-              { id: 'wind', color: '#38BDF8', points: timeline.map((slot) => ({ x: slot.hour, y: slot.wind })) },
+              { id: 'wind', color: '#38BDF8', points: timeline.map((slot) => ({ x: slot.hour, y: slot.wind, color: statusColor(slot.status) })) },
               { id: 'gust', color: '#FBBF24', dashed: true, points: timeline.map((slot) => ({ x: slot.hour, y: slot.gust })) },
             ]}
           />
         )}
+        {(() => {
+          const slot = chartPeriod === 'today'
+            ? timeline.find((item) => item.hour === hour)
+            : chartHours[pickedHour ?? -1] ?? chartHours.find((item) => item.hour === hour && (!item.day || item.day === day));
+          if (!slot) return null;
+          return (
+            <p className="chart-readout num" role="status">
+              {formatHourClock(slot.hour)}
+              {' · '}
+              {formatMs(slot.wind)} m/s
+              {' · hviða '}
+              {formatMs(slot.gust)} m/s
+              {slot.dir != null ? ` · ${compassIs(slot.dir)} ${Math.round(slot.dir)}°` : ''}
+              {' · '}
+              {STATUS_LABEL[slot.status]}
+            </p>
+          );
+        })()}
         {chartPeriod !== 'today' && availableRangeLabel(chartHours.map((slot) => slot.time ?? '').filter(Boolean)) && (
           <p className="quiet-inline">{availableRangeLabel(chartHours.map((slot) => slot.time ?? '').filter(Boolean))}</p>
         )}
-        <div className="hours" ref={scroller}>
-          {timeline.map((slot) => {
-            const daylight = solar ? hourIsDaylight(slot.hour, solar) : true;
-            const marker = solar ? hourSolarMarker(slot.hour, solar) : null;
-            return (
-              <button
-                key={slot.hour}
-                type="button"
-                data-hour={slot.hour}
-                className={`hour s-${pillClass(slot.status)}${daylight ? '' : ' hour-night'}`}
-                aria-pressed={slot.hour === hour}
-                onClick={() => onHour(slot.hour)}
-              >
-                <span className="num">{formatHourClock(slot.hour)}</span>
-                {marker && <span className="hour-sun">{marker === 'sunrise' ? 'Sólarupprás' : 'Sólsetur'}</span>}
-                {slot.dir == null ? <span className="arrow-slot">—</span> : <WindArrow deg={slot.dir} size={13} />}
-                <strong className="num">{formatMs(slot.wind)} m/s</strong>
-                <span className="gust num">Hviða {formatMs(slot.gust)} m/s</span>
-              </button>
-            );
-          })}
-        </div>
       </section>
 
       {flighttrackOn && flown && flightStats && (

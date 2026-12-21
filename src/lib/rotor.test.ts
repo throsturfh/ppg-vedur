@@ -85,7 +85,7 @@ describe('lee-side rotor geometry', () => {
     })).toBeNull();
   });
 
-  it('draws a downwind corridor whose length matches the estimated reach', () => {
+  it('draws a downwind lee zone whose reach matches the estimated shadow', () => {
     const hit = detectLeeRotor({
       takeoffLat: to.lat,
       takeoffLon: to.lon,
@@ -96,11 +96,12 @@ describe('lee-side rotor geometry', () => {
     });
     expect(hit).not.toBeNull();
     const ring = rotorCorridorRing(hit!);
-    expect(ring).toHaveLength(4);
+    expect(ring.length).toBeGreaterThan(4);
     const downwind = destination(hit!.ridgeLat, hit!.ridgeLon, 90, hit!.reachM / 1000);
-    const midEndLat = (ring[1]![0] + ring[2]![0]) / 2;
-    const midEndLon = (ring[1]![1] + ring[2]![1]) / 2;
-    expect(haversineKm(midEndLat, midEndLon, downwind[0], downwind[1])).toBeLessThan(0.15);
-    expect(midEndLon).toBeGreaterThan(hit!.ridgeLon);
+    const farthest = ring.reduce((best, point) => (
+      haversineKm(hit!.ridgeLat, hit!.ridgeLon, point[0], point[1]) > haversineKm(hit!.ridgeLat, hit!.ridgeLon, best[0], best[1]) ? point : best
+    ));
+    expect(haversineKm(farthest[0], farthest[1], downwind[0], downwind[1])).toBeLessThan(0.8);
+    expect(farthest[1]).toBeGreaterThan(hit!.ridgeLon);
   });
 });

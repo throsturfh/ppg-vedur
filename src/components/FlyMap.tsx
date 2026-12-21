@@ -16,7 +16,7 @@ import {
 const WEBCAM_PANE = 'webcamPane';
 const WEBCAM_PANE_Z = 645;
 import { ARROW_LENGTH_PX, kmForScreenPixels, SECTOR_RADIUS_PX } from '../lib/mapScale';
-import { rotorChipLabel, rotorCorridorRing, type RotorHit } from '../lib/rotor';
+import { rotorChipLabel, rotorLeeZone, type RotorHit } from '../lib/rotor';
 import { isStationStale } from '../lib/stationAge';
 import { stationHasCamera, stationMarkerHtml, stationPopup, webcamDotHtml } from '../lib/stationPopup';
 import { WindStreamlines } from '../lib/streamlines';
@@ -28,7 +28,7 @@ import { WIND_LEGEND_TICKS, windLegendGradient } from '../lib/windColor';
 import { stationPhotos } from '../lib/pixPhotos';
 import { stationsForMap } from '../lib/mapStations';
 import { mapFrameSize, shouldSkipMapResize } from '../lib/mapSize';
-import { clusterByScreenDistance, usablePublicWebcams, webcamClusterOffset, webcamMarkerHtml, type PublicWebcam } from '../lib/publicWebcams';
+import { clusterByScreenDistance, clusterNeedsPicker, usablePublicWebcams, webcamMarkerHtml, type PublicWebcam } from '../lib/publicWebcams';
 import { stationWindForTime, stationWithDisplayWind } from '../lib/mapWind';
 import type { WindStation } from '../lib/windField';
 import type { PixPhoto, Sector, StationObservation, Status, Takeoff } from '../types';
@@ -244,6 +244,7 @@ export function FlyMap({
   const [locateNote, setLocateNote] = useState('');
   const [lightbox, setLightbox] = useState<{ src?: string; title: string; streamUrl?: string; pageUrl?: string } | null>(null);
   const [carousel, setCarousel] = useState<{ photos: PixPhoto[]; title: string } | null>(null);
+  const [webcamPicker, setWebcamPicker] = useState<PublicWebcam[] | null>(null);
 
   useEffect(() => {
     if (visible && !overlayOpen) return;
@@ -590,7 +591,7 @@ export function FlyMap({
     const map = mapRef.current;
     const hit = dataRef.current.rotor;
     if (!map || !hit) return;
-    const ring = rotorCorridorRing(hit);
+    const ring = rotorLeeZone(hit).outline;
     map.flyToBounds(L.latLngBounds(ring), { padding: [36, 36], duration: 0.55, maxZoom: 12 });
   }, [rotorToken]);
 
@@ -765,13 +766,24 @@ export function FlyMap({
       }
     }
     if (data.rotor) {
-      const ring = rotorCorridorRing(data.rotor);
-      L.polygon(ring, {
+      const zone = rotorLeeZone(data.rotor);
+      for (const band of zone.bands) {
+        L.polygon(band.ring, {
+          pane: ROTOR_PANE,
+          stroke: false,
+          fillColor: night ? '#F87171' : '#DC2626',
+          fillOpacity: night ? band.opacity + 0.04 : band.opacity,
+          interactive: false,
+        }).addTo(rotorMarks);
+      }
+      L.polygon(zone.outline, {
         pane: ROTOR_PANE,
         color: night ? '#FCA5A5' : '#B91C1C',
-        weight: 2,
-        fillColor: night ? '#F87171' : '#DC2626',
-        fillOpacity: night ? 0.28 : 0.22,
+        weight: 1.4,
+        opacity: 0.7,
+        fill: false,
+        dashArray: '5 7',
+        lineJoin: 'round',
       }).bindTooltip(rotorChipLabel(data.rotor), {
         permanent: true,
         direction: 'center',
@@ -841,32 +853,44 @@ export function FlyMap({
         const point = map.latLngToLayerPoint([camera.lat, camera.lon]);
         return { id: camera.id, x: point.x, y: point.y, camera };
       });
-      const clusters = clusterByScreenDistance(screenItems, 40);
-      const plottedById = new Map<string, L.LatLng>();
+      const clusters = clusterByScreenDistance(screenItems, 28);
+      const zoom = map.getZoom();
       for (const group of clusters) {
-        const radius = group.length <= 1 ? 0 : Math.max(34, 20 / Math.sin(Math.PI / group.length));
-        const cx = group.reduce((sum, item) => sum + item.x, 0) / group.length;
-        const cy = group.reduce((sum, item) => sum + item.y, 0) / group.length;
-        group.forEach((item, index) => {
-          const offset = webcamClusterOffset(index, group.length, radius);
-          plottedById.set(item.id, map.layerPointToLatLng(L.point(cx + offset.dx, cy + offset.dy)));
-        });
-      }
-      for (const camera of cameras) {
-        const plotted = plottedById.get(camera.id) ?? L.latLng(camera.lat, camera.lon);
+        const members = group.map((item) => item.camera);
+        const lat = members.reduce((sum, camera) => sum + camera.lat, 0) / members.length;
+        const lon = members.reduce((sum, camera) => sum + camera.lon, 0) / members.length;
+        const clustered = members.length > 1;
         const icon = L.divIcon({
           className: 'public-webcam-icon',
-          html: webcamMarkerHtml(camera.name),
-          iconSize: [28, 28],
-          iconAnchor: [14, 14],
+          html: webcamMarkerHtml(clustered ? `${members.length} vélar` : members[0]!.name, members.length),
+          iconSize: clustered ? [18, 18] : [16, 16],
+          iconAnchor: clustered ? [9, 9] : [8, 8],
         });
-        const marker = L.marker([plotted.lat, plotted.lng], { icon, keyboard: false, pane: WEBCAM_PANE, zIndexOffset: 400 });
+        const marker = L.marker(clustered ? [lat, lon] : [members[0]!.lat, members[0]!.lon], {
+          icon,
+          keyboard: false,
+          pane: WEBCAM_PANE,
+          zIndexOffset: 200,
+        });
         marker.on('click', () => {
-          setLightbox({
-            src: camera.imageUrl,
-            streamUrl: camera.streamUrl,
-            pageUrl: camera.pageUrl,
-            title: `${camera.name} · ${camera.source}`,
+          if (!clustered) {
+            const camera = members[0]!;
+            setLightbox({
+              src: camera.imageUrl,
+              streamUrl: camera.streamUrl,
+              pageUrl: camera.pageUrl,
+              title: `${camera.name} · ${camera.source}`,
+            });
+            return;
+          }
+          if (clusterNeedsPicker(members, zoom)) {
+            setWebcamPicker(members);
+            return;
+          }
+          map.flyToBounds(L.latLngBounds(members.map((camera) => [camera.lat, camera.lon])), {
+            padding: [48, 48],
+            maxZoom: 14,
+            duration: 0.45,
           });
         });
         marker.addTo(cameraLayer);
@@ -896,6 +920,32 @@ export function FlyMap({
       )}
       {lightbox && <WebcamLightbox src={lightbox.src} streamUrl={lightbox.streamUrl} pageUrl={lightbox.pageUrl} title={lightbox.title} onClose={() => setLightbox(null)} />}
       {carousel && <PhotoCarousel photos={carousel.photos} title={carousel.title} onClose={() => setCarousel(null)} />}
+      {webcamPicker && (
+        <div className="webcam-picker" role="dialog" aria-label="Veldu vefmyndavél">
+          <p>Veldu vefmyndavél</p>
+          <ul>
+            {webcamPicker.map((camera) => (
+              <li key={camera.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWebcamPicker(null);
+                    setLightbox({
+                      src: camera.imageUrl,
+                      streamUrl: camera.streamUrl,
+                      pageUrl: camera.pageUrl,
+                      title: `${camera.name} · ${camera.source}`,
+                    });
+                  }}
+                >
+                  {camera.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="texty" onClick={() => setWebcamPicker(null)}>Loka</button>
+        </div>
+      )}
     </div>
   );
 }
