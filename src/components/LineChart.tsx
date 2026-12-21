@@ -69,7 +69,7 @@ export function LineChart({
   const longestRight = Math.max(0, ...(yTicksRight ?? []).map((tick) => tick.label.length));
   const pad = {
     l: Math.max(72, longestY * 10 + 18),
-    r: yTicksRight?.length ? Math.max(56, longestRight * 10 + 18) : 40,
+    r: yTicksRight?.length ? Math.max(78, longestRight * 12 + 28) : 40,
     t: markers?.length ? 40 : 32,
     b: xStrip?.length ? 64 : 56,
   };
