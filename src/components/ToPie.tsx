@@ -14,10 +14,12 @@ export function ToPie({
   night?: boolean;
   showSlice?: boolean;
 }) {
-  const pad = size >= 90 ? 14 : 4;
+  const compact = size < 90;
+  const pad = compact ? 4 : 14;
   const cx = size / 2;
   const cy = size / 2;
-  const radius = size / 2 - (size >= 90 ? 16 : 6);
+  const radius = size / 2 - (compact ? 6 : 16);
+  const hub = compact ? 3.2 : 4.5;
   const tone = needleTone(dir, showSlice ? sectors : []);
   const wedges = showSlice && sectors.length
     ? sectors.map((sector) => wedgePath(cx, cy, radius - 4, sector))
@@ -40,9 +42,9 @@ export function ToPie({
         );
       })}
       {dir != null && (
-        <path d={wideningNeedlePath(cx, cy, radius - 8, dir)} fill={needleColor(tone === 'none' ? 'none' : tone)} />
+        <path d={wideningNeedlePath(cx, cy, radius - (compact ? 4 : 8), dir)} fill={needleColor(tone === 'none' ? 'none' : tone)} />
       )}
-      <circle cx={cx} cy={cy} r="4.5" fill="#F8FAFC" />
+      <circle cx={cx} cy={cy} r={hub} fill="#F8FAFC" />
     </svg>
   );
 }

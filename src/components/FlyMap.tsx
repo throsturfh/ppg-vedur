@@ -28,7 +28,7 @@ import { WIND_LEGEND_TICKS, windLegendGradient } from '../lib/windColor';
 import { stationPhotos } from '../lib/pixPhotos';
 import { stationsForMap } from '../lib/mapStations';
 import { mapFrameSize, shouldSkipMapResize } from '../lib/mapSize';
-import { usablePublicWebcams, webcamMarkerHtml, type PublicWebcam } from '../lib/publicWebcams';
+import { clusterByScreenDistance, usablePublicWebcams, webcamClusterOffset, webcamMarkerHtml, type PublicWebcam } from '../lib/publicWebcams';
 import { stationWindForTime, stationWithDisplayWind } from '../lib/mapWind';
 import type { WindStation } from '../lib/windField';
 import type { PixPhoto, Sector, StationObservation, Status, Takeoff } from '../types';
@@ -88,7 +88,9 @@ function addBasemap(map: L.Map): L.TileLayer {
   return L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap, SRTM | &copy; OpenTopoMap (CC-BY-SA)',
     subdomains: 'abc',
+    minZoom: 5,
     maxZoom: 17,
+    noWrap: true,
   }).addTo(map);
 }
 
@@ -262,7 +264,14 @@ export function FlyMap({
   useEffect(() => {
     const el = host.current;
     if (!el || mapRef.current) return;
-    const map = L.map(el, { zoomControl: true, attributionControl: true, zoomSnap: 0.5 });
+    const map = L.map(el, {
+      zoomControl: true,
+      attributionControl: true,
+      zoomSnap: 0.5,
+      minZoom: 5,
+      maxBounds: L.latLngBounds([62.2, -27.5], [67.9, -11.2]),
+      maxBoundsViscosity: 1,
+    });
     map.setView([ICELAND_VIEW.lat, ICELAND_VIEW.lon], ICELAND_VIEW.zoom);
     preparePanes(map);
     tilesRef.current = addBasemap(map);
@@ -827,14 +836,31 @@ export function FlyMap({
     }
 
     if (data.showPublicWebcams) {
-      for (const camera of usablePublicWebcams(data.publicWebcams)) {
+      const cameras = usablePublicWebcams(data.publicWebcams);
+      const screenItems = cameras.map((camera) => {
+        const point = map.latLngToLayerPoint([camera.lat, camera.lon]);
+        return { id: camera.id, x: point.x, y: point.y, camera };
+      });
+      const clusters = clusterByScreenDistance(screenItems, 40);
+      const plottedById = new Map<string, L.LatLng>();
+      for (const group of clusters) {
+        const radius = group.length <= 1 ? 0 : Math.max(34, 20 / Math.sin(Math.PI / group.length));
+        const cx = group.reduce((sum, item) => sum + item.x, 0) / group.length;
+        const cy = group.reduce((sum, item) => sum + item.y, 0) / group.length;
+        group.forEach((item, index) => {
+          const offset = webcamClusterOffset(index, group.length, radius);
+          plottedById.set(item.id, map.layerPointToLatLng(L.point(cx + offset.dx, cy + offset.dy)));
+        });
+      }
+      for (const camera of cameras) {
+        const plotted = plottedById.get(camera.id) ?? L.latLng(camera.lat, camera.lon);
         const icon = L.divIcon({
           className: 'public-webcam-icon',
           html: webcamMarkerHtml(camera.name),
           iconSize: [28, 28],
           iconAnchor: [14, 14],
         });
-        const marker = L.marker([camera.lat, camera.lon], { icon, keyboard: false, pane: WEBCAM_PANE, zIndexOffset: 400 });
+        const marker = L.marker([plotted.lat, plotted.lng], { icon, keyboard: false, pane: WEBCAM_PANE, zIndexOffset: 400 });
         marker.on('click', () => {
           setLightbox({
             src: camera.imageUrl,

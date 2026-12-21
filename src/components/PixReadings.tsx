@@ -28,7 +28,7 @@ export function HolfuyStationRow({
   const body = (
     <>
       <span className="holfuy-pie">
-        <ToPie sectors={sectors} dir={station.dirDeg} size={56} showSlice={sectors.length > 0} />
+        <ToPie sectors={sectors} dir={station.dirDeg} size={72} showSlice={sectors.length > 0} />
       </span>
       <span className="holfuy-main">
         <span className="holfuy-name">

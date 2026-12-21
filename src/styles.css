@@ -2021,6 +2021,10 @@ html[data-theme="nott"] .brand-mark-dark { display: block; }
   fill: var(--slate);
   font-size: 11px;
 }
+@media (max-width: 720px) {
+  .line-chart-tick, .line-chart-axis { font-size: 18px; }
+}
+.pix-view-sheet .pix-carousel-stage img { max-height: 32vh; }
 .profile-legend {
   list-style: none;
   margin: 8px 0 0;
@@ -2092,8 +2096,8 @@ html[data-theme="nott"] .brand-mark-dark { display: block; }
 .public-webcam-marker {
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
   border-radius: 6px;
   background: #0F172A;
   color: #F8FAFC;
@@ -2101,7 +2105,6 @@ html[data-theme="nott"] .brand-mark-dark { display: block; }
   border: 2px solid #fff;
 }
 .webcam-stream { width: 100%; min-height: 220px; max-height: 70vh; background: #000; }
-.public-webcam-marker { width: 28px; height: 28px; }
 .pix-history-meta {
   list-style: none;
   margin: 8px 0 0;

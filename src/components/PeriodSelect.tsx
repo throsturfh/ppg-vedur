@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CHART_PERIODS, periodLabel, type ChartPeriod } from '../lib/chartPeriod';
+import { periodMenuOpensUp } from '../lib/periodMenu';
 
 export function PeriodSelect({
   value,
@@ -33,6 +34,7 @@ export function PeriodSelect({
     };
   }, [open]);
 
+  const openUp = Boolean(box && periodMenuOpensUp(box, window.innerHeight));
   const menu = open && box && typeof document !== 'undefined'
     ? createPortal(
       <ul
@@ -41,7 +43,8 @@ export function PeriodSelect({
         aria-label="Tímabil"
         style={{
           position: 'fixed',
-          top: box.bottom + 6,
+          top: openUp ? 'auto' : box.bottom + 6,
+          bottom: openUp ? window.innerHeight - box.top + 6 : 'auto',
           right: Math.max(8, window.innerWidth - box.right),
           left: 'auto',
         }}

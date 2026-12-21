@@ -83,6 +83,7 @@ export function WebcamLightbox({
               playsInline
               muted
               onLoadedData={() => setStreamReady(true)}
+              onError={() => setStreamFailed(true)}
             />
           </>
         )}

@@ -48,6 +48,7 @@ export function PixWeatherView({
           onClose={onClose}
           onBack={selected ? () => setSelectedId(null) : undefined}
         />
+        {!selected && (
         <div className="pix-view-toolbar">
           <button type="button" className={`pill${onlyFav ? ' on' : ''}`} aria-pressed={onlyFav} onClick={() => setOnlyFav(true)}>
             ★ Bara uppáhalds
@@ -57,6 +58,7 @@ export function PixWeatherView({
           </button>
           <p className="quiet-inline">{visible.length === 1 ? '1 stöð' : `${visible.length} stöðvar`}</p>
         </div>
+        )}
         {!selected ? (
           <ul className="holfuy-list pix-station-list">
             {visible.map((station) => {

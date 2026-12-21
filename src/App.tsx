@@ -1219,7 +1219,10 @@ export default function App() {
           }}
           onOverride={(next: ThresholdOverride) => setOverrides((currentOverrides) => ({ ...currentOverrides, [preset]: next }))}
           onWindows={setFlightWindows}
-          onResetLimits={() => setOverrides((currentOverrides) => ({ ...currentOverrides, [preset]: {} }))}
+          onResetLimits={() => {
+            setOverrides((currentOverrides) => ({ ...currentOverrides, [preset]: {} }));
+            setFlightWindows({ minHours: 2, allowNight: false, nearbyWindRadiusKm: 20, nearbyWindLimitMs: 14 });
+          }}
           onNotify={(next) => { void updateNotify(next); }}
           onSelect={(summary) => {
             setDay(summary.day);

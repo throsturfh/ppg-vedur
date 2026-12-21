@@ -28,7 +28,8 @@ export function LineChart({
   height?: number;
 }) {
   const width = 640;
-  const pad = { l: 64, r: 40, t: 22, b: 42 };
+  const longestY = Math.max(0, ...yTicks.map((tick) => tick.label.length));
+  const pad = { l: Math.max(72, longestY * 10 + 18), r: 40, t: 32, b: 56 };
   const innerW = width - pad.l - pad.r;
   const innerH = height - pad.t - pad.b;
   const xs = series.flatMap((item) => item.points.map((point) => point.x));

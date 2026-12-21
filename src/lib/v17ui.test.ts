@@ -11,7 +11,7 @@ import windProfile from '../components/WindProfile.tsx?raw';
 import sw from '../../public/sw.js?raw';
 import { resolveFriendRequest } from './friendships';
 import { nearbyStrongWind } from './nearbyWind';
-import { usablePublicWebcams } from './publicWebcams';
+import { clusterByScreenDistance, spreadPublicWebcams, usablePublicWebcams, webcamClusterOffset } from './publicWebcams';
 import { sortSpotRows } from './spotSort';
 import { needleTone, wideningNeedlePath } from './toPie';
 
@@ -41,6 +41,7 @@ describe('v17 Veðurgluggi', () => {
     expect(flightSettings).toContain('Nálægur vindur');
     expect(flightSettings).toContain('Hámark nálægs vinds');
     expect(app).toContain('nearbyWindRadiusKm');
+    expect(app).toContain('nearbyWindLimitMs: 14');
   });
 
   it('sorts the takeoff list and shows PIX pies and history charts', () => {
@@ -69,6 +70,14 @@ describe('v17 Veðurgluggi', () => {
     expect(rows.length).toBeGreaterThan(5);
     expect(rows.every((row) => !/icewebcams|vegagerdin/i.test(`${row.imageUrl ?? ''}${row.streamUrl ?? ''}`))).toBe(true);
     expect(app).toContain("layerLabel(showPublicWebcams, 'Vefmyndavélar')");
+    const dalvik = spreadPublicWebcams(rows.filter((row) => row.name.startsWith('Dalvík')));
+    expect(new Set(dalvik.map((row) => `${row.plotLat.toFixed(4)}:${row.plotLon.toFixed(4)}`)).size).toBe(dalvik.length);
+    expect(webcamClusterOffset(0, 3).dy).toBeLessThan(-20);
+    expect(clusterByScreenDistance([
+      { id: 'a', x: 0, y: 0 },
+      { id: 'b', x: 10, y: 0 },
+      { id: 'c', x: 200, y: 0 },
+    ], 36).map((group) => group.map((item) => item.id))).toEqual([['a', 'b'], ['c']]);
   });
 
   it('accepts a reverse pending friend request instead of inserting a duplicate', () => {

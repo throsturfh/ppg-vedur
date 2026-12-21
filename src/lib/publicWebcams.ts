@@ -223,3 +223,67 @@ export function usablePublicWebcams(rows: PublicWebcam[] = PUBLIC_WEBCAMS): Publ
 export function webcamMarkerHtml(name: string): string {
   return `<span class="public-webcam-marker" title="${name.replace(/"/g, '')}">▣</span>`;
 }
+
+export function webcamClusterKey(row: Pick<PublicWebcam, 'lat' | 'lon'>): string {
+  return `${row.lat.toFixed(2)}:${row.lon.toFixed(2)}`;
+}
+
+/** Group items whose screen points sit closer than `minPx`. */
+export function clusterByScreenDistance<T extends { id: string; x: number; y: number }>(items: T[], minPx = 36): T[][] {
+  const unused = new Set(items.map((item) => item.id));
+  const groups: T[][] = [];
+  for (const start of items) {
+    if (!unused.has(start.id)) continue;
+    const group = [start];
+    unused.delete(start.id);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const item of items) {
+        if (!unused.has(item.id)) continue;
+        if (group.some((member) => Math.hypot(member.x - item.x, member.y - item.y) < minPx)) {
+          group.push(item);
+          unused.delete(item.id);
+          grew = true;
+        }
+      }
+    }
+    groups.push(group);
+  }
+  return groups;
+}
+
+/** Pixel offset so clustered cameras stay separately clickable at the current zoom. */
+export function webcamClusterOffset(index: number, count: number, radiusPx = 34): { dx: number; dy: number } {
+  if (count <= 1) return { dx: 0, dy: 0 };
+  const angle = (index / count) * Math.PI * 2 - Math.PI / 2;
+  return { dx: Math.cos(angle) * radiusPx, dy: Math.sin(angle) * radiusPx };
+}
+
+/** Spread cameras that share almost the same coordinates so each marker stays clickable. */
+export function spreadPublicWebcams(rows: PublicWebcam[]): Array<PublicWebcam & { plotLat: number; plotLon: number }> {
+  const groups = new Map<string, PublicWebcam[]>();
+  for (const row of rows) {
+    const key = webcamClusterKey(row);
+    const list = groups.get(key) ?? [];
+    list.push(row);
+    groups.set(key, list);
+  }
+  const spread: Array<PublicWebcam & { plotLat: number; plotLon: number }> = [];
+  for (const list of groups.values()) {
+    list.forEach((row, index) => {
+      if (list.length === 1) {
+        spread.push({ ...row, plotLat: row.lat, plotLon: row.lon });
+        return;
+      }
+      const angle = (index / list.length) * Math.PI * 2 - Math.PI / 2;
+      const radius = 0.18;
+      spread.push({
+        ...row,
+        plotLat: row.lat + Math.cos(angle) * radius,
+        plotLon: row.lon + Math.sin(angle) * radius * 1.6,
+      });
+    });
+  }
+  return spread;
+}
