@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { Theme } from '../lib/theme';
 import { useOverlayDismiss, useOverlayHistory } from '../lib/useOverlay';
-import type { StationObservation } from '../types';
+import { haversineKm } from '../lib/regions';
+import type { Sector, StationObservation, Takeoff } from '../types';
 import { DialogBar } from './DialogBar';
 import { HolfuyStationRow } from './PixReadings';
 import { PixStationDetail } from './PixStationDetail';
@@ -10,12 +11,14 @@ export function PixWeatherView({
   stations,
   favorites,
   theme,
+  takeoffs = [],
   onToggleFavorite,
   onClose,
 }: {
   stations: StationObservation[];
   favorites: string[];
   theme: Theme;
+  takeoffs?: Takeoff[];
   onToggleFavorite: (id: string) => void;
   onClose: () => void;
 }) {
@@ -45,6 +48,7 @@ export function PixWeatherView({
           onClose={onClose}
           onBack={selected ? () => setSelectedId(null) : undefined}
         />
+        {!selected && (
         <div className="pix-view-toolbar">
           <button type="button" className={`pill${onlyFav ? ' on' : ''}`} aria-pressed={onlyFav} onClick={() => setOnlyFav(true)}>
             ★ Bara uppáhalds
@@ -54,6 +58,7 @@ export function PixWeatherView({
           </button>
           <p className="quiet-inline">{visible.length === 1 ? '1 stöð' : `${visible.length} stöðvar`}</p>
         </div>
+        )}
         {!selected ? (
           <ul className="holfuy-list pix-station-list">
             {visible.map((station) => {
@@ -69,7 +74,7 @@ export function PixWeatherView({
                   >
                     {fav ? '★' : '☆'}
                   </button>
-                  <HolfuyStationRow station={station} onPick={() => setSelectedId(station.id)} />
+                  <HolfuyStationRow station={station} sectors={nearestTakeoffSectors(station, takeoffs)} onPick={() => setSelectedId(station.id)} />
                 </li>
               );
             })}
@@ -85,4 +90,15 @@ export function PixWeatherView({
       </div>
     </div>
   );
+}
+
+function nearestTakeoffSectors(station: StationObservation, takeoffs: Takeoff[]): Sector[] {
+  let best: { km: number; sectors: Sector[] } | null = null;
+  for (const takeoff of takeoffs) {
+    if (!takeoff.sectors.length) continue;
+    const km = haversineKm(station.lat, station.lon, takeoff.lat, takeoff.lon);
+    if (km > 25) continue;
+    if (!best || km < best.km) best = { km, sectors: takeoff.sectors };
+  }
+  return best?.sectors ?? [];
 }

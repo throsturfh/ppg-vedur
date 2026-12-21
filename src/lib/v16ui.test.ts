@@ -10,6 +10,7 @@ import sw from '../../public/sw.js?raw';
 describe('v16 overlapping windows', () => {
   it('renders photo viewers above the map stacking context', () => {
     expect(webcam).toContain('createPortal');
+    expect(webcam).toContain('hls.js');
     expect(webcam).toContain('document.body');
     expect(photos).toContain('createPortal');
     expect(photos).toContain('document.body');
@@ -46,6 +47,6 @@ describe('v16 overlapping windows', () => {
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain('vedurgluggi-v22');
+    expect(sw).toContain('vedurgluggi-v23');
   });
 });

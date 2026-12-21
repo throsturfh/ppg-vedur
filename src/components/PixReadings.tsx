@@ -1,40 +1,36 @@
 import { formatMs } from '../lib/format';
 import { knotsToMs } from '../lib/pixweather';
-import { windSpeedColor } from '../lib/windColor';
-import type { PixObservation, StationObservation } from '../types';
-import { WindArrow } from './icons';
+import { availableRangeLabel, inPeriodWindow, type ChartPeriod } from '../lib/chartPeriod';
+import type { PixObservation, Sector, StationObservation } from '../types';
+import { LineChart, speedTicks } from './LineChart';
+import { PeriodSelect } from './PeriodSelect';
+import { ToPie } from './ToPie';
 
-function clockLabel(value: string): string {
-  if (!value) return '—';
-  const parsed = Date.parse(value.endsWith('Z') || value.includes('+') ? value : `${value}Z`);
-  if (!Number.isFinite(parsed)) return value;
-  const date = new Date(parsed);
-  return `${String(date.getUTCHours()).padStart(2, '0')}:${String(date.getUTCMinutes()).padStart(2, '0')}`;
-}
-
-function barWidth(speedMs: number | null): string {
-  if (speedMs == null || !Number.isFinite(speedMs)) return '14%';
-  return `${Math.max(14, Math.min(100, (speedMs / 16) * 100))}%`;
-}
-
-function barColor(speedMs: number | null): string {
-  if (speedMs == null || !Number.isFinite(speedMs) || speedMs < 2) return '#94A3B8';
-  return windSpeedColor(speedMs);
+function chartTickIndexes(length: number): number[] {
+  if (length <= 1) return length === 1 ? [0] : [];
+  const step = Math.max(1, Math.round(length / 6));
+  const ticks = [];
+  for (let index = 0; index < length; index += step) ticks.push(index);
+  if (ticks[ticks.length - 1] !== length - 1) ticks.push(length - 1);
+  return ticks;
 }
 
 export function HolfuyStationRow({
   station,
+  sectors = [],
   onPick,
 }: {
   station: StationObservation;
+  sectors?: Sector[];
   onPick?: () => void;
 }) {
   const speed = station.windMs;
   const body = (
     <>
-      <span className="holfuy-bar" style={{ width: barWidth(speed), background: barColor(speed) }} />
+      <span className="holfuy-pie">
+        <ToPie sectors={sectors} dir={station.dirDeg} size={72} showSlice={sectors.length > 0} />
+      </span>
       <span className="holfuy-main">
-        <span className="holfuy-icon" aria-hidden="true">◉</span>
         <span className="holfuy-name">
           <strong>{station.name}</strong>
           <span className="quiet-inline num">
@@ -42,7 +38,6 @@ export function HolfuyStationRow({
           </span>
         </span>
         <span className="holfuy-wind num">
-          {station.dirDeg == null ? '—' : <WindArrow deg={station.dirDeg} size={16} />}
           <strong>{formatMs(speed)}</strong>
           <span>m/s</span>
         </span>
@@ -57,38 +52,50 @@ export function HolfuyStationRow({
   );
 }
 
-export function PixReadings({ rows }: { rows: PixObservation[] }) {
-  const shown = rows.slice(0, 10);
-  if (!shown.length) return <p className="quiet">Engar nýlegar mælingar.</p>;
+export function PixReadings({
+  rows,
+  period,
+  onPeriod,
+}: {
+  rows: PixObservation[];
+  period: ChartPeriod;
+  onPeriod: (period: ChartPeriod) => void;
+}) {
+  const ordered = rows.slice().sort((a, b) => Date.parse(a.timestampUtc) - Date.parse(b.timestampUtc));
+  const filtered = ordered.filter((row) => inPeriodWindow(row.timestampUtc, period));
+  const shown = filtered.length ? filtered : ordered;
+  if (!rows.length) return <p className="quiet">Engar nýlegar mælingar.</p>;
+  const speeds = shown.map((row) => knotsToMs(row.windSpeedKts) ?? 0);
+  const gusts = shown.map((row) => knotsToMs(row.windGustKts));
+  const range = availableRangeLabel(rows.map((row) => row.timestampUtc));
   return (
-    <ul className="holfuy-list pix-readings-holfuy">
-      {shown.map((row) => {
-        const speed = knotsToMs(row.windSpeedKts);
-        return (
-          <li key={`${row.timestampUtc}-${row.windSpeedKts}`}>
-            <span className="holfuy-bar" style={{ width: barWidth(speed), background: barColor(speed) }} />
-            <span className="holfuy-main">
-              <span className="holfuy-icon" aria-hidden="true">
-                {row.windDirDeg == null ? '·' : <WindArrow deg={row.windDirDeg} size={18} />}
-              </span>
-              <span className="holfuy-name">
-                <strong className="num">{clockLabel(row.timestampUtc)}</strong>
-                <span className="quiet-inline num">
-                  {row.temperatureC == null ? '—' : `${formatMs(row.temperatureC)} °C`}
-                  {row.pressureQnhHpa == null && row.pressureHpa == null
-                    ? ''
-                    : ` · ${formatMs(row.pressureQnhHpa ?? row.pressureHpa)} hPa`}
-                </span>
-              </span>
-              <span className="holfuy-wind num">
-                {row.windDirDeg == null ? '—' : <WindArrow deg={row.windDirDeg} size={16} />}
-                <strong>{formatMs(speed)}</strong>
-                <span>m/s</span>
-              </span>
-            </span>
+    <div className="pix-history">
+      <div className="hours-head pix-history-head">
+        <PeriodSelect value={period} onChange={onPeriod} />
+      </div>
+      {range && (shown.length < rows.length || period !== 'today') && <p className="quiet-inline">{range}</p>}
+      <LineChart
+        height={220}
+        xTicks={chartTickIndexes(shown.length).map((index) => ({
+          value: index,
+          label: shown[index]?.timestampUtc.slice(11, 16) ?? '',
+        }))}
+        yTicks={speedTicks(Math.max(1, ...speeds, ...gusts.map((value) => value ?? 0)))}
+        series={[
+          { id: 'wind', color: '#38BDF8', points: shown.map((row, index) => ({ x: index, y: knotsToMs(row.windSpeedKts) })) },
+          { id: 'gust', color: '#FBBF24', dashed: true, points: shown.map((row, index) => ({ x: index, y: knotsToMs(row.windGustKts) })) },
+        ]}
+      />
+      <ul className="pix-history-meta">
+        {shown.slice(-6).map((row) => (
+          <li key={`${row.timestampUtc}-${row.windSpeedKts}`} className="num">
+            {row.timestampUtc.slice(11, 16)}
+            {' · '}
+            {row.temperatureC == null ? '—' : `${formatMs(row.temperatureC)} °C`}
+            {row.pressureQnhHpa == null && row.pressureHpa == null ? '' : ` · ${formatMs(row.pressureQnhHpa ?? row.pressureHpa)} hPa`}
           </li>
-        );
-      })}
-    </ul>
+        ))}
+      </ul>
+    </div>
   );
 }

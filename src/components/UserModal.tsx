@@ -4,6 +4,7 @@ import {
   flightlogUrl,
   loadChallengeEntries,
   loadChallenges,
+  loadMyChallengeIds,
   loadFriendFlights,
   loadFriendships,
   loadFriendStates,
@@ -109,6 +110,7 @@ export function UserModal({
   const [challenges, setChallenges] = useState<ChallengeDef[]>(STARTER_CHALLENGES);
   const [openChallenge, setOpenChallenge] = useState<string | null>(null);
   const [entries, setEntries] = useState<ChallengeEntryRow[]>([]);
+  const [joinedIds, setJoinedIds] = useState<string[]>([]);
   const [manualValue, setManualValue] = useState('');
   const [customTitle, setCustomTitle] = useState('');
   const [customPeriod, setCustomPeriod] = useState<ChallengePeriod>('weekly');
@@ -155,6 +157,7 @@ export function UserModal({
       setChallenges(result.data);
       if (result.error) setNote(result.error);
     });
+    void loadMyChallengeIds(userId).then((result) => setJoinedIds(result.data));
   }, [open, userId]);
 
   useEffect(() => {
@@ -649,18 +652,26 @@ export function UserModal({
                           <span className="num">Þitt gildi: {metricLabel(challenge.metric, progress)}</span>
                         </button>
                         {userId && (
-                          <button type="button" onClick={() => {
-                            void upsertChallengeEntry(challenge.id, userId, progress, true).then(async () => {
-                              await notifyFriends({
-                                actorId: userId,
-                                friendIds: acceptedFriends.map((friend) => friend.id),
-                                kind: 'challenge_join',
-                                challengeId: challenge.id,
-                                body: `${profile.displayName || profile.username || 'Vinur'} tók þátt í ${challenge.title}`,
+                          <button
+                            type="button"
+                            disabled={joinedIds.includes(challenge.id)}
+                            onClick={() => {
+                              if (joinedIds.includes(challenge.id)) return;
+                              setJoinedIds((current) => [...current, challenge.id]);
+                              void upsertChallengeEntry(challenge.id, userId, progress, true).then(async () => {
+                                await notifyFriends({
+                                  actorId: userId,
+                                  friendIds: acceptedFriends.map((friend) => friend.id),
+                                  kind: 'challenge_join',
+                                  challengeId: challenge.id,
+                                  body: `${profile.displayName || profile.username || 'Vinur'} tók þátt í ${challenge.title}`,
+                                });
+                                setNote('Þátttaka skráð.');
                               });
-                              setNote('Þátttaka skráð.');
-                            });
-                          }}>Taka þátt</button>
+                            }}
+                          >
+                            {joinedIds.includes(challenge.id) ? 'Þú ert skráður' : 'Taka þátt'}
+                          </button>
                         )}
                       </li>
                     );

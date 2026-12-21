@@ -8,17 +8,32 @@ export const STATUS_ORDER: Record<Status, number> = {
   unknown: 4,
 };
 
+export type SpotSortMode = 'favorites' | 'status';
+
 export interface SortableSpotRow {
   spot: { id: string; name: string };
   status: Status;
 }
 
-/** Starred takeoffs stay above the rest. Each group keeps flyability, then Icelandic name order. */
-export function sortSpotRows<T extends SortableSpotRow>(rows: T[], favorites: readonly string[]): T[] {
+export function normalizeSpotSortMode(value: unknown): SpotSortMode {
+  return value === 'status' ? 'status' : 'favorites';
+}
+
+function byStatusThenName<T extends SortableSpotRow>(a: T, b: T): number {
+  return STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.spot.name.localeCompare(b.spot.name, 'is');
+}
+
+/** Starred takeoffs stay above the rest unless the user asks for status order only. */
+export function sortSpotRows<T extends SortableSpotRow>(
+  rows: T[],
+  favorites: readonly string[],
+  mode: SpotSortMode = 'favorites',
+): T[] {
+  if (mode === 'status') return rows.slice().sort(byStatusThenName);
   const starred = new Set(favorites);
   return rows.slice().sort((a, b) => {
     const fav = Number(starred.has(b.spot.id)) - Number(starred.has(a.spot.id));
     if (fav) return fav;
-    return STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.spot.name.localeCompare(b.spot.name, 'is');
+    return byStatusThenName(a, b);
   });
 }

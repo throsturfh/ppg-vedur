@@ -28,6 +28,7 @@ describe('20 km wind safety rule', () => {
     expect(hit?.windMs).toBe(15.4);
     expect(hit?.distanceKm).toBeCloseTo(12, 0);
     expect(nearbyWindReason(hit!)).toMatch(/^Vindur yfir 14 m\/s innan 20 km: Reykjavík \(15,4 m\/s, 12,\d km\)$/);
+    expect(nearbyWindReason(hit!, { radiusKm: 12, limitMs: 11 })).toMatch(/^Vindur yfir 11 m\/s innan 12 km:/);
     expect(applyNearbyWindLimit('perfect', hit)).toBe('nogo');
   });
 

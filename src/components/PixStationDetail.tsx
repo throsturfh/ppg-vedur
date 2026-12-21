@@ -6,6 +6,8 @@ import { formatStationAge } from '../lib/stationAge';
 import { photoHonestyLabel } from '../lib/pixPhotos';
 import type { Theme } from '../lib/theme';
 import type { StationObservation } from '../types';
+import { useState } from 'react';
+import type { ChartPeriod } from '../lib/chartPeriod';
 import { PhotoCarousel } from './PhotoCarousel';
 import { PixReadings } from './PixReadings';
 import { PixStationMiniMap } from './PixStationMiniMap';
@@ -40,6 +42,7 @@ export function PixStationDetail({
   const photos = stationPhotos(station);
   const observations = stationObservationRows(station);
   const latestPhoto = photos[0]?.timestampUtc ?? '';
+  const [period, setPeriod] = useState<ChartPeriod>('today');
   return (
     <div className="pix-station-detail">
       {!hideName && <h3>{station.name}</h3>}
@@ -52,7 +55,7 @@ export function PixStationDetail({
       {latestPhoto && <p className="quiet-inline num">{photoHonestyLabel(latestPhoto)}</p>}
       <PhotoCarousel photos={photos} title={station.name} embedded />
       <h3>Nýlegar mælingar</h3>
-      <PixReadings rows={observations} />
+      <PixReadings rows={observations} period={period} onPeriod={setPeriod} />
       <h3>Stöð á korti</h3>
       <PixStationMiniMap lat={station.lat} lon={station.lon} dirDeg={station.dirDeg} windMs={station.windMs} theme={theme} measured />
       <p className="popup-attr quiet-attr">

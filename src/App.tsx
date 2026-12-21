@@ -10,6 +10,7 @@ import { UserMenu, type UserMenuTab } from './components/UserMenu';
 import { friendsOnTakeoff, UserModal } from './components/UserModal';
 import { Gear, Moon, Sun } from './components/icons';
 import { MapSearch } from './components/MapSearch';
+import { AboutDialog } from './components/AboutDialog';
 import { SettingsDialog } from './components/SettingsDialog';
 import { SpotList, type ListRow } from './components/SpotList';
 import { TimeSlider } from './components/TimeSlider';
@@ -30,14 +31,20 @@ import {
   loadFriendships,
   loadProfile,
   loadProfilesByIds,
+  loadIsAdmin,
+  loadMyChallengeIds,
+  loadPrivateTakeoffs,
   loadSharedTakeoffs,
   loadUserState,
+  insertPrivateTakeoff,
+  setSharedTakeoffStatus,
   saveFlights,
   saveUserState,
   signOutCloud,
   subscribeMessages,
   subscribeNotifications,
   unreadMessageCount,
+  upsertChallengeEntry,
   upsertProfile,
 } from './lib/cloud';
 import { toggleFavoriteId } from './lib/favorites';
@@ -54,6 +61,10 @@ import { fold, hourKey, reykjavikNow, upcomingDays } from './lib/format';
 import { sliderLabel, slotIndex, upcomingHours } from './lib/hours';
 import { modelsDisagree, type ModelWind } from './lib/models';
 import { applyNearbyWindLimit, nearestLiveWindMs, nearbyStrongWind, nearbyWindReason } from './lib/nearbyWind';
+import { filterPeriodTimes, periodPastDays, type ChartPeriod } from './lib/chartPeriod';
+import { PUBLIC_WEBCAMS } from './lib/publicWebcams';
+import { visibleSharedTakeoff } from './lib/sharedTakeoffs';
+import type { SpotSortMode } from './lib/spotSort';
 import { loadFlightWindows, saveFlightWindows, type FlightWindowPrefs } from './lib/flightWindows';
 import { alertWindows, flyableWindowCount, loadNotifyPrefs, notifySignature, saveNotifyPrefs, type NotifyPrefs } from './lib/notify';
 import { spotsToMigrate } from './lib/sharedTakeoffs';
@@ -93,8 +104,11 @@ function buildSummaries(opts: {
   today: string;
   minHours: number;
   allowNight: boolean;
+  stations: StationObservation[];
+  nearbyRadiusKm: number;
+  nearbyLimitMs: number;
 }): DaySummary[] {
-  const { forecasts, areaSpots, favorites, days, thresholds, today, minHours, allowNight } = opts;
+  const { forecasts, areaSpots, favorites, days, thresholds, today, minHours, allowNight, stations, nearbyRadiusKm, nearbyLimitMs } = opts;
   const focus = new Set(favorites.length ? favorites.filter((id) => areaSpots.some((spot) => spot.id === id)) : areaSpots.map((spot) => spot.id));
   if (!forecasts) {
     return days.map((item) => ({
@@ -117,7 +131,14 @@ function buildSummaries(opts: {
         spotId: spot.id,
         day: sampleDay,
         hour: sampleHour,
-        status: rateConditions(sample, spot.sectors, thresholds).status,
+        status: (() => {
+          const ratedStatus = rateConditions(sample, spot.sectors, thresholds).status;
+          const liveNow = reykjavikNow();
+          if (sampleDay === liveNow.day && sampleHour === liveNow.hour) {
+            return applyNearbyWindLimit(ratedStatus, nearbyStrongWind(spot.lat, spot.lon, stations, Date.now(), { radiusKm: nearbyRadiusKm, limitMs: nearbyLimitMs }));
+          }
+          return ratedStatus;
+        })(),
         wind: sample.wind,
         daylight: hourIsDaylight(sampleHour, daySolar),
       });
@@ -153,6 +174,14 @@ export default function App() {
   const [showTo, setShowTo] = useState(true);
   const [showStations, setShowStations] = useState(true);
   const [pixStationsOnly, setPixStationsOnly] = useState(stored.current.pixStationsOnly);
+  const [favoritesOnlyMap, setFavoritesOnlyMap] = useState(stored.current.favoritesOnlyMap);
+  const [showPublicWebcams, setShowPublicWebcams] = useState(stored.current.showPublicWebcams);
+  const [spotSortMode, setSpotSortMode] = useState<SpotSortMode>(stored.current.spotSortMode);
+  const [chartPeriod, setChartPeriod] = useState<ChartPeriod>('today');
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [joinedChallengeIds, setJoinedChallengeIds] = useState<string[]>([]);
+  const [toastNote, setToastNote] = useState<{ body: string; challengeId: string | null } | null>(null);
   const [showStreams, setShowStreams] = useState(true);
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<Tab>('map');
@@ -208,7 +237,10 @@ export default function App() {
   const [friendFlights, setFriendFlights] = useState<Array<{ id: string; name: string; flights: FlightRecord[] }>>([]);
   const [cloudReady, setCloudReady] = useState(false);
 
-  const spots = useMemo(() => [...TAKEOFFS, ...custom.map(customTakeoff)], [custom]);
+  const spots = useMemo(
+    () => [...TAKEOFFS, ...custom.filter((spot) => visibleSharedTakeoff(spot, authUserId, isAdmin)).map(customTakeoff)],
+    [custom, authUserId, isAdmin],
+  );
   const spotKey = spots.map((spot) => `${spot.id}:${spot.lat.toFixed(4)}:${spot.lon.toFixed(4)}`).join('|');
   const spotsRef = useRef(spots);
   spotsRef.current = spots;
@@ -238,9 +270,9 @@ export default function App() {
 
   useEffect(() => {
     saveStore({
-      preset, overrides, favorites, stationFavorites, custom, selectedId: selected?.id ?? null, area, theme, compareForecast, pixStationsOnly,
+      preset, overrides, favorites, stationFavorites, custom, selectedId: selected?.id ?? null, area, theme, compareForecast, pixStationsOnly, favoritesOnlyMap, showPublicWebcams, spotSortMode,
     });
-  }, [preset, overrides, favorites, stationFavorites, custom, selected, area, theme, compareForecast, pixStationsOnly]);
+  }, [preset, overrides, favorites, stationFavorites, custom, selected, area, theme, compareForecast, pixStationsOnly, favoritesOnlyMap, showPublicWebcams, spotSortMode]);
 
   useEffect(() => {
     saveNotifyPrefs(notify);
@@ -370,6 +402,7 @@ export default function App() {
     });
     const notes = subscribeNotifications(authUserId, (row) => {
       setToast(row.body);
+      setToastNote({ body: row.body, challengeId: row.challenge_id });
       if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
         try { new Notification(APP_NAME, { body: row.body, lang: 'is' }); } catch { /* optional */ }
       }
@@ -386,28 +419,41 @@ export default function App() {
 
   useEffect(() => {
     let alive = true;
-    loadSharedTakeoffs().then((result) => {
+    loadSharedTakeoffs().then(async (result) => {
       if (!alive) return;
       if (result.schemaMissing) {
         setSharedReady(false);
         return;
       }
+      const priv = authUserId ? await loadPrivateTakeoffs(authUserId) : { data: [] as typeof result.data, schemaMissing: false, error: '' };
+      if (!alive) return;
+      const remote = [...result.data, ...(priv.schemaMissing ? [] : priv.data)];
       setCustom((current) => {
-        const remoteIds = new Set(result.data.map((spot) => spot.id));
-        return [...result.data, ...current.filter((spot) => !remoteIds.has(spot.id))];
+        const remoteIds = new Set(remote.map((spot) => spot.id));
+        return [...remote, ...current.filter((spot) => !remoteIds.has(spot.id))];
       });
       setSharedReady(true);
     });
     return () => { alive = false; };
-  }, []);
+  }, [authUserId]);
+
+  useEffect(() => {
+    if (!authUserId) {
+      setIsAdmin(false);
+      setJoinedChallengeIds([]);
+      return;
+    }
+    void loadIsAdmin(authUserId).then(setIsAdmin);
+    void loadMyChallengeIds(authUserId).then((result) => setJoinedChallengeIds(result.data));
+  }, [authUserId]);
 
   useEffect(() => {
     if (!authUserId || !sharedReady) return;
     const pending = spotsToMigrate(stored.current.custom, custom);
     if (!pending.length) return;
-    void Promise.all(pending.map((spot) => insertSharedTakeoff({ ...spot, userId: authUserId }, authUserId))).then(async () => {
-      const result = await loadSharedTakeoffs();
-      if (!result.schemaMissing) setCustom(result.data);
+    void Promise.all(pending.map((spot) => insertPrivateTakeoff({ ...spot, userId: authUserId, visibility: 'private' }, authUserId))).then(async () => {
+      const [shared, priv] = await Promise.all([loadSharedTakeoffs(), loadPrivateTakeoffs(authUserId)]);
+      if (!shared.schemaMissing) setCustom([...shared.data, ...(priv.schemaMissing ? [] : priv.data)]);
       stored.current = { ...stored.current, custom: [] };
     });
   }, [authUserId, sharedReady]);
@@ -429,7 +475,7 @@ export default function App() {
         setForecastStale(true);
       }
     }
-    fetchSurfaceForecasts(spotsRef.current.map((spot) => ({ id: spot.id, lat: spot.lat, lon: spot.lon })))
+    fetchSurfaceForecasts(spotsRef.current.map((spot) => ({ id: spot.id, lat: spot.lat, lon: spot.lon })), periodPastDays(chartPeriod))
       .then((data) => {
         if (cancel) return;
         setForecasts(data);
@@ -453,7 +499,7 @@ export default function App() {
       })
       .finally(() => { if (!cancel) setLoading(false); });
     return () => { cancel = true; };
-  }, [spotKey, reload]);
+  }, [spotKey, reload, chartPeriod]);
 
   useEffect(() => {
     let cancel = false;
@@ -510,13 +556,13 @@ export default function App() {
   );
 
   const summaries = useMemo(
-    () => buildSummaries({ forecasts, areaSpots, favorites, days, thresholds, today, minHours: flightWindows.minHours, allowNight: flightWindows.allowNight }),
-    [forecasts, areaSpots, favorites, days, thresholds, today, flightWindows.minHours, flightWindows.allowNight],
+    () => buildSummaries({ forecasts, areaSpots, favorites, days, thresholds, today, minHours: flightWindows.minHours, allowNight: flightWindows.allowNight, stations, nearbyRadiusKm: flightWindows.nearbyWindRadiusKm, nearbyLimitMs: flightWindows.nearbyWindLimitMs }),
+    [forecasts, areaSpots, favorites, days, thresholds, today, flightWindows.minHours, flightWindows.allowNight, stations, flightWindows.nearbyWindRadiusKm, flightWindows.nearbyWindLimitMs],
   );
 
   const watchSummaries = useMemo(
-    () => buildSummaries({ forecasts, areaSpots, favorites, days, thresholds: watchThresholds, today, minHours: flightWindows.minHours, allowNight: flightWindows.allowNight }),
-    [forecasts, areaSpots, favorites, days, watchThresholds, today, flightWindows.minHours, flightWindows.allowNight],
+    () => buildSummaries({ forecasts, areaSpots, favorites, days, thresholds: watchThresholds, today, minHours: flightWindows.minHours, allowNight: flightWindows.allowNight, stations, nearbyRadiusKm: flightWindows.nearbyWindRadiusKm, nearbyLimitMs: flightWindows.nearbyWindLimitMs }),
+    [forecasts, areaSpots, favorites, days, watchThresholds, today, flightWindows.minHours, flightWindows.allowNight, stations, flightWindows.nearbyWindRadiusKm, flightWindows.nearbyWindLimitMs],
   );
 
   const windowCount = flyableWindowCount(summaries, flightWindows.minHours);
@@ -563,10 +609,10 @@ export default function App() {
   const rated = useMemo(() => spots.map((spot) => {
     const sample = forecasts?.get(spot.id)?.hours.find((item) => item.time.startsWith(hourKey(day, hour))) ?? null;
     const rating = sample ? rateConditions(sample, spot.sectors, thresholds) : null;
-    const nearby = viewingNow ? nearbyStrongWind(spot.lat, spot.lon, stations) : null;
+    const nearby = viewingNow ? nearbyStrongWind(spot.lat, spot.lon, stations, Date.now(), { radiusKm: flightWindows.nearbyWindRadiusKm, limitMs: flightWindows.nearbyWindLimitMs }) : null;
     const status = applyNearbyWindLimit(rating?.status ?? ('unknown' as Status), nearby);
     return { spot, sample, rating, nearby, status };
-  }), [spots, forecasts, day, hour, thresholds, stations, viewingNow]);
+  }), [spots, forecasts, day, hour, thresholds, stations, viewingNow, flightWindows.nearbyWindRadiusKm, flightWindows.nearbyWindLimitMs]);
 
   const needle = fold(query.trim());
   const visible = rated.filter((row) => {
@@ -576,17 +622,18 @@ export default function App() {
     return true;
   });
 
+  const favoriteVisible = favoritesOnlyMap ? visible.filter((row) => favorites.includes(row.spot.id)) : visible;
   const mapVisible = pixStationsOnly
-    ? visible.filter((row) => takeoffHasPixWeather(row.spot, stations))
-    : visible;
+    ? favoriteVisible.filter((row) => takeoffHasPixWeather(row.spot, stations))
+    : favoriteVisible;
   const mapSpots: MapSpot[] = mapVisible.map((row) => ({ ...row.spot, status: row.status }));
   const viewportRows = spotsInBounds(mapVisible, bounds, (row) => row.spot);
-  const listRows: ListRow[] = sortSpotRows(viewportRows, favorites)
+  const listRows: ListRow[] = sortSpotRows(viewportRows, favorites, spotSortMode)
     .map((row) => ({ spot: row.spot, status: row.status, wind: row.sample?.wind ?? null, dir: row.sample?.dir ?? null }));
 
   const current = selected ? rated.find((row) => row.spot.id === selected.id) : undefined;
   const selectedSample = current?.sample ?? (selected ? sampleFor(selected) : null);
-  const selectedNearby = current?.nearby ?? (selected && viewingNow ? nearbyStrongWind(selected.lat, selected.lon, stations) : null);
+  const selectedNearby = current?.nearby ?? (selected && viewingNow ? nearbyStrongWind(selected.lat, selected.lon, stations, Date.now(), { radiusKm: flightWindows.nearbyWindRadiusKm, limitMs: flightWindows.nearbyWindLimitMs }) : null);
   const selectedOnsite = selected && viewingNow ? onsitePixWeather(selected, stations) : null;
   const selectedPix = selected ? takeoffPixWeather(selected, stations) : null;
   const selectedRatingRaw = current?.rating ?? (selected && selectedSample ? rateConditions(selectedSample, selected.sectors, thresholds) : null);
@@ -798,6 +845,8 @@ export default function App() {
     <div className="shell">
       <header className="top">
         <div className="brand">
+          <img className="brand-mark brand-mark-light" src="./brand/vedurgluggi-mark.svg" alt="" width={36} height={36} />
+          <img className="brand-mark brand-mark-dark" src="./brand/vedurgluggi-mark-dark.svg" alt="" width={36} height={36} />
           <h1>{APP_NAME}</h1>
         </div>
         <div className="header-actions">
@@ -883,7 +932,20 @@ export default function App() {
       {toast && (
         <p className="banner toast-banner" role="status">
           {toast}
-          <button type="button" onClick={() => setToast('')}>Loka</button>
+          {toastNote?.challengeId && authUserId && !joinedChallengeIds.includes(toastNote.challengeId) && (
+            <button
+              type="button"
+              onClick={() => {
+                const challengeId = toastNote.challengeId;
+                if (!challengeId || !authUserId) return;
+                setJoinedChallengeIds((current) => [...current, challengeId]);
+                void upsertChallengeEntry(challengeId, authUserId, 0, true);
+              }}
+            >
+              Taka þátt
+            </button>
+          )}
+          <button type="button" onClick={() => { setToast(''); setToastNote(null); }}>Loka</button>
         </p>
       )}
 
@@ -911,6 +973,22 @@ export default function App() {
                   onClick={() => setPixStationsOnly((value) => !value)}
                 >
                   {layerLabel(pixStationsOnly, 'Bara PIXWeather')}
+                </button>
+                <button
+                  type="button"
+                  className={`pill layer${favoritesOnlyMap ? ' on' : ''}`}
+                  aria-pressed={favoritesOnlyMap}
+                  onClick={() => setFavoritesOnlyMap((value) => !value)}
+                >
+                  {layerLabel(favoritesOnlyMap, 'Bara uppáhalds')}
+                </button>
+                <button
+                  type="button"
+                  className={`pill layer${showPublicWebcams ? ' on' : ''}`}
+                  aria-pressed={showPublicWebcams}
+                  onClick={() => setShowPublicWebcams((value) => !value)}
+                >
+                  {layerLabel(showPublicWebcams, 'Vefmyndavélar')}
                 </button>
               </div>
               <div className="tool-group">
@@ -963,6 +1041,8 @@ export default function App() {
               showTo={showTo}
               showStations={showStations}
               pixStationsOnly={pixStationsOnly}
+              showPublicWebcams={showPublicWebcams}
+              publicWebcams={PUBLIC_WEBCAMS}
               showStreams={showStreams}
               viewingNow={viewingNow}
               forecastField={forecastField}
@@ -1031,6 +1111,8 @@ export default function App() {
               onToggleFavorite={toggleFavorite}
               onToggleFlown={toggleFlown}
               onShowAll={() => setResetToken((token) => token + 1)}
+              sortMode={spotSortMode}
+              onSortMode={setSpotSortMode}
             />
           )}
           {loading && tab === 'map' && <p className="quiet loading">Sæki gögn…</p>}
@@ -1056,7 +1138,7 @@ export default function App() {
           profileLoading={!atmosphere && !profileFailed && selected != null}
           profileFailed={profileFailed}
           loading={loading}
-          nearbyWindNote={selectedNearby ? nearbyWindReason(selectedNearby) : null}
+          nearbyWindNote={selectedNearby ? nearbyWindReason(selectedNearby, { radiusKm: flightWindows.nearbyWindRadiusKm, limitMs: flightWindows.nearbyWindLimitMs }) : null}
           rotorReady={selectedRotor != null}
           onShowRotor={showRotor}
           onsitePix={selectedPix}
@@ -1071,6 +1153,17 @@ export default function App() {
           flighttrackOn={profile.flighttrackEnabled}
           flightStats={selected ? statsForTakeoff(flights, selected.id) : null}
           friendsHere={selected ? friendsOnTakeoff(selected.id, friendFlights) : []}
+          chartPeriod={chartPeriod}
+          onChartPeriod={setChartPeriod}
+          chartHours={selected ? filterPeriodTimes(forecasts?.get(selected.id)?.hours ?? [], chartPeriod).map((sample) => ({
+            hour: Number(sample.time.slice(11, 13)),
+            status: rateConditions(sample, selected.sectors, thresholds).status,
+            wind: sample.wind,
+            gust: sample.gust,
+            dir: sample.dir,
+            day: sample.time.slice(0, 10),
+            time: sample.time,
+          })) : []}
         />
       </ToDetailModal>
 
@@ -1082,6 +1175,8 @@ export default function App() {
           Vefmyndavélar: <a href="https://www.vegagerdin.is/">Vegagerðin</a>.
           Kort: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://opentopomap.org/">OpenTopoMap</a>.
           Tökustaðir: <a href="https://hopp.la/ice/">hopp.la</a>.
+          {' '}
+          <button type="button" className="texty" onClick={() => setAboutOpen(true)}>Um Veðurglugga</button>
         </p>
       </footer>
 
@@ -1120,11 +1215,14 @@ export default function App() {
           onPreset={(next) => {
             setPreset(next);
             setOverrides((currentOverrides) => ({ ...currentOverrides, [next]: {} }));
-            setFlightWindows({ minHours: 2, allowNight: false });
+            setFlightWindows({ minHours: 2, allowNight: false, nearbyWindRadiusKm: 20, nearbyWindLimitMs: 14 });
           }}
           onOverride={(next: ThresholdOverride) => setOverrides((currentOverrides) => ({ ...currentOverrides, [preset]: next }))}
           onWindows={setFlightWindows}
-          onResetLimits={() => setOverrides((currentOverrides) => ({ ...currentOverrides, [preset]: {} }))}
+          onResetLimits={() => {
+            setOverrides((currentOverrides) => ({ ...currentOverrides, [preset]: {} }));
+            setFlightWindows({ minHours: 2, allowNight: false, nearbyWindRadiusKm: 20, nearbyWindLimitMs: 14 });
+          }}
           onNotify={(next) => { void updateNotify(next); }}
           onSelect={(summary) => {
             setDay(summary.day);
@@ -1142,6 +1240,7 @@ export default function App() {
           stations={stations}
           favorites={pixFavorites}
           theme={theme}
+          takeoffs={spots}
           onToggleFavorite={togglePixFavorite}
           onClose={() => setPixOpen(false)}
         />
@@ -1180,9 +1279,30 @@ export default function App() {
           pickedLat={pickedLat}
           pickedLon={pickedLon}
           onTheme={setTheme}
+          isAdmin={isAdmin}
+          pendingShared={custom.filter((spot) => spot.status === 'pending' && spot.visibility !== 'private')}
+          onApprove={(id) => {
+            void setSharedTakeoffStatus(id, 'approved').then(async () => {
+              const [shared, priv] = await Promise.all([
+                loadSharedTakeoffs(),
+                authUserId ? loadPrivateTakeoffs(authUserId) : Promise.resolve({ data: [], schemaMissing: false, error: '' }),
+              ]);
+              if (!shared.schemaMissing) setCustom([...shared.data, ...(priv.schemaMissing ? [] : priv.data)]);
+            });
+          }}
+          onReject={(id) => {
+            void setSharedTakeoffStatus(id, 'rejected').then(async () => {
+              const [shared, priv] = await Promise.all([
+                loadSharedTakeoffs(),
+                authUserId ? loadPrivateTakeoffs(authUserId) : Promise.resolve({ data: [], schemaMissing: false, error: '' }),
+              ]);
+              if (!shared.schemaMissing) setCustom([...shared.data, ...(priv.schemaMissing ? [] : priv.data)]);
+            });
+          }}
           onAdd={(spot) => {
             if (!authUserId) return;
-            void insertSharedTakeoff(spot, authUserId).then((result) => {
+            const save = spot.visibility === 'shared' ? insertSharedTakeoff(spot, authUserId) : insertPrivateTakeoff(spot, authUserId);
+            void save.then((result) => {
               if (result.schemaMissing) {
                 setSchemaNote(result.error);
                 setCustom((currentCustom) => [...currentCustom, spot]);
@@ -1216,6 +1336,8 @@ export default function App() {
           onClose={() => setSettingsOpen(false)}
         />
       )}
+
+      {aboutOpen && <AboutDialog onClose={() => setAboutOpen(false)} />}
     </div>
   );
 }

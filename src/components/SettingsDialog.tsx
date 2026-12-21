@@ -29,6 +29,10 @@ export function SettingsDialog({
   onPickMap,
   onNeedSignIn,
   onClose,
+  isAdmin = false,
+  pendingShared = [],
+  onApprove,
+  onReject,
 }: {
   theme: Theme;
   custom: CustomSpot[];
@@ -44,6 +48,10 @@ export function SettingsDialog({
   onPickMap: () => void;
   onNeedSignIn: () => void;
   onClose: () => void;
+  isAdmin?: boolean;
+  pendingShared?: CustomSpot[];
+  onApprove?: (id: string) => void;
+  onReject?: (id: string) => void;
 }) {
   const [section, setSection] = useState<SettingsSection>(pickedLat != null ? 'stadur' : 'utlit');
   const [name, setName] = useState('');
@@ -53,6 +61,7 @@ export function SettingsDialog({
   const [center, setCenter] = useState(270);
   const [width, setWidth] = useState(90);
   const [error, setError] = useState('');
+  const [share, setShare] = useState(false);
 
   useEffect(() => {
     if (pickedLat == null || pickedLon == null) return;
@@ -96,6 +105,8 @@ export function SettingsDialog({
       userId: userId ?? undefined,
       sectorCenter: center,
       sectorWidth: width,
+      visibility: share ? 'shared' : 'private',
+      status: share ? 'pending' : 'approved',
     });
     setName('');
     setLat('');
@@ -143,7 +154,8 @@ export function SettingsDialog({
             {section === 'stadur' && (
               <>
                 <h3>Bæta við flugstað</h3>
-                <p className="quiet">{signedIn ? 'Staðir sem þú bætir við sjást öllum sem nota Veðurglugga.' : 'Skráðu þig inn til að bæta við og vista nýjan stað.'}</p>
+                <p className="quiet">{signedIn ? 'Þú getur vistað einkastað sem aðeins þú sérð, eða sent stað til samþykktar svo allir sjái hann.' : 'Skráðu þig inn til að bæta við og vista nýjan stað.'}</p>
+                {!signedIn && <button type="button" className="pill" onClick={onNeedSignIn}>Skrá inn</button>}
                 <form onSubmit={(event) => { event.preventDefault(); addSpot(); }}>
                   <label>Nafn<input value={name} onChange={(event) => setName(event.target.value)} /></label>
                   <div className="pair">
@@ -163,6 +175,11 @@ export function SettingsDialog({
                   </label>
                   <div className="sector-preview" dangerouslySetInnerHTML={{ __html: preview }} />
                   <label>Athugasemd<input value={note} onChange={(event) => setNote(event.target.value)} /></label>
+                  <div className="seg" role="group" aria-label="Sýnileiki staðar">
+                    <button type="button" aria-pressed={!share} onClick={() => setShare(false)}>Aðeins ég</button>
+                    <button type="button" aria-pressed={share} onClick={() => setShare(true)}>Deila með öllum</button>
+                  </div>
+                  {share && <p className="quiet">Sameiginlegur staður bíður samþykktar áður en aðrir sjá hann.</p>}
                   {error && <p className="form-error">{error}</p>}
                   <button type="submit" disabled={!signedIn}>Vista stað</button>
                 </form>
@@ -170,13 +187,31 @@ export function SettingsDialog({
                   <ul className="custom-list">
                     {custom.map((spot) => (
                       <li key={spot.id}>
-                        <span>{spot.name}</span>
+                        <span>
+                          {spot.name}
+                          {spot.visibility === 'private' ? ' · einkastaður' : ''}
+                          {spot.status === 'pending' ? ' · bíður samþykktar' : ''}
+                        </span>
                         {userId && spot.userId === userId && (
                           <button type="button" onClick={() => onRemove(spot.id)}>Fjarlægja</button>
                         )}
                       </li>
                     ))}
                   </ul>
+                )}
+                {isAdmin && pendingShared.length > 0 && (
+                  <section>
+                    <h3>Ósamþykktir staðir</h3>
+                    <ul className="custom-list">
+                      {pendingShared.map((spot) => (
+                        <li key={spot.id}>
+                          <span>{spot.name}</span>
+                          <button type="button" onClick={() => onApprove?.(spot.id)}>Samþykkja</button>
+                          <button type="button" onClick={() => onReject?.(spot.id)}>Hafna</button>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
                 )}
               </>
             )}

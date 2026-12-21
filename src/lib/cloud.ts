@@ -3,6 +3,7 @@ import { parseChallengeRow, STARTER_CHALLENGES, type ChallengeDef } from './chal
 import { flightVisibility, type FlightRecord } from './flights';
 import { authRedirectUrl } from './authRedirect';
 import { getSupabase, isSchemaMissing, SCHEMA_MISSING_IS } from './supabase';
+import { resolveFriendRequest } from './friendships';
 import { customSpotFromRow, rowFromCustomSpot } from './sharedTakeoffs';
 import type { CustomSpot } from './storage';
 import type { RemoteUserState } from './userLocal';
@@ -242,12 +243,23 @@ export async function loadFriendships(userId: string): Promise<CloudResult<Frien
 }
 
 export async function sendFriendRequest(fromId: string, toId: string): Promise<CloudResult<boolean>> {
+  const existing = await loadFriendships(fromId);
+  if (existing.schemaMissing) return fail(false, { message: existing.error }, existing.error);
+  const action = resolveFriendRequest(existing.data, fromId, toId);
+  if (action.kind === 'already') return ok(true);
+  if (action.kind === 'accept') return respondFriendRequest(action.row.id, 'accepted');
   const { error } = await getSupabase().from('ppg_friendships').insert({
     requester_id: fromId,
     addressee_id: toId,
     status: 'pending',
   });
-  if (error) return fail(false, error, 'Ekki tókst að senda vinabeiðni.');
+  if (error) {
+    const retry = await loadFriendships(fromId);
+    const again = resolveFriendRequest(retry.data, fromId, toId);
+    if (again.kind === 'already') return ok(true);
+    if (again.kind === 'accept') return respondFriendRequest(again.row.id, 'accepted');
+    return fail(false, error, 'Ekki tókst að senda vinabeiðni.');
+  }
   return ok(true);
 }
 
@@ -434,6 +446,12 @@ export function subscribeNotifications(userId: string, onRow: (row: Notification
     .subscribe();
 }
 
+export async function loadIsAdmin(userId: string): Promise<boolean> {
+  const { data, error } = await getSupabase().from('ppg_admins').select('user_id').eq('user_id', userId).maybeSingle();
+  if (error) return false;
+  return Boolean(data);
+}
+
 export async function loadSharedTakeoffs(): Promise<CloudResult<CustomSpot[]>> {
   const { data, error } = await getSupabase()
     .from('ppg_shared_takeoffs')
@@ -441,7 +459,20 @@ export async function loadSharedTakeoffs(): Promise<CloudResult<CustomSpot[]>> {
     .order('created_at', { ascending: true });
   if (error) return fail([], error, 'Ekki tókst að sækja flugstaði.');
   const spots = (data ?? [])
-    .map((row) => customSpotFromRow(row as Record<string, unknown>))
+    .map((row) => customSpotFromRow({ ...(row as Record<string, unknown>), visibility: 'shared' }))
+    .filter((spot): spot is CustomSpot => spot != null);
+  return ok(spots);
+}
+
+export async function loadPrivateTakeoffs(userId: string): Promise<CloudResult<CustomSpot[]>> {
+  const { data, error } = await getSupabase()
+    .from('ppg_private_takeoffs')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: true });
+  if (error) return fail([], error, 'Ekki tókst að sækja einkastaði.');
+  const spots = (data ?? [])
+    .map((row) => customSpotFromRow({ ...(row as Record<string, unknown>), visibility: 'private', status: 'approved' }))
     .filter((spot): spot is CustomSpot => spot != null);
   return ok(spots);
 }
@@ -449,21 +480,57 @@ export async function loadSharedTakeoffs(): Promise<CloudResult<CustomSpot[]>> {
 export async function insertSharedTakeoff(spot: CustomSpot, userId: string): Promise<CloudResult<CustomSpot | null>> {
   const { data, error } = await getSupabase()
     .from('ppg_shared_takeoffs')
-    .insert(rowFromCustomSpot(spot, userId))
+    .insert(rowFromCustomSpot(spot, userId, 'pending'))
     .select('*')
     .maybeSingle();
   if (error) return fail(null, error, 'Ekki tókst að vista flugstað.');
-  return ok(data ? customSpotFromRow(data as Record<string, unknown>) : spot);
+  return ok(data ? customSpotFromRow({ ...(data as Record<string, unknown>), visibility: 'shared' }) : { ...spot, visibility: 'shared', status: 'pending' });
+}
+
+export async function insertPrivateTakeoff(spot: CustomSpot, userId: string): Promise<CloudResult<CustomSpot | null>> {
+  const row = rowFromCustomSpot(spot, userId, 'approved');
+  delete row.status;
+  const { data, error } = await getSupabase()
+    .from('ppg_private_takeoffs')
+    .insert(row)
+    .select('*')
+    .maybeSingle();
+  if (error) return fail(null, error, 'Ekki tókst að vista einkastað.');
+  return ok(data ? customSpotFromRow({ ...(data as Record<string, unknown>), visibility: 'private', status: 'approved' }) : { ...spot, visibility: 'private', status: 'approved' });
+}
+
+export async function setSharedTakeoffStatus(id: string, status: 'approved' | 'rejected'): Promise<CloudResult<boolean>> {
+  const { error } = await getSupabase()
+    .from('ppg_shared_takeoffs')
+    .update({ status })
+    .eq('id', id);
+  if (error) return fail(false, error, 'Ekki tókst að uppfæra flugstað.');
+  return ok(true);
 }
 
 export async function deleteSharedTakeoff(id: string, userId: string): Promise<CloudResult<boolean>> {
-  const { error } = await getSupabase()
+  const shared = await getSupabase()
     .from('ppg_shared_takeoffs')
     .delete()
     .eq('id', id)
     .eq('user_id', userId);
-  if (error) return fail(false, error, 'Ekki tókst að fjarlægja flugstað.');
+  if (!shared.error) return ok(true);
+  const priv = await getSupabase()
+    .from('ppg_private_takeoffs')
+    .delete()
+    .eq('id', id)
+    .eq('user_id', userId);
+  if (priv.error) return fail(false, priv.error, 'Ekki tókst að fjarlægja flugstað.');
   return ok(true);
+}
+
+export async function loadMyChallengeIds(userId: string): Promise<CloudResult<string[]>> {
+  const { data, error } = await getSupabase()
+    .from('ppg_challenge_entries')
+    .select('challenge_id')
+    .eq('user_id', userId);
+  if (error) return fail([], error, 'Ekki tókst að sækja þátttöku.');
+  return ok(((data ?? []) as Array<{ challenge_id: string }>).map((row) => row.challenge_id));
 }
 
 export function flightlogUrl(userId: string): string {

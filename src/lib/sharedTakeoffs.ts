@@ -35,10 +35,12 @@ export function customSpotFromRow(row: Record<string, unknown>): CustomSpot | nu
     userId: typeof row.user_id === 'string' ? row.user_id : undefined,
     sectorCenter: Number.isFinite(center) ? center : undefined,
     sectorWidth: Number.isFinite(width) ? width : undefined,
+    visibility: row.visibility === 'private' ? 'private' : 'shared',
+    status: row.status === 'pending' || row.status === 'rejected' ? row.status : 'approved',
   };
 }
 
-export function rowFromCustomSpot(spot: CustomSpot, userId: string): Record<string, unknown> {
+export function rowFromCustomSpot(spot: CustomSpot, userId: string, status: CustomSpot['status'] = 'pending'): Record<string, unknown> {
   return {
     id: spot.id,
     user_id: userId,
@@ -49,7 +51,14 @@ export function rowFromCustomSpot(spot: CustomSpot, userId: string): Record<stri
     sector_center_deg: spot.sectorCenter ?? null,
     sector_width_deg: spot.sectorWidth ?? null,
     note: spot.note,
+    status,
   };
+}
+
+export function visibleSharedTakeoff(spot: CustomSpot, userId: string | null, isAdmin: boolean): boolean {
+  if (spot.visibility === 'private') return Boolean(userId && spot.userId === userId);
+  if (spot.status === 'approved' || spot.status == null) return true;
+  return Boolean(isAdmin || (userId && spot.userId === userId));
 }
 
 export function spotsToMigrate(local: CustomSpot[], remote: CustomSpot[]): CustomSpot[] {

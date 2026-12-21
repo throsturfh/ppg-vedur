@@ -15,8 +15,10 @@ export function cloudBaseAgl(temp: number | null, dew: number | null): number | 
 export function applyOverride(base: Thresholds, override: Partial<Thresholds> | undefined): Thresholds {
   if (!override) return { ...base };
   const next: Thresholds = { ...base, ...override };
-  if (next.windIdealMax > next.windMax) next.windIdealMax = Math.round(next.windMax * 0.7 * 10) / 10;
+  if (next.windIdealMax > next.windMax) next.windIdealMax = next.windMax;
+  if (next.gustIdealMax > next.gustMax) next.gustIdealMax = next.gustMax;
   if (next.gustMax < next.windMax) next.gustMax = next.windMax;
+  if (next.gustIdealMax < next.windIdealMax) next.gustIdealMax = next.windIdealMax;
   if (next.cloudClearanceGood < next.cloudClearanceMin) next.cloudClearanceGood = next.cloudClearanceMin + 100;
   if (next.precipMarginal > next.precipMax) next.precipMarginal = 0;
   return next;
@@ -26,6 +28,7 @@ export const PRESETS: Record<'kennsla' | 'flugmadur' | 'reyndur', Thresholds> = 
   kennsla: {
     windIdealMax: 3.5,
     windMax: 5,
+    gustIdealMax: 5.5,
     gustMax: 7,
     gustSpreadMax: 2,
     precipMax: 0,
@@ -39,6 +42,7 @@ export const PRESETS: Record<'kennsla' | 'flugmadur' | 'reyndur', Thresholds> = 
   flugmadur: {
     windIdealMax: 5,
     windMax: 7,
+    gustIdealMax: 8,
     gustMax: 11.5,
     gustSpreadMax: 3,
     precipMax: 0.2,
@@ -52,6 +56,7 @@ export const PRESETS: Record<'kennsla' | 'flugmadur' | 'reyndur', Thresholds> = 
   reyndur: {
     windIdealMax: 6.5,
     windMax: 9,
+    gustIdealMax: 10,
     gustMax: 13,
     gustSpreadMax: 4,
     precipMax: 0.3,
@@ -100,12 +105,13 @@ export function rateConditions(sample: SampleInput, sectors: Sector[], limits: T
 
   if (wind == null) factors.wind = 'unknown';
   else if (wind > limits.windMax) factors.wind = 'fail';
-  else if (wind > limits.windMax * 0.85) factors.wind = 'marginal';
+  else if (wind > limits.windIdealMax) factors.wind = 'marginal';
   else factors.wind = 'pass';
 
   if (gust == null) factors.gust = 'unknown';
   else if (gust > limits.gustMax) factors.gust = 'fail';
   else if (wind != null && gust - wind > limits.gustSpreadMax * 1.6) factors.gust = 'fail';
+  else if (gust > limits.gustIdealMax) factors.gust = 'marginal';
   else if (wind != null && gust - wind > limits.gustSpreadMax) factors.gust = 'marginal';
   else factors.gust = 'pass';
 
