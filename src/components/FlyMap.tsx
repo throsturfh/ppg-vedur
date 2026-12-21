@@ -767,13 +767,13 @@ export function FlyMap({
     }
     if (data.rotor) {
       const zone = rotorLeeZone(data.rotor);
-      for (const layer of zone.layers) {
+      for (const layer of [...zone.layers].reverse()) {
         for (const band of layer.bands) {
           L.polygon(band.ring, {
             pane: ROTOR_PANE,
             stroke: false,
             fillColor: night ? layer.nightColor : layer.color,
-            fillOpacity: night ? Math.min(0.28, band.opacity + 0.03) : band.opacity,
+            fillOpacity: night ? Math.min(0.42, band.opacity) : band.opacity,
             interactive: false,
           }).addTo(rotorMarks);
         }

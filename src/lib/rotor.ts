@@ -182,10 +182,11 @@ export function rotorHeightM(prominenceM: number, type: 1 | 2, ridgeWindMs: numb
   return prominenceM * (1.5 + 0.5 * extra);
 }
 
-function waveTier(crossWindMs: number, offsetDeg: number, type: 1 | 2): WaveTier {
-  if (crossWindMs >= RIDGE_ROTOR_WIND_MS && offsetDeg <= CROSS_RIDGE_MAX_DEG) return 'rotor';
-  if (type === 2 && crossWindMs >= RIDGE_WAVE_WIND_MS && offsetDeg <= CROSS_RIDGE_MAX_DEG) return 'rotor';
-  if (crossWindMs >= RIDGE_WAVE_WIND_MS) return 'waves';
+function waveTier(crossWindMs: number, ridgeWindMs: number, offsetDeg: number, type: 1 | 2): WaveTier {
+  const across = offsetDeg <= 60;
+  if ((crossWindMs >= RIDGE_ROTOR_WIND_MS || ridgeWindMs >= RIDGE_ROTOR_WIND_MS) && across) return 'rotor';
+  if (type === 2 && (crossWindMs >= RIDGE_WAVE_WIND_MS || ridgeWindMs >= RIDGE_WAVE_WIND_MS) && across) return 'rotor';
+  if (crossWindMs >= RIDGE_WAVE_WIND_MS || ridgeWindMs >= RIDGE_WAVE_WIND_MS) return 'waves';
   return 'mild';
 }
 
@@ -314,7 +315,7 @@ export function detectLeeRotor(opts: {
   const wavelengthM = leeWaveLengthM(crossWindMs, bruntN);
   const scorerL2 = scorerParameter(crossWindMs, bruntN);
   const trapped = type === 2 || shearMs >= 3;
-  const tier = waveTier(crossWindMs, offsetDeg, type);
+  const tier = waveTier(crossWindMs, ridgeWindMs, offsetDeg, type);
   const rotorCoreM = Math.max(rotorReachM(prominenceM, Math.max(crossWindMs, windMs)), prominenceM * 4);
   const waveReachM = Math.max(rotorCoreM * 1.55, wavelengthM * 0.9, rotorCoreM + 400);
   const mildReachM = Math.max(waveReachM * 1.3, wavelengthM * 1.25, waveReachM + 500);
@@ -397,8 +398,8 @@ export function rotorLeeZone(hit: RotorHit): { outline: [number, number][]; band
       color: '#DC2626',
       nightColor: '#F87171',
       bands: [
-        { ring: zoneRing(hit, 0, 0.45, hit.reachM), opacity: 0.28 },
-        { ring: zoneRing(hit, 0.35, 1, hit.reachM), opacity: 0.16 },
+        { ring: zoneRing(hit, 0, 0.45, hit.reachM), opacity: 0.46 },
+        { ring: zoneRing(hit, 0.35, 1, hit.reachM), opacity: 0.30 },
       ],
     });
   }
@@ -408,7 +409,7 @@ export function rotorLeeZone(hit: RotorHit): { outline: [number, number][]; band
       color: '#EAB308',
       nightColor: '#FACC15',
       bands: [
-        { ring: zoneRing(hit, hit.tier === 'rotor' ? 0.85 : 0, 1, hit.waveReachM), opacity: 0.18 },
+        { ring: zoneRing(hit, hit.tier === 'rotor' ? 0.85 : 0, 1, hit.waveReachM), opacity: 0.34 },
       ],
     });
   }
@@ -417,7 +418,7 @@ export function rotorLeeZone(hit: RotorHit): { outline: [number, number][]; band
     color: '#86EFAC',
     nightColor: '#BBF7D0',
     bands: [
-      { ring: zoneRing(hit, hit.tier === 'mild' ? 0 : 0.9, 1, hit.mildReachM), opacity: 0.14 },
+      { ring: zoneRing(hit, hit.tier === 'mild' ? 0 : 0.9, 1, hit.mildReachM), opacity: 0.24 },
     ],
   });
   const bands = layers.flatMap((layer) => layer.bands);
