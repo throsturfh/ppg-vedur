@@ -64,8 +64,18 @@ export function FlightWindowSettings({
       {fineOpen && (
         <div className="fine-tune">
           <ScaleSlider
-            label="Hámarksvindur"
-            hint="Hve mikinn meðalvind þú vilt leyfa. Lægri tala er varkárari."
+            label="Grænn vindur að"
+            hint="Meðalvindur upp að þessu marki telst grænn."
+            unit="m/s"
+            min={1}
+            max={12}
+            step={0.5}
+            value={limits.windIdealMax}
+            onChange={(value) => setNumber('windIdealMax', value)}
+          />
+          <ScaleSlider
+            label="Gulur vindur að"
+            hint="Yfir þessu marki verður staðan rauð. Lægri tala er varkárari."
             unit="m/s"
             min={2}
             max={14}
@@ -74,8 +84,18 @@ export function FlightWindowSettings({
             onChange={(value) => setNumber('windMax', value)}
           />
           <ScaleSlider
-            label="Hámarkshviða"
-            hint="Hve sterkar vindhviður mega vera. Lægri tala er varkárari."
+            label="Græn hviða að"
+            hint="Hviður upp að þessu marki teljast grænar."
+            unit="m/s"
+            min={2}
+            max={16}
+            step={0.5}
+            value={limits.gustIdealMax}
+            onChange={(value) => setNumber('gustIdealMax', value)}
+          />
+          <ScaleSlider
+            label="Gul hviða að"
+            hint="Yfir þessu marki verður staðan rauð vegna hviðu."
             unit="m/s"
             min={3}
             max={18}
@@ -102,6 +122,26 @@ export function FlightWindowSettings({
             step={5}
             value={limits.dirMarginDeg}
             onChange={(value) => setNumber('dirMarginDeg', value)}
+          />
+          <ScaleSlider
+            label="Nálægur vindur"
+            hint="Ef stöð innan þessa radíusar mælir of mikinn vind telst staðurinn ekki fljúganlegur."
+            unit="km"
+            min={5}
+            max={80}
+            step={1}
+            value={windows.nearbyWindRadiusKm}
+            onChange={(value) => onWindows({ ...windows, nearbyWindRadiusKm: value })}
+          />
+          <ScaleSlider
+            label="Hámark nálægs vinds"
+            hint="Sjálfgefið 14 m/s. Lægri tala er varkárari."
+            unit="m/s"
+            min={6}
+            max={25}
+            step={0.5}
+            value={windows.nearbyWindLimitMs}
+            onChange={(value) => onWindows({ ...windows, nearbyWindLimitMs: value })}
           />
           <ScaleSlider
             label="Úrkoma"

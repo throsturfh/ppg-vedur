@@ -12,6 +12,9 @@ import {
   TAKEOFF_PANE,
   TAKEOFF_PANE_Z,
 } from '../lib/mapPanes';
+
+const WEBCAM_PANE = 'webcamPane';
+const WEBCAM_PANE_Z = 645;
 import { ARROW_LENGTH_PX, kmForScreenPixels, SECTOR_RADIUS_PX } from '../lib/mapScale';
 import { rotorChipLabel, rotorCorridorRing, type RotorHit } from '../lib/rotor';
 import { isStationStale } from '../lib/stationAge';
@@ -24,6 +27,8 @@ import type { MapBounds } from '../lib/viewport';
 import { WIND_LEGEND_TICKS, windLegendGradient } from '../lib/windColor';
 import { stationPhotos } from '../lib/pixPhotos';
 import { stationsForMap } from '../lib/mapStations';
+import { mapFrameSize, shouldSkipMapResize } from '../lib/mapSize';
+import { usablePublicWebcams, webcamMarkerHtml, type PublicWebcam } from '../lib/publicWebcams';
 import { stationWindForTime, stationWithDisplayWind } from '../lib/mapWind';
 import type { WindStation } from '../lib/windField';
 import type { PixPhoto, Sector, StationObservation, Status, Takeoff } from '../types';
@@ -97,6 +102,7 @@ function preparePanes(map: L.Map): void {
   const stream = ensurePane(map, STREAM_PANE, STREAM_PANE_Z);
   stream.style.pointerEvents = 'none';
   ensurePane(map, STATION_PANE, STATION_PANE_Z);
+  ensurePane(map, WEBCAM_PANE, WEBCAM_PANE_Z);
   ensurePane(map, TAKEOFF_PANE, TAKEOFF_PANE_Z);
   ensurePane(map, ROTOR_PANE, ROTOR_PANE_Z);
 }
@@ -156,6 +162,8 @@ export function FlyMap({
   showTo,
   showStations,
   pixStationsOnly,
+  showPublicWebcams,
+  publicWebcams,
   showStreams,
   viewingNow,
   forecastField,
@@ -188,6 +196,8 @@ export function FlyMap({
   showTo: boolean;
   showStations: boolean;
   pixStationsOnly: boolean;
+  showPublicWebcams: boolean;
+  publicWebcams: PublicWebcam[];
   showStreams: boolean;
   viewingNow: boolean;
   forecastField: WindStation[];
@@ -219,6 +229,8 @@ export function FlyMap({
   const tilesRef = useRef<L.TileLayer | null>(null);
   const toLayer = useRef<L.LayerGroup | null>(null);
   const stLayer = useRef<L.LayerGroup | null>(null);
+  const camLayer = useRef<L.LayerGroup | null>(null);
+  const zooming = useRef(false);
   const markLayer = useRef<L.LayerGroup | null>(null);
   const userLayer = useRef<L.LayerGroup | null>(null);
   const rotorLayer = useRef<L.LayerGroup | null>(null);
@@ -228,7 +240,7 @@ export function FlyMap({
   const stationMarkers = useRef(new Map<string, L.Marker | L.CircleMarker>());
   const pendingPopupId = useRef<string | null>(null);
   const [locateNote, setLocateNote] = useState('');
-  const [lightbox, setLightbox] = useState<{ src: string; title: string } | null>(null);
+  const [lightbox, setLightbox] = useState<{ src?: string; title: string; streamUrl?: string; pageUrl?: string } | null>(null);
   const [carousel, setCarousel] = useState<{ photos: PixPhoto[]; title: string } | null>(null);
 
   useEffect(() => {
@@ -241,10 +253,10 @@ export function FlyMap({
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
   const dataRef = useRef({
-    spots, stations, streamField, showTo, showStations, pixStationsOnly, showStreams, viewingNow, forecastField, selectedWhen, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
+    spots, stations, streamField, showTo, showStations, pixStationsOnly, showPublicWebcams, publicWebcams, showStreams, viewingNow, forecastField, selectedWhen, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
   });
   dataRef.current = {
-    spots, stations, streamField, showTo, showStations, pixStationsOnly, showStreams, viewingNow, forecastField, selectedWhen, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
+    spots, stations, streamField, showTo, showStations, pixStationsOnly, showPublicWebcams, publicWebcams, showStreams, viewingNow, forecastField, selectedWhen, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
   };
 
   useEffect(() => {
@@ -256,6 +268,7 @@ export function FlyMap({
     tilesRef.current = addBasemap(map);
     markLayer.current = L.layerGroup().addTo(map);
     stLayer.current = L.layerGroup().addTo(map);
+    camLayer.current = L.layerGroup().addTo(map);
     toLayer.current = L.layerGroup().addTo(map);
     userLayer.current = L.layerGroup().addTo(map);
     rotorLayer.current = L.layerGroup().addTo(map);
@@ -304,7 +317,20 @@ export function FlyMap({
       if (!dataRef.current.picking) return;
       dataRef.current.onPick(event.latlng.lat, event.latlng.lng);
     };
-    map.on('zoomend', redraw);
+    const lockSize = () => {
+      if (mapRef.current !== map) return;
+      const frame = el.closest('.map-wrap') ?? el.parentElement ?? el;
+      const size = mapFrameSize(frame);
+      el.style.width = `${size.width}px`;
+      el.style.height = `${size.height}px`;
+      map.invalidateSize({ animate: false, pan: false });
+    };
+    map.on('zoomstart', () => { zooming.current = true; });
+    map.on('zoomend', () => {
+      zooming.current = false;
+      lockSize();
+      redraw();
+    });
     map.on('moveend', report);
     map.on('zoomend', report);
     map.on('click', click);
@@ -440,9 +466,11 @@ export function FlyMap({
     });
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
       if (!alive || mapRef.current !== map) return;
+      if (shouldSkipMapResize(zooming.current)) return;
       requestAnimationFrame(() => {
         if (!alive || mapRef.current !== map) return;
-        map.invalidateSize({ animate: false });
+        if (shouldSkipMapResize(zooming.current)) return;
+        lockSize();
         streamsRef.current?.setTabVisible(visibleRef.current);
       });
     });
@@ -470,6 +498,7 @@ export function FlyMap({
       tilesRef.current = null;
       toLayer.current = null;
       stLayer.current = null;
+      camLayer.current = null;
       markLayer.current = null;
       userLayer.current = null;
       rotorLayer.current = null;
@@ -482,7 +511,7 @@ export function FlyMap({
     + `#${selectedId ?? ''}:${showTo}:${selectedDir ?? ''}:${radius ? `${radius.lat}:${radius.lon}:${radius.km}` : ''}:${picking}:${theme}`
     + `:rotor:${rotor ? `${rotor.ridgeLat}:${rotor.ridgeLon}:${rotor.reachM}:${rotor.windMs}` : ''}`
     + `:flown:${flownIds.join(',')}`;
-  const stationSig = `${showStations}:${pixStationsOnly}:${viewingNow}:${selectedWhen}:${forecastField.map((item) => `${item.lat}:${item.lon}:${item.windMs}:${item.dirDeg}`).join('|')}:${stations.map((station) => `${station.id}:${station.windMs}:${station.dirDeg}:${station.tempC}:${station.time}:${station.cameras?.map((camera) => camera.photoUrl).join('+') ?? ''}`).join(',')}`;
+  const stationSig = `${showStations}:${pixStationsOnly}:${showPublicWebcams}:${viewingNow}:${selectedWhen}:${forecastField.map((item) => `${item.lat}:${item.lon}:${item.windMs}:${item.dirDeg}`).join('|')}:${stations.map((station) => `${station.id}:${station.windMs}:${station.dirDeg}:${station.tempC}:${station.time}:${station.cameras?.map((camera) => camera.photoUrl).join('+') ?? ''}`).join(',')}`;
   const streamSig = streamField.map((station) => `${station.lat}:${station.lon}:${station.windMs}:${station.dirDeg}`).join('|');
 
   useEffect(() => {
@@ -512,7 +541,11 @@ export function FlyMap({
     if (!map) return;
     const frame = requestAnimationFrame(() => {
       if (mapRef.current !== map) return;
-      map.invalidateSize({ animate: false });
+      const frame = map.getContainer().closest('.map-wrap') ?? map.getContainer().parentElement ?? map.getContainer();
+      const size = mapFrameSize(frame);
+      map.getContainer().style.width = `${size.width}px`;
+      map.getContainer().style.height = `${size.height}px`;
+      map.invalidateSize({ animate: false, pan: false });
       streamsRef.current?.setTabVisible(true);
       dataRef.current.onBounds(readBounds(map));
     });
@@ -596,15 +629,17 @@ export function FlyMap({
     const map = mapRef.current;
     const takeoffs = toLayer.current;
     const stationLayer = stLayer.current;
+    const cameraLayer = camLayer.current;
     const marks = markLayer.current;
     const rotorMarks = rotorLayer.current;
-    if (!map || !takeoffs || !stationLayer || !marks || !rotorMarks) return;
+    if (!map || !takeoffs || !stationLayer || !cameraLayer || !marks || !rotorMarks) return;
     const data = dataRef.current;
     const night = data.theme === 'nott';
     const ink = night ? '#E2E8F0' : '#0F172A';
     const accent = night ? '#38BDF8' : '#0369A1';
     takeoffs.clearLayers();
     stationLayer.clearLayers();
+    cameraLayer.clearLayers();
     marks.clearLayers();
     rotorMarks.clearLayers();
     stationMarkers.current.clear();
@@ -790,6 +825,27 @@ export function FlyMap({
         stationMarkers.current.set(station.id, marker);
       }
     }
+
+    if (data.showPublicWebcams) {
+      for (const camera of usablePublicWebcams(data.publicWebcams)) {
+        const icon = L.divIcon({
+          className: 'public-webcam-icon',
+          html: webcamMarkerHtml(camera.name),
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+        });
+        const marker = L.marker([camera.lat, camera.lon], { icon, keyboard: false, pane: WEBCAM_PANE, zIndexOffset: 400 });
+        marker.on('click', () => {
+          setLightbox({
+            src: camera.imageUrl,
+            streamUrl: camera.streamUrl,
+            pageUrl: camera.pageUrl,
+            title: `${camera.name} · ${camera.source}`,
+          });
+        });
+        marker.addTo(cameraLayer);
+      }
+    }
   }
 
   return (
@@ -812,7 +868,7 @@ export function FlyMap({
           <button type="button" onClick={onHideRotor}>Fela rótor</button>
         </div>
       )}
-      {lightbox && <WebcamLightbox src={lightbox.src} title={lightbox.title} onClose={() => setLightbox(null)} />}
+      {lightbox && <WebcamLightbox src={lightbox.src} streamUrl={lightbox.streamUrl} pageUrl={lightbox.pageUrl} title={lightbox.title} onClose={() => setLightbox(null)} />}
       {carousel && <PhotoCarousel photos={carousel.photos} title={carousel.title} onClose={() => setCarousel(null)} />}
     </div>
   );

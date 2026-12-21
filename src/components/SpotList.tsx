@@ -1,5 +1,6 @@
 import { compassIs } from '../lib/direction';
 import { formatMs } from '../lib/format';
+import type { SpotSortMode } from '../lib/spotSort';
 import type { Status, Takeoff } from '../types';
 import { Star } from './icons';
 
@@ -23,6 +24,8 @@ export function SpotList({
   onToggleFavorite,
   onToggleFlown,
   onShowAll,
+  sortMode,
+  onSortMode,
 }: {
   rows: ListRow[];
   selectedId: string | null;
@@ -36,12 +39,18 @@ export function SpotList({
   onToggleFavorite: (id: string) => void;
   onToggleFlown: (id: string) => void;
   onShowAll: () => void;
+  sortMode: SpotSortMode;
+  onSortMode: (mode: SpotSortMode) => void;
 }) {
   return (
     <div className="spot-block">
       <div className="spot-head">
         <h3>Tökustaðir á kortasvæði ({rows.length})</h3>
         <p className="flown-progress num">{flownCount} / {totalCount} flugstaðir flognir</p>
+        <div className="seg" role="group" aria-label="Röðun tökustaða">
+          <button type="button" aria-pressed={sortMode === 'favorites'} onClick={() => onSortMode('favorites')}>Uppáhalds efst</button>
+          <button type="button" aria-pressed={sortMode === 'status'} onClick={() => onSortMode('status')}>Grænt, gult, rautt</button>
+        </div>
         <input value={query} onChange={(event) => onQuery(event.target.value)} placeholder="Leita" aria-label="Leita að stað" type="search" />
       </div>
       {!rows.length ? (

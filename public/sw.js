@@ -1,4 +1,4 @@
-const CACHE = 'vedurgluggi-v22';
+const CACHE = 'vedurgluggi-v23';
 const SHELL = [
   './',
   './index.html',
@@ -6,6 +6,8 @@ const SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
+  './brand/vedurgluggi-mark.svg',
+  './brand/vedurgluggi-mark-dark.svg',
 ];
 
 self.addEventListener('install', (event) => {

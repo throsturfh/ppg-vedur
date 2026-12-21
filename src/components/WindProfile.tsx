@@ -1,6 +1,6 @@
 import { formatM, formatMs } from '../lib/format';
-import { rowInShear, type ProfileRow, type Shear } from '../lib/profile';
-import { windTone } from '../lib/rating';
+import type { ProfileRow, Shear } from '../lib/profile';
+import { LineChart, speedTicks } from './LineChart';
 import { WindArrow } from './icons';
 
 export function WindProfile({
@@ -26,30 +26,30 @@ export function WindProfile({
       {loading && <p className="quiet">Sæki hæðarvind…</p>}
       {failed && !loading && <p className="quiet">Hæðarvindur vantar.</p>}
       {rows && (
-        <div className="profile-bars">
-          {rows.map((row) => {
-            const up = shear ? rowInShear(row, shear) : false;
-            const tone = windTone(row.speed);
-            const height = row.speed == null ? 18 : Math.max(18, Math.round((row.speed / maxSpeed) * 72));
-            return (
-              <div
-                key={row.altitudeM}
-                className={`profile-step s-${tone}${up ? ' up' : ''}${row.belowSite ? ' below' : ''}`}
-                title={row.detail}
-              >
-                <span className="alt num">{row.altitudeM === 0 ? '0 m' : `${formatM(row.altitudeM)} m`}</span>
-                <span className="bar-track">
-                  <span className="bar" style={{ height: `${height}px` }} />
-                </span>
-                <strong className="num">{formatMs(row.speed)}</strong>
-                <span className="dir">
-                  {row.direction != null ? <WindArrow deg={row.direction} size={13} /> : '—'}
-                </span>
+        <>
+          <LineChart
+            height={260}
+            xLabel="m/s"
+            yLabel="Hæð"
+            xTicks={speedTicks(maxSpeed)}
+            yTicks={[0, 300, 600, 1000, 1500, 2000].map((value) => ({ value, label: `${formatM(value)} m` }))}
+            series={[{
+              id: 'wind',
+              color: '#38BDF8',
+              points: rows.map((row) => ({ x: row.speed ?? 0, y: row.altitudeM })),
+            }]}
+          />
+          <ul className="profile-legend">
+            {rows.map((row) => (
+              <li key={row.altitudeM} className={row.belowSite ? 'below' : undefined} title={row.detail}>
+                <span className="num">{row.altitudeM === 0 ? '0 m' : `${formatM(row.altitudeM)} m`}</span>
+                <strong className="num">{formatMs(row.speed)} m/s</strong>
+                {row.direction != null ? <WindArrow deg={row.direction} size={13} /> : <span>—</span>}
                 {row.belowSite && <span className="below-note">neðan staðar</span>}
-              </div>
-            );
-          })}
-        </div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </section>
   );

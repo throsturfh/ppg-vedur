@@ -107,15 +107,17 @@ function claimSpot(spots: (SpotRef | null)[], lat: number, lon: number): SpotRef
   return spot;
 }
 
-async function fetchChunk(spots: SpotRef[]): Promise<Map<string, SpotForecast>> {
-  const url = `${FORECAST}?${new URLSearchParams({
+async function fetchChunk(spots: SpotRef[], pastDays = 0): Promise<Map<string, SpotForecast>> {
+  const params: Record<string, string> = {
     latitude: spots.map((spot) => spot.lat.toFixed(4)).join(','),
     longitude: spots.map((spot) => spot.lon.toFixed(4)).join(','),
     hourly: SURFACE,
     wind_speed_unit: 'ms',
     forecast_days: '7',
     timezone: 'Atlantic/Reykjavik',
-  })}`;
+  };
+  if (pastDays > 0) params.past_days = String(Math.min(92, pastDays));
+  const url = `${FORECAST}?${new URLSearchParams(params)}`;
   const rows = asRows(await getJson(url));
   const pool = spots.slice();
   const out = new Map<string, SpotForecast>();
@@ -170,10 +172,10 @@ export async function fetchWindForecastGrid(spots: SpotRef[]): Promise<Map<strin
   return out;
 }
 
-export async function fetchSurfaceForecasts(spots: SpotRef[]): Promise<Map<string, SpotForecast>> {
+export async function fetchSurfaceForecasts(spots: SpotRef[], pastDays = 0): Promise<Map<string, SpotForecast>> {
   const chunks: SpotRef[][] = [];
   for (let index = 0; index < spots.length; index += 25) chunks.push(spots.slice(index, index + 25));
-  const settled = await Promise.allSettled(chunks.map((chunk) => fetchChunk(chunk)));
+  const settled = await Promise.allSettled(chunks.map((chunk) => fetchChunk(chunk, pastDays)));
   const out = new Map<string, SpotForecast>();
   for (const item of settled) {
     if (item.status === 'fulfilled') {

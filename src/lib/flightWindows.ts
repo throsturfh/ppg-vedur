@@ -1,16 +1,21 @@
 import type { PresetId, ThresholdOverride, Thresholds } from '../types';
 import { PRESETS } from './rating';
+import { DEFAULT_NEARBY_WIND } from './nearbyWind';
 
 export const FLIGHT_WINDOW_KEY = 'vedurgluggi-flight-windows';
 
 export interface FlightWindowPrefs {
   minHours: 1 | 2 | 3;
   allowNight: boolean;
+  nearbyWindRadiusKm: number;
+  nearbyWindLimitMs: number;
 }
 
 export const DEFAULT_FLIGHT_WINDOWS: FlightWindowPrefs = {
   minHours: 2,
   allowNight: false,
+  nearbyWindRadiusKm: DEFAULT_NEARBY_WIND.radiusKm,
+  nearbyWindLimitMs: DEFAULT_NEARBY_WIND.limitMs,
 };
 
 export const PRESET_LABEL: Record<PresetId, string> = {
@@ -22,10 +27,16 @@ export const PRESET_LABEL: Record<PresetId, string> = {
 export const PRESET_LEVELS: PresetId[] = ['kennsla', 'flugmadur', 'reyndur'];
 
 export const PRESET_WINDOW_DEFAULTS: Record<PresetId, FlightWindowPrefs> = {
-  kennsla: { minHours: 2, allowNight: false },
-  flugmadur: { minHours: 2, allowNight: false },
-  reyndur: { minHours: 2, allowNight: false },
+  kennsla: { ...DEFAULT_FLIGHT_WINDOWS },
+  flugmadur: { ...DEFAULT_FLIGHT_WINDOWS },
+  reyndur: { ...DEFAULT_FLIGHT_WINDOWS },
 };
+
+function clamp(value: unknown, min: number, max: number, fallback: number): number {
+  const number = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  return Math.min(max, Math.max(min, number));
+}
 
 export function normalizeFlightWindows(value: unknown): FlightWindowPrefs {
   if (!value || typeof value !== 'object') return { ...DEFAULT_FLIGHT_WINDOWS };
@@ -34,6 +45,8 @@ export function normalizeFlightWindows(value: unknown): FlightWindowPrefs {
   return {
     minHours,
     allowNight: raw.allowNight === true,
+    nearbyWindRadiusKm: clamp(raw.nearbyWindRadiusKm, 5, 80, DEFAULT_NEARBY_WIND.radiusKm),
+    nearbyWindLimitMs: clamp(raw.nearbyWindLimitMs, 6, 25, DEFAULT_NEARBY_WIND.limitMs),
   };
 }
 
@@ -54,7 +67,8 @@ export function limitsForPreset(preset: PresetId, override?: ThresholdOverride):
   const base = PRESETS[preset];
   if (!override) return { ...base };
   const next: Thresholds = { ...base, ...override };
-  if (next.windIdealMax > next.windMax) next.windIdealMax = Math.round(next.windMax * 0.7 * 10) / 10;
+  if (next.windIdealMax > next.windMax) next.windIdealMax = next.windMax;
+  if (next.gustIdealMax > next.gustMax) next.gustIdealMax = next.gustMax;
   if (next.gustMax < next.windMax) next.gustMax = next.windMax;
   if (next.cloudClearanceGood < next.cloudClearanceMin) next.cloudClearanceGood = next.cloudClearanceMin + 100;
   if (next.precipMarginal > next.precipMax) next.precipMarginal = 0;

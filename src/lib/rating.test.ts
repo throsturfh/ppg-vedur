@@ -32,7 +32,8 @@ describe('rateConditions', () => {
 
   it('marks wind near the maximum as marginal and wind inside the band as flyable', () => {
     expect(rateConditions(sample({ wind: 6.2, gust: 7 }), north, limits).status).toBe('marginal');
-    expect(rateConditions(sample({ wind: 5.5, gust: 6 }), north, limits).status).toBe('flyable');
+    expect(rateConditions(sample({ wind: 5.5, gust: 6 }), north, limits).status).toBe('marginal');
+    expect(rateConditions(sample({ wind: 4.8, gust: null }), north, limits).status).toBe('flyable');
   });
 
   it('fails the wrong direction and warns on the edge of the sector', () => {

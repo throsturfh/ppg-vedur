@@ -44,6 +44,7 @@ export interface SpotForecast {
 export interface Thresholds {
   windIdealMax: number;
   windMax: number;
+  gustIdealMax: number;
   gustMax: number;
   gustSpreadMax: number;
   precipMax: number;
@@ -56,7 +57,7 @@ export interface Thresholds {
 }
 
 export type ThresholdOverride = Partial<
-  Pick<Thresholds, 'windMax' | 'gustMax' | 'gustSpreadMax' | 'precipMax' | 'cloudClearanceMin' | 'dirMarginDeg'>
+  Pick<Thresholds, 'windIdealMax' | 'windMax' | 'gustIdealMax' | 'gustMax' | 'gustSpreadMax' | 'precipMax' | 'cloudClearanceMin' | 'dirMarginDeg'>
 >;
 
 export type FactorId = 'wind' | 'gust' | 'dir' | 'precip' | 'rh' | 'cloud';

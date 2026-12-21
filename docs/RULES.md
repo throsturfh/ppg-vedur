@@ -1,0 +1,112 @@
+# Reglur Veðurglugga
+
+Þessi skrá lýsir öllum reiknireglum, sjálfgefnum mörkum og stillingum sem forritið notar. Sumar reglur sjást ekki beint á skjánum.
+
+Veðurgluggi er hjálpartæki. Niðurstöður eru ekki flugheimild.
+
+## Staða
+
+Hver klukkustund fær eina stöðu:
+
+- `perfect` og `flyable` birtast sem **Fljúganlegt**
+- `marginal` birtist sem **Á mörkunum**
+- `nogo` birtist sem **Ekki fljúganlegt**
+- `unknown` birtist sem **—**
+
+Ef einhver þáttur fellur verður staðan rauð. Ef einhver þáttur er á mörkum verður staðan gul. Græn staða `perfect` krefst þess að vindur sé innan grænna marka, átt sé inni í geira, úrkoma, raki og skýjahæð standist og hviða sé þekkt og græn.
+
+## Forsnið
+
+Þrjú forsnið eru í boði. Notandi getur fínstillt mörkin.
+
+| Forsnið | Grænn vindur | Gulur vindur | Græn hviða | Gul hviða | Ókyrrð | Áttarvik |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Byrjandi / kennsla | 3,5 m/s | 5 m/s | 5,5 m/s | 7 m/s | 2 m/s | 10° |
+| Flugmaður | 5 m/s | 7 m/s | 8 m/s | 11,5 m/s | 3 m/s | 20° |
+| Reyndur | 6,5 m/s | 9 m/s | 10 m/s | 13 m/s | 4 m/s | 25° |
+
+Önnur sjálfgefin mörk:
+
+- Úrkoma: kennsla 0 mm, flugmaður 0,2 mm, reyndur 0,3 mm. Sporaúrkoma yfir `precipMarginal` (0) er gul.
+- Raki: gulur yfir 88 / 93 / 94 %, rauður yfir 95 / 98 / 98 %.
+- Skýjahæð: lágmark 200 / 100 / 80 m, gott bil 400 / 250 / 200 m.
+- Skýjahæð er reiknuð sem `(hiti − daggarmark) × 125` metrar. Daggarmark er aðeins notað í þetta.
+- Ef skýjahula er undir 20 % telst himinn heiðskír og skýjaþáttur stenst.
+
+## Vindur, hviða og átt
+
+- Vindur ≤ græn mörk: grænn þáttur.
+- Vindur ≤ gul mörk: gulur þáttur.
+- Vindur yfir gulum mörkum: rauður þáttur.
+- Hviða notar sömu þrjú þrep.
+- Ef munur hviðu og meðalvinds er meiri en ókyrrðarmörk verður hviðuþáttur gulur. Ef munurinn er meiri en 1,6 × ókyrrðarmörk verður hann rauður.
+- Átt er borin saman við geira tökustaðar. Innan geira er grænt. Innan áttarviks utan geira er gult. Lengra úti er rautt.
+- Ef staður hefur geira og átt vantar verður staðan óþekkt.
+
+## Nálægur vindur
+
+Á `Núna` gildir öryggisregla bæði á korti og í Fluggluggum:
+
+- Sjálfgefið: ef fersk stöð innan 20 km mælir meira en 14 m/s verður tökustaður **Ekki fljúganlegur**.
+- Notandi getur breytt radíus (5–80 km) og hámarki (6–25 m/s) í Flugmörkum.
+- Stöðvar eldri en 60 mínútur eru hunsaðar.
+- Sterkasta stöðin ræður. Ef vindur er jafn vinnur sú sem er nær.
+- Reglan gildir aðeins fyrir núverandi klukkustund, ekki fyrir síðari spátíma.
+
+## Rótor
+
+Rótorviðvörun birtist þegar:
+
+- vindur er að minnsta kosti 4 m/s
+- hryggur upp í vindinn er að minnsta kosti 120 m yfir tökustað
+- sýni eru tekin 0,5–6 km upp í vindinn
+
+Drægni rótors er `H × clamp(5 + (v − 4) × 0,7, 5, 12)` metrar. Breidd gangs er `clamp(H × 3, 500, 1800)` metrar.
+
+## Stöðvaaldur
+
+- Eldri en 30 mínútur: stöð er merkt gömul á korti.
+- Eldri en 60 mínútur: stöð fer ekki í lifandi vindstrauma og ekki í nálægan vind.
+- Tímar Veðurstofu án tímabeltis eru túlkaðir sem UTC, sem er líka íslenskur tími.
+
+## Fluggluggar
+
+- Sjálfgefin lengd glugga er 2 klukkustundir. Hægt er að velja 1, 2 eða 3.
+- Sjálfgefið teljast aðeins tímar í dagsbirtu. Hægt er að leyfa tíma eftir sólsetur.
+- Ef uppáhaldsstaðir eru valdir reiknast gluggar út frá þeim innan svæðis.
+- Tilkynningar nota sama forsnið og notandinn hefur valið.
+
+## Tökustaðir
+
+- Innbyggðir staðir koma frá hopp.la og nokkrum skráðum stöðum.
+- Aðeins innskráður notandi getur bætt við stað.
+- Einkastaður vistast í `ppg_private_takeoffs` og sést aðeins eigandanum.
+- Sameiginlegur staður vistast í `ppg_shared_takeoffs` með stöðuna `pending`.
+- Aðeins samþykktir sameiginlegir staðir sjást öllum. Stjórnandi (Þröstur) samþykkir eða hafnar.
+- Sá sem bætti stað við getur eytt honum.
+
+## Uppáhalds og röðun
+
+- Hægt er að stjörnumerkja tökustaði án innskráningar. Þá vistast stjörnur í vafranum.
+- `Bara uppáhalds` undir Lög sýnir aðeins stjörnumerkta tökustaði á korti.
+- Listinn undir korti raðast sjálfgefið með uppáhalds efst, síðan eftir stöðu. Hægt er að raða eingöngu eftir grænu, gulu og rauðu.
+
+## Vinir og áskoranir
+
+- Vinátta er óstefnubundin. Ekki má stofna tvær raðir fyrir sama par.
+- Ef gagnstæð vinabeiðni bíður er hún samþykkt í stað þess að stofna nýja röð.
+- `Taka þátt` má aðeins ýta einu sinni. Eftir það stendur `Þú ert skráður`.
+- Tilkynningaborði með `challenge_id` getur boðið `Taka þátt` ef notandi er ekki þegar skráður.
+
+## Vefmyndavélar
+
+- Vegagerðarvélar eru áfram á veðurstöðvum.
+- Aðrar opinberar vélar, svo sem skíðasvæði og Snerpa, birtast sem sér merki þegar lagið `Vefmyndavélar` er kveikt.
+- Hafnar- og sjávarútvegsvélar eru ekki teknar með.
+- Mynd eða streymi hleðst aðeins þegar smellt er á merki.
+
+## Gögn
+
+- Spá kemur frá Open-Meteo. Tölur eru ekki áætlaðar ef líkan skilar engu.
+- Athuganir koma frá Veðurstofu Íslands og PIXWeather.
+- Tímabil á vindagrafi sækir `past_days` frá Open-Meteo. Ef saga er styttri birtist tiltækt tímabil.

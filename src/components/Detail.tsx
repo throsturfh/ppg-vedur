@@ -12,7 +12,12 @@ import { formatDurationMin, type ToFlightStats } from '../lib/flights';
 import type { HourSample, Rating, StationObservation, Status, Takeoff } from '../types';
 import { Star, WindArrow } from './icons';
 import { PIXWEATHER_ICON_SRC } from '../lib/toMarker';
+import type { ChartPeriod } from '../lib/chartPeriod';
+import { availableRangeLabel } from '../lib/chartPeriod';
+import { LineChart, speedTicks } from './LineChart';
+import { PeriodSelect } from './PeriodSelect';
 import { PixStationDetail } from './PixStationDetail';
+import { ToPie } from './ToPie';
 import { WindProfile } from './WindProfile';
 
 export interface TimelineHour {
@@ -21,6 +26,15 @@ export interface TimelineHour {
   wind: number | null;
   gust: number | null;
   dir: number | null;
+}
+
+function chartTickIndexes(length: number): number[] {
+  if (length <= 1) return length === 1 ? [0] : [];
+  const step = Math.max(1, Math.round(length / 8));
+  const ticks = [];
+  for (let index = 0; index < length; index += step) ticks.push(index);
+  if (ticks[ticks.length - 1] !== length - 1) ticks.push(length - 1);
+  return ticks;
 }
 
 function pillClass(status: Status): string {
@@ -63,6 +77,9 @@ export function Detail({
   flightStats,
   friendsHere,
   theme,
+  chartPeriod,
+  onChartPeriod,
+  chartHours,
 }: {
   spot: Takeoff | null;
   rating: Rating | null;
@@ -96,6 +113,9 @@ export function Detail({
   flightStats: ToFlightStats | null;
   friendsHere: Array<{ id: string; name: string; bestKm: number | null; bestMin: number | null }>;
   theme: Theme;
+  chartPeriod: ChartPeriod;
+  onChartPeriod: (period: ChartPeriod) => void;
+  chartHours: Array<TimelineHour & { day?: string; time?: string }>;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
@@ -181,6 +201,12 @@ export function Detail({
         </button>
       )}
 
+      {spot && (
+        <section className="to-kaka-block">
+          <ToPie sectors={spot.sectors} dir={sample?.dir ?? null} night={theme === 'nott'} />
+        </section>
+      )}
+
       {spot && sample && rating && (
         <div className="metrics">
           <article className="metric">
@@ -230,7 +256,49 @@ export function Detail({
       )}
 
       <section className="hours-block">
-        <h3>Klukkustundir</h3>
+        <header className="hours-head">
+          <h3>Klukkustundir</h3>
+          <PeriodSelect value={chartPeriod} onChange={onChartPeriod} />
+        </header>
+        <p className="chart-legend">
+          <span><i className="legend-wind" /> Vindur</span>
+          <span><i className="legend-gust" /> Hviða</span>
+        </p>
+        {chartPeriod !== 'today' && chartHours.length > 0 && (
+          <LineChart
+            height={220}
+            xLabel="Tími"
+            yLabel="m/s"
+            xTicks={chartTickIndexes(chartHours.length).map((index) => ({
+              value: index,
+              label: chartHours[index]?.time ? chartHours[index].time!.slice(5, 13).replace('T', ' ') : formatHourClock(chartHours[index]?.hour ?? 0),
+            }))}
+            yTicks={speedTicks(Math.max(1, ...chartHours.map((slot) => Math.max(slot.wind ?? 0, slot.gust ?? 0))))}
+            series={[
+              { id: 'wind', color: '#38BDF8', points: chartHours.map((slot, index) => ({ x: index, y: slot.wind })) },
+              { id: 'gust', color: '#FBBF24', dashed: true, points: chartHours.map((slot, index) => ({ x: index, y: slot.gust })) },
+            ]}
+          />
+        )}
+        {chartPeriod !== 'today' && chartHours.length === 0 && (
+          <p className="quiet">Engin vindasaga fyrir þetta tímabil.</p>
+        )}
+        {chartPeriod === 'today' && (
+          <LineChart
+            height={220}
+            xLabel="Klukkustund"
+            yLabel="m/s"
+            xTicks={timeline.filter((slot) => slot.hour % 3 === 0).map((slot) => ({ value: slot.hour, label: formatHourClock(slot.hour) }))}
+            yTicks={speedTicks(Math.max(1, ...timeline.map((slot) => Math.max(slot.wind ?? 0, slot.gust ?? 0))))}
+            series={[
+              { id: 'wind', color: '#38BDF8', points: timeline.map((slot) => ({ x: slot.hour, y: slot.wind })) },
+              { id: 'gust', color: '#FBBF24', dashed: true, points: timeline.map((slot) => ({ x: slot.hour, y: slot.gust })) },
+            ]}
+          />
+        )}
+        {chartPeriod !== 'today' && availableRangeLabel(chartHours.map((slot) => slot.time ?? '').filter(Boolean)) && (
+          <p className="quiet-inline">{availableRangeLabel(chartHours.map((slot) => slot.time ?? '').filter(Boolean))}</p>
+        )}
         <div className="hours" ref={scroller}>
           {timeline.map((slot) => {
             const daylight = solar ? hourIsDaylight(slot.hour, solar) : true;

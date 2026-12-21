@@ -1,4 +1,5 @@
 import { DEFAULT_AREA, validArea, type AreaFilter } from './regions';
+import { normalizeSpotSortMode, type SpotSortMode } from './spotSort';
 import { normalizeTheme, type Theme } from './theme';
 import type { PresetId, ThresholdOverride } from '../types';
 
@@ -15,6 +16,8 @@ export interface CustomSpot {
   userId?: string;
   sectorCenter?: number;
   sectorWidth?: number;
+  visibility?: 'private' | 'shared';
+  status?: 'pending' | 'approved' | 'rejected';
 }
 
 export interface Store {
@@ -28,6 +31,9 @@ export interface Store {
   theme: Theme;
   compareForecast: boolean;
   pixStationsOnly: boolean;
+  favoritesOnlyMap: boolean;
+  showPublicWebcams: boolean;
+  spotSortMode: SpotSortMode;
 }
 
 const EMPTY: Store = {
@@ -41,6 +47,9 @@ const EMPTY: Store = {
   theme: 'dagur',
   compareForecast: true,
   pixStationsOnly: false,
+  favoritesOnlyMap: false,
+  showPublicWebcams: true,
+  spotSortMode: 'favorites',
 };
 
 function validCustom(value: unknown): value is CustomSpot {
@@ -85,7 +94,7 @@ export function migrateOverrides(value: unknown): Store['overrides'] {
 }
 
 function emptyStore(): Store {
-  return { ...EMPTY, overrides: {}, favorites: [], stationFavorites: [], custom: [], area: { ...DEFAULT_AREA, regions: ['allt'] }, theme: 'dagur', compareForecast: true, pixStationsOnly: false };
+  return { ...EMPTY, overrides: {}, favorites: [], stationFavorites: [], custom: [], area: { ...DEFAULT_AREA, regions: ['allt'] }, theme: 'dagur', compareForecast: true, pixStationsOnly: false, favoritesOnlyMap: false, showPublicWebcams: true, spotSortMode: 'favorites' };
 }
 
 function read(raw: string | null): Store {
@@ -102,6 +111,9 @@ function read(raw: string | null): Store {
     theme: normalizeTheme(parsed.theme),
     compareForecast: parsed.compareForecast !== false,
     pixStationsOnly: parsed.pixStationsOnly === true,
+    favoritesOnlyMap: parsed.favoritesOnlyMap === true,
+    showPublicWebcams: parsed.showPublicWebcams !== false,
+    spotSortMode: normalizeSpotSortMode(parsed.spotSortMode),
   };
 }
 

@@ -1560,20 +1560,23 @@ legend { color: var(--slate); font-size: 12px; padding: 0 4px; }
 .holfuy-station { display: grid; grid-template-columns: auto 1fr; gap: 6px; align-items: stretch; }
 .holfuy-row {
   display: grid;
-  gap: 6px;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: center;
   width: 100%;
   text-align: left;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
-  padding: 8px 10px 10px;
+  padding: 8px 10px;
 }
 .holfuy-bar { display: block; height: 4px; border-radius: 999px; }
 .holfuy-main {
   display: grid;
-  grid-template-columns: 22px 1fr auto;
+  grid-template-columns: 1fr auto;
   gap: 8px;
   align-items: center;
+  min-width: 0;
 }
 .holfuy-icon { color: var(--slate); display: inline-flex; justify-content: center; }
 .holfuy-name { display: grid; gap: 1px; min-width: 0; }
@@ -1976,3 +1979,135 @@ button.texty {
   font-weight: 400;
   font-size: 13px;
 }
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-mark { display: block; }
+.brand-mark-dark { display: none; }
+html[data-theme="nott"] .brand-mark-light { display: none; }
+html[data-theme="nott"] .brand-mark-dark { display: block; }
+
+.map-wrap { overflow: hidden; }
+.map-host.leaflet-container,
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+}
+
+.to-kaka-block {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 12px;
+}
+.hours-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pix-history-head { justify-content: flex-end; }
+.hours { margin-top: 12px; }
+.line-chart {
+  width: 100%;
+  height: auto;
+  color: var(--ink);
+  background: var(--tile);
+  border-radius: 10px;
+}
+.line-chart-tick, .line-chart-axis {
+  fill: var(--slate);
+  font-size: 11px;
+}
+.profile-legend {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.profile-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.chart-legend {
+  display: flex;
+  gap: 14px;
+  margin: 0 0 8px;
+  color: var(--slate);
+  font-size: 12px;
+}
+.chart-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  margin-right: 6px;
+}
+.legend-wind { background: #38BDF8; }
+.legend-gust { background: #FBBF24; }
+.period-select { position: relative; }
+.period-select-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #38BDF8;
+  background: transparent;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+.period-select-menu {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 2600;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  min-width: 180px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+.period-select-menu button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+}
+.period-select-menu button.on {
+  background: #2563EB;
+  color: #fff;
+}
+.holfuy-pie { flex: 0 0 auto; }
+.holfuy-row { align-items: center; }
+.public-webcam-marker {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: #0F172A;
+  color: #F8FAFC;
+  font-size: 12px;
+  border: 2px solid #fff;
+}
+.webcam-stream { width: 100%; min-height: 220px; max-height: 70vh; background: #000; }
+.public-webcam-marker { width: 28px; height: 28px; }
+.pix-history-meta {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  color: var(--slate);
+  font-size: 12px;
+}
+.about-sheet { max-width: 520px; }
+.toast-banner { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
