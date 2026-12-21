@@ -4,6 +4,8 @@ import detail from '../components/Detail.tsx?raw';
 import flyMap from '../components/FlyMap.tsx?raw';
 import lineChart from '../components/LineChart.tsx?raw';
 import pix from '../components/PixReadings.tsx?raw';
+import pixDetail from '../components/PixStationDetail.tsx?raw';
+import pixView from '../components/PixWeatherView.tsx?raw';
 import toPie from '../components/ToPie.tsx?raw';
 import windProfile from '../components/WindProfile.tsx?raw';
 import sw from '../../public/sw.js?raw';
@@ -93,7 +95,13 @@ describe('v18 Veðurgluggi', () => {
     expect(windProfile).toContain('compassIs');
   });
 
+  it('shows the same TO-kaka in PIXWeather station detail as in the list', () => {
+    expect(pixDetail).toContain('ToPie');
+    expect(pixDetail).toContain('sectors');
+    expect(pixView).toContain('sectors={nearestTakeoffSectors(selected, takeoffs)}');
+  });
+
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain('vedurgluggi-v24');
+    expect(sw).toContain('vedurgluggi-v25');
   });
 });

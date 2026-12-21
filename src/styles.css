@@ -885,6 +885,19 @@ html[data-theme="nott"] .presets-strong button[aria-pressed="true"] {
 .quiet-attr a { color: var(--slate); }
 .forecast-lead { font-weight: 600; margin: 4px 0; }
 .measure-lead { color: var(--slate); font-size: 12px; margin: 2px 0 4px; }
+.pix-detail-lead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 4px 0 12px;
+}
+.pix-detail-lead .to-pie-chart { flex: 0 0 auto; }
+.pix-detail-summary { min-width: 0; }
+.pix-detail-wind { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+@media (max-width: 720px) {
+  .pix-detail-lead { align-items: flex-start; }
+  .pix-detail-lead .to-pie-chart { width: 132px; height: 132px; }
+}
 .wx.forecast { border-style: dashed; }
 .pix-measure-note { margin: 0 0 8px; }
 .file-upload { display: grid; gap: 6px; margin: 8px 0; font-size: 13px; color: var(--muted); }
