@@ -58,7 +58,7 @@ export function HolfuyStationRow({
         </span>
       </span>
       <span className="holfuy-pie">
-        <ToPie sectors={sectors} dir={station.dirDeg} size={56} showSlice={sectors.length > 0} />
+        <ToPie sectors={sectors} dir={station.dirDeg} size={48} showSlice={sectors.length > 0} />
       </span>
       <span className="holfuy-wind num" style={speed == null ? undefined : { color: windSpeedTextColor(speed) }}>
         <strong>{formatMs(speed)}</strong>

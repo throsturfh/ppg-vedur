@@ -786,11 +786,6 @@ export function FlyMap({
         fill: false,
         dashArray: '5 7',
         lineJoin: 'round',
-      }).bindTooltip(rotorChipLabel(data.rotor), {
-        permanent: true,
-        direction: 'center',
-        className: 'rotor-tip',
-        opacity: 1,
       }).addTo(rotorMarks);
     }
 

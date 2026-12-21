@@ -61,6 +61,7 @@ export function windSpeedColor(speed: number): string {
 export function windSpeedTextColor(speed: number, night = false): string {
   if (night && speed <= 2) return '#F8FAFC';
   if (!night && speed <= 2.5) return '#3F6212';
+  if (!night && speed <= 6) return '#3F7A12';
   return windSpeedColor(speed);
 }
 
