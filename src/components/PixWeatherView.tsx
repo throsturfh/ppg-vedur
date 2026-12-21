@@ -83,7 +83,7 @@ export function PixWeatherView({
           </ul>
         ) : (
           <div className="pix-station-detail">
-            <PixStationDetail station={selected} theme={theme} />
+            <PixStationDetail station={selected} theme={theme} sectors={nearestTakeoffSectors(selected, takeoffs)} />
           </div>
         )}
         {!pix.length && (

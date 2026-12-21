@@ -72,6 +72,6 @@ describe('v15 close and back controls', () => {
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain('vedurgluggi-v24');
+    expect(sw).toContain('vedurgluggi-v25');
   });
 });

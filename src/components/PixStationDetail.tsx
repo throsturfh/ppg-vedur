@@ -5,12 +5,13 @@ import { stationPhotos } from '../lib/pixPhotos';
 import { formatStationAge } from '../lib/stationAge';
 import { photoHonestyLabel } from '../lib/pixPhotos';
 import type { Theme } from '../lib/theme';
-import type { StationObservation } from '../types';
+import type { Sector, StationObservation } from '../types';
 import { useState } from 'react';
 import type { ChartPeriod } from '../lib/chartPeriod';
 import { PhotoCarousel } from './PhotoCarousel';
 import { PixReadings } from './PixReadings';
 import { PixStationMiniMap } from './PixStationMiniMap';
+import { ToPie } from './ToPie';
 
 export function stationObservationRows(station: StationObservation) {
   return station.observations?.length
@@ -33,11 +34,13 @@ export function PixStationDetail({
   theme,
   hideName = false,
   viewingNow = true,
+  sectors = [],
 }: {
   station: StationObservation;
   theme: Theme;
   hideName?: boolean;
   viewingNow?: boolean;
+  sectors?: Sector[];
 }) {
   const photos = stationPhotos(station);
   const observations = stationObservationRows(station);
@@ -46,12 +49,21 @@ export function PixStationDetail({
   return (
     <div className="pix-station-detail">
       {!hideName && <h3>{station.name}</h3>}
-      <p className="measure-lead">Mæling{viewingNow ? '' : ', ekki spá'}</p>
-      <p className="num">
-        {formatMs(station.windMs)} m/s
-        {station.dirDeg != null ? ` · ${compassIs(station.dirDeg)} ${Math.round(station.dirDeg)}°` : ''}
-        {station.time ? ` · ${formatStationAge(station.time)}` : ''}
-      </p>
+      <div className="pix-detail-lead">
+        <ToPie sectors={sectors} dir={station.dirDeg} size={148} night={theme === 'nott'} showSlice={sectors.length > 0} />
+        <div className="pix-detail-summary">
+          <p className="measure-lead">Mæling{viewingNow ? '' : ', ekki spá'}</p>
+          <p className="num pix-detail-wind">
+            {formatMs(station.windMs)} m/s
+            {station.dirDeg != null ? ` · ${compassIs(station.dirDeg)} ${Math.round(station.dirDeg)}°` : ''}
+            {station.time ? ` · ${formatStationAge(station.time)}` : ''}
+          </p>
+          <p className="quiet-inline num">
+            {station.tempC == null ? '—' : `${formatMs(station.tempC)} °C`}
+            {station.pressureHpa == null ? '' : ` · ${formatMs(station.pressureHpa)} hPa`}
+          </p>
+        </div>
+      </div>
       {latestPhoto && <p className="quiet-inline num">{photoHonestyLabel(latestPhoto)}</p>}
       <PhotoCarousel photos={photos} title={station.name} embedded />
       <h3>Nýlegar mælingar</h3>
