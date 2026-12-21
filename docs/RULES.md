@@ -33,6 +33,24 @@ Ef einhver þáttur fellur verður staðan rauð. Ef einhver þáttur er á mör
 - Skýjahæð er reiknuð sem `(hiti − daggarmark) × 125` metrar. Daggarmark er aðeins notað í þetta.
 - Ef skýjahula er undir 20 % telst himinn heiðskír og skýjaþáttur stenst.
 
+## Vindur eftir hæð
+
+Jaðarlag yfir sléttlendi á norðurhveli er reiknað út frá 10 m vindi með línulegri brúun milli þessara hæða yfir jörð:
+
+| Hæð yfir jörð | Áttarvik réttsælis | Margfeldi hraða |
+| --- | ---: | ---: |
+| 10 m | +0° | 1,00 |
+| 100 m | +10° | 1,65 |
+| 200 m | +15° | 2,00 |
+| 300 m | +20° | 2,10 |
+| 400 m | +22° | 2,20 |
+| 500 m | +25° | 2,25 |
+| 600 m | +26° | 2,30 |
+| 800 m | +28° | 2,40 |
+| 1.000 m | +30° | 2,50 |
+
+Yfir 1.000 m helst hámarkið +30° og 2,50× nema þrýstiflatar liggi fyrir. Þá er blandað inn í 850/800 hPa vind svo sniðið jafnast ofan 1.000–1.500 m.
+
 ## Vindur, hviða og átt
 
 - Vindur ≤ græn mörk: grænn þáttur.

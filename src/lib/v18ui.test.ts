@@ -86,6 +86,11 @@ describe('v18 Veðurgluggi', () => {
     expect(app).toContain('initialStationId={pixStationId}');
   });
 
+  it('builds Vindur eftir hæð from the boundary-layer table', () => {
+    expect(windProfile).toContain('onPointClick');
+    expect(windProfile).toContain('compassIs');
+  });
+
   it('bumps the service worker cache name', () => {
     expect(sw).toContain('vedurgluggi-v24');
   });
