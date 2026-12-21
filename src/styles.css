@@ -602,16 +602,34 @@ html[data-theme="nott"] .presets-strong button[aria-pressed="true"] {
   z-index: 500;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   max-width: calc(100% - 24px);
   padding: 6px 8px 6px 10px;
-  background: var(--red-bg);
-  color: var(--red);
+  background: var(--card);
+  color: var(--ink);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 14px;
   box-shadow: var(--shadow);
   font-size: 12px;
 }
+.rotor-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--slate);
+  font-size: 11px;
+}
+.rotor-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  display: inline-block;
+  opacity: 0.85;
+}
+.rotor-swatch.rotor { background: #DC2626; }
+.rotor-swatch.waves { background: #EAB308; }
+.rotor-swatch.mild { background: #86EFAC; }
 .rotor-chip button {
   padding: 4px 8px;
   font-size: 12px;

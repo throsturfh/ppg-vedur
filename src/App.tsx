@@ -677,6 +677,8 @@ export default function App() {
       windMs: selectedSample?.wind ?? null,
       fromDeg: selectedSample?.dir ?? null,
       samples: elevationProfile.samples,
+      profileRows,
+      tempC: selectedSample?.temp ?? null,
     })
     : null;
   const liveMeasuredMs = selected && viewingNow

@@ -3,7 +3,7 @@ import { formatMs } from '../lib/format';
 import { knotsToMs } from '../lib/pixweather';
 import { availableRangeLabel, inPeriodWindow, type ChartPeriod } from '../lib/chartPeriod';
 import { stationPhotos } from '../lib/pixPhotos';
-import { windSpeedColor } from '../lib/windColor';
+import { windSpeedTextColor } from '../lib/windColor';
 import type { PixObservation, Sector, StationObservation } from '../types';
 import { LineChart, speedTicks, valueTicks } from './LineChart';
 import { PeriodSelect } from './PeriodSelect';
@@ -60,7 +60,7 @@ export function HolfuyStationRow({
       <span className="holfuy-pie">
         <ToPie sectors={sectors} dir={station.dirDeg} size={56} showSlice={sectors.length > 0} />
       </span>
-      <span className="holfuy-wind num" style={speed == null ? undefined : { color: windSpeedColor(speed) }}>
+      <span className="holfuy-wind num" style={speed == null ? undefined : { color: windSpeedTextColor(speed) }}>
         <strong>{formatMs(speed)}</strong>
         <span>m/s</span>
       </span>

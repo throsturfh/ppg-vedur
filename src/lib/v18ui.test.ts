@@ -22,7 +22,7 @@ describe('v18 Veðurgluggi', () => {
 
   it('reorders PIXWeather station rows and colours wind with the map scale', () => {
     expect(pix).toContain('holfuy-thumb');
-    expect(pix).toContain('windSpeedColor');
+    expect(pix).toContain('windSpeedTextColor');
     expect(pix.indexOf('holfuy-thumb')).toBeLessThan(pix.indexOf('holfuy-name'));
     expect(pix.indexOf('holfuy-name')).toBeLessThan(pix.indexOf('holfuy-pie'));
     expect(pix.indexOf('holfuy-pie')).toBeLessThan(pix.indexOf('holfuy-wind'));
@@ -72,10 +72,12 @@ describe('v18 Veðurgluggi', () => {
     });
     expect(hit).not.toBeNull();
     const zone = rotorLeeZone(hit!);
-    expect(zone.bands).toHaveLength(3);
-    expect(zone.bands[0]!.opacity).toBeGreaterThan(zone.bands[2]!.opacity);
+    expect(zone.layers.length).toBeGreaterThan(1);
+    expect(zone.layers.some((layer) => layer.tier === 'mild')).toBe(true);
     expect(flyMap).toContain('rotorLeeZone');
     expect(flyMap).toContain('Fela rótor');
+    expect(flyMap).toContain('Fjallabylgjur');
+    expect(flyMap).toContain('Vægar bylgjur');
   });
 
   it('moves on-site PIXWeather from the takeoff body into the header button', () => {

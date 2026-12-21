@@ -767,20 +767,22 @@ export function FlyMap({
     }
     if (data.rotor) {
       const zone = rotorLeeZone(data.rotor);
-      for (const band of zone.bands) {
-        L.polygon(band.ring, {
-          pane: ROTOR_PANE,
-          stroke: false,
-          fillColor: night ? '#F87171' : '#DC2626',
-          fillOpacity: night ? band.opacity + 0.04 : band.opacity,
-          interactive: false,
-        }).addTo(rotorMarks);
+      for (const layer of zone.layers) {
+        for (const band of layer.bands) {
+          L.polygon(band.ring, {
+            pane: ROTOR_PANE,
+            stroke: false,
+            fillColor: night ? layer.nightColor : layer.color,
+            fillOpacity: night ? Math.min(0.28, band.opacity + 0.03) : band.opacity,
+            interactive: false,
+          }).addTo(rotorMarks);
+        }
       }
       L.polygon(zone.outline, {
         pane: ROTOR_PANE,
-        color: night ? '#FCA5A5' : '#B91C1C',
-        weight: 1.4,
-        opacity: 0.7,
+        color: night ? '#FDE68A' : '#A16207',
+        weight: 1.3,
+        opacity: 0.55,
         fill: false,
         dashArray: '5 7',
         lineJoin: 'round',
@@ -915,6 +917,11 @@ export function FlyMap({
       {visible && rotor && (
         <div className="rotor-chip" role="status">
           <span>{rotorChipLabel(rotor)}</span>
+          <span className="rotor-legend" aria-hidden="true">
+            <i className="rotor-swatch rotor" /> Rótor
+            <i className="rotor-swatch waves" /> Fjallabylgjur
+            <i className="rotor-swatch mild" /> Vægar bylgjur
+          </span>
           <button type="button" onClick={onHideRotor}>Fela rótor</button>
         </div>
       )}

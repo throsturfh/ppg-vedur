@@ -75,11 +75,19 @@ Yfir 1.000 m helst hámarkið +30° og 2,50× nema þrýstiflatar liggi fyrir. �
 
 Rótorviðvörun birtist þegar:
 
-- vindur er að minnsta kosti 4 m/s
+- vindur við jörð er að minnsta kosti 4 m/s
 - hryggur upp í vindinn er að minnsta kosti 120 m yfir tökustað
 - sýni eru tekin 0,5–6 km upp í vindinn á níu geislum, ±48° um vindátt, svo allur hryggurinn eða fjalllendið upp í vindinn sé tekið með
+- hryggvindur er metinn úr jaðarlagssniðinu í hæð hryggjar
 
-Drægni rótors er `H × clamp(5 + (v − 4) × 0,7, 5, 12)` metrar. Svæðið er mjúk, hálfgagnsæ rauð slikja hlémegin við hrygginn. Drægni og deyfð fylgja vindhraða og hæð hindrunar.
+Fjallabylgjur verða marktækar þegar þvervindur á hrygg er um `≥ 8 m/s` og sterkastar við `≥ 13 m/s`, sérstaklega þegar átt er innan ~30° frá þverstefnu hryggjar. Bylgjulengd er `λ ≈ 2πU / N` og Scorer-tala `l² ≈ N²/U²`, með `N ≈ 0,012 s⁻¹` þegar hitastigull vantar.
+
+Svæðið er þrjú mjúk, hálfgagnsæ lög hlémegin við allan hrygginn:
+- rautt **Rótor** næst hryggnum þegar hryggvindur nægir í rótor
+- gult **Fjallabylgjur** lengra undan eða við miðlungs hryggvind
+- ljósgrænt **Vægar bylgjur** þar sem áhrifa getur gætt án hættu
+
+Drægni fylgir hryggvindi, hæð hindrunar og bylgjulengd. Venjulegur rótor nær að minnsta kosti `1,0 × H` yfir næsta land; sterkur rótor `1,5–2,0 × H`.
 
 ## Stöðvaaldur
 
