@@ -20,8 +20,9 @@ import { stationPopup } from './stationPopup';
 describe('v15 close and back controls', () => {
   it('marks every close control with × and Loka', () => {
     expect(dialogBar).toContain('×');
-    expect(dialogBar).toContain('Loka');
-    expect(dialogBar).toContain('Til baka');
+    expect(dialogBar).toContain("t('close')");
+    expect(dialogBar).toContain('×');
+    expect(dialogBar).toContain("t('back')");
     expect(toDetail).toContain('DialogBar');
     expect(flug).toContain('DialogBar');
     expect(pix).toContain('DialogBar');
@@ -72,6 +73,6 @@ describe('v15 close and back controls', () => {
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain('vedurgluggi-v25');
+    expect(sw).toContain('vedurgluggi-v26');
   });
 });

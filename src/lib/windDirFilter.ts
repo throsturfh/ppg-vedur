@@ -31,6 +31,7 @@ export function takeoffAllowsWindDir(sectors: Sector[], filter: WindDirFilter): 
   return directionMatch(WIND_DIR_DEG[filter], sectors, 0) === 'in';
 }
 
-export function windDirPillLabel(filter: WindDirFilter): string {
-  return filter === 'all' ? 'Átt ▾' : `Átt: ${filter} ▾`;
+export function windDirPillLabel(filter: WindDirFilter, lang: 'is' | 'en' = 'is'): string {
+  const word = lang === 'en' ? 'Dir' : 'Átt';
+  return filter === 'all' ? `${word} ▾` : `${word}: ${filter} ▾`;
 }

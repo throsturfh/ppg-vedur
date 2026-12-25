@@ -84,19 +84,21 @@ import { spotsInBounds, type MapBounds } from './lib/viewport';
 import { takeoffAllowsWindDir, type WindDirFilter as WindDirValue } from './lib/windDirFilter';
 import { summarizeDays, type DaySummary, type HourPoint } from './lib/windows';
 import { loadElevationProfile, type ElevationProfile } from './services/elevation';
-import { fetchAtmosphere, fetchModels, fetchSurfaceForecasts, fetchWindForecastGrid, type Atmosphere, type ModelSeries } from './services/openmeteo';
+import { fetchAtmosphere, fetchModels, fetchSurfaceForecastsDetailed, fetchWindForecastGrid, type Atmosphere, type ModelSeries } from './services/openmeteo';
+import { LanguageSwitch, useI18n } from './lib/i18n';
+import { lapseRateKPerKm } from './lib/profile';
 import { loadStations } from './services/stations';
 import { forecastWindStations, icelandWindGrid } from './lib/forecastGrid';
 import { stationsForWind } from './lib/windField';
 import { takeoffHasPixWeather } from './lib/mapStations';
-import type { PresetId, Rating, StationObservation, Status, Takeoff, ThresholdOverride } from './types';
+import type { PresetId, Rating, SpotForecast, StationObservation, Status, Takeoff, ThresholdOverride } from './types';
 
 type Tab = 'map' | 'wind';
 
 const LAST_NOTIFY_KEY = 'vedurgluggi-notify-last';
 
 function buildSummaries(opts: {
-  forecasts: Awaited<ReturnType<typeof fetchSurfaceForecasts>> | null;
+  forecasts: Map<string, SpotForecast> | null;
   areaSpots: Takeoff[];
   favorites: string[];
   days: string[];
@@ -152,6 +154,7 @@ function layerLabel(active: boolean, label: string): string {
 }
 
 export default function App() {
+  const { t, lang } = useI18n();
   const stored = useRef(loadStore());
   const now = useRef(reykjavikNow());
   const link = useRef(typeof window === 'undefined' ? { spot: null, day: null, hour: null } : parseDeepLink(window.location.search));
@@ -202,7 +205,8 @@ export default function App() {
   const [notify, setNotify] = useState<NotifyPrefs>(() => loadNotifyPrefs());
   const [notifyNote, setNotifyNote] = useState('');
   const [bounds, setBounds] = useState<MapBounds | null>(null);
-  const [forecasts, setForecasts] = useState<Awaited<ReturnType<typeof fetchSurfaceForecasts>> | null>(null);
+  const [forecasts, setForecasts] = useState<Map<string, SpotForecast> | null>(null);
+  const [forecastFallback, setForecastFallback] = useState<{ source: string; cloudLimited: boolean } | null>(null);
   const [windForecast, setWindForecast] = useState<Awaited<ReturnType<typeof fetchWindForecastGrid>> | null>(null);
   const [windForecastError, setWindForecastError] = useState('');
   const [windForecastLoading, setWindForecastLoading] = useState(true);
@@ -476,14 +480,15 @@ export default function App() {
         setForecastStale(true);
       }
     }
-    fetchSurfaceForecasts(spotsRef.current.map((spot) => ({ id: spot.id, lat: spot.lat, lon: spot.lon })), periodPastDays(chartPeriod))
-      .then((data) => {
+    fetchSurfaceForecastsDetailed(spotsRef.current.map((spot) => ({ id: spot.id, lat: spot.lat, lon: spot.lon })), periodPastDays(chartPeriod))
+      .then((result) => {
         if (cancel) return;
-        setForecasts(data);
+        setForecasts(result.forecasts);
         const fetchedAt = new Date().toISOString();
-        saveForecastCache(data, localStorage, fetchedAt);
+        saveForecastCache(result.forecasts, localStorage, fetchedAt);
         setForecastFetchedAt(fetchedAt);
         setForecastStale(false);
+        setForecastFallback(result.fallback ? { source: result.source, cloudLimited: result.cloudLimited } : null);
       })
       .catch(() => {
         if (cancel) return;
@@ -495,7 +500,7 @@ export default function App() {
           setForecastStale(true);
           setForecastError('');
         } else {
-          setForecastError('Ekki tókst að sækja spá.');
+          setForecastError(t('forecastFailed'));
         }
       })
       .finally(() => { if (!cancel) setLoading(false); });
@@ -515,7 +520,7 @@ export default function App() {
       .catch(() => {
         if (cancel) return;
         setWindForecast(null);
-        setWindForecastError('Ekki tókst að sækja vindspá fyrir kortið.');
+        setWindForecastError(t('windGridFailed'));
       })
       .finally(() => { if (!cancel) setWindForecastLoading(false); });
     return () => { cancel = true; };
@@ -678,7 +683,8 @@ export default function App() {
       fromDeg: selectedSample?.dir ?? null,
       samples: elevationProfile.samples,
       profileRows,
-      tempC: selectedSample?.temp ?? null,
+      tempC: selectedSample?.temp ?? profileSlot?.levels.find((level) => level.tempC != null)?.tempC ?? null,
+      lapseKPerKm: lapseRateKPerKm(profileSlot?.levels ?? []),
     })
     : null;
   const liveMeasuredMs = selected && viewingNow
@@ -853,8 +859,9 @@ export default function App() {
           <h1>{APP_NAME}</h1>
         </div>
         <div className="header-actions">
+          <LanguageSwitch />
           <button type="button" className="flug-btn" title={FLUGGLUGGAR_HELP} onClick={() => { closeFloatingMenus(); setFlugOpen(true); }}>
-            Fluggluggar
+            {t('flightWindows')}
             {windowCount > 0 && <span className="flug-badge num">{windowCount}</span>}
           </button>
           <button type="button" className="flug-btn" onClick={() => { closeFloatingMenus(); setPixStationId(null); setPixOpen(true); }}>PIXWeather</button>
@@ -881,7 +888,7 @@ export default function App() {
                 });
               }}
             >
-              {headerAccountLabel({ signedIn: Boolean(authUserId), username: profile.username, displayName: profile.displayName })}
+              {headerAccountLabel({ signedIn: Boolean(authUserId), username: profile.username, displayName: profile.displayName, lang })}
               {unread > 0 && <span className="flug-badge num">{unread}</span>}
             </button>
             {authUserId && userMenuOpen && (
@@ -910,15 +917,15 @@ export default function App() {
           <button
             type="button"
             className="theme-toggle"
-            aria-label={theme === 'dagur' ? 'Nótt' : 'Dagur'}
-            title={theme === 'dagur' ? 'Nótt' : 'Dagur'}
+            aria-label={theme === 'dagur' ? t('night') : t('day')}
+            title={theme === 'dagur' ? t('night') : t('day')}
             onClick={() => setTheme((current) => toggleTheme(current))}
           >
             {theme === 'dagur' ? <Moon /> : <Sun />}
           </button>
-          <button type="button" className="ghost header-settings" aria-label="Stillingar" onClick={() => { closeFloatingMenus(); setSettingsOpen(true); }}>
+          <button type="button" className="ghost header-settings" aria-label={t('settings')} onClick={() => { closeFloatingMenus(); setSettingsOpen(true); }}>
             <Gear />
-            <span className="header-settings-label">Stillingar</span>
+            <span className="header-settings-label">{t('settings')}</span>
           </button>
         </div>
       </header>
@@ -926,7 +933,13 @@ export default function App() {
       {forecastError && (
         <p className="banner">
           {forecastError}
-          <button type="button" onClick={() => setReload((value) => value + 1)}>Reyna aftur</button>
+          <button type="button" onClick={() => setReload((value) => value + 1)}>{t('retry')}</button>
+        </p>
+      )}
+      {forecastFallback && (
+        <p className="banner" role="status">
+          {t('fallbackForecast')}: {forecastFallback.source}.
+          {forecastFallback.cloudLimited ? ` ${t('fallbackCloud')}` : ''}
         </p>
       )}
       {forecastStale && forecasts && (
@@ -945,10 +958,10 @@ export default function App() {
                 void upsertChallengeEntry(challengeId, authUserId, 0, true);
               }}
             >
-              Taka þátt
+              {t('join')}
             </button>
           )}
-          <button type="button" onClick={() => { setToast(''); setToastNote(null); }}>Loka</button>
+          <button type="button" onClick={() => { setToast(''); setToastNote(null); }}>{t('close')}</button>
         </p>
       )}
 
@@ -956,26 +969,26 @@ export default function App() {
         <section className="card map-card">
           <div className="map-toolbar">
             <div className="tool-group">
-              <span className="tool-label">Kort</span>
-              <div className="seg tabs" role="tablist" aria-label="Kort">
-                <button type="button" role="tab" aria-selected={tab === 'map'} onClick={() => setTab('map')}>Athugun & TO</button>
-                <button type="button" role="tab" aria-selected={tab === 'wind'} onClick={() => { closeFloatingMenus(); setTab('wind'); }}>Vindspá</button>
+              <span className="tool-label">{t('map')}</span>
+              <div className="seg tabs" role="tablist" aria-label={t('map')}>
+                <button type="button" role="tab" aria-selected={tab === 'map'} onClick={() => setTab('map')}>{t('observations')}</button>
+                <button type="button" role="tab" aria-selected={tab === 'wind'} onClick={() => { closeFloatingMenus(); setTab('wind'); }}>{t('windForecast')}</button>
               </div>
             </div>
             {tab === 'map' && (
             <div className="map-toolbar-extra">
               <div className="tool-group">
-                <span className="tool-label">Lög</span>
-                <button type="button" className={`pill layer${showStreams ? ' on' : ''}`} aria-pressed={showStreams} onClick={() => setShowStreams((value) => !value)}>{layerLabel(showStreams, 'Vindstraumar')}</button>
-                <button type="button" className={`pill layer${showTo ? ' on' : ''}`} aria-pressed={showTo} onClick={() => setShowTo((value) => !value)}>{layerLabel(showTo, 'Tökustaðir')}</button>
-                <button type="button" className={`pill layer${showStations ? ' on' : ''}`} aria-pressed={showStations} onClick={() => setShowStations((value) => !value)}>{layerLabel(showStations, 'Veðurstöðvar')}</button>
+                <span className="tool-label">{t('layers')}</span>
+                <button type="button" className={`pill layer${showStreams ? ' on' : ''}`} aria-pressed={showStreams} onClick={() => setShowStreams((value) => !value)}>{layerLabel(showStreams, t('windStreams'))}</button>
+                <button type="button" className={`pill layer${showTo ? ' on' : ''}`} aria-pressed={showTo} onClick={() => setShowTo((value) => !value)}>{layerLabel(showTo, t('takeoffs'))}</button>
+                <button type="button" className={`pill layer${showStations ? ' on' : ''}`} aria-pressed={showStations} onClick={() => setShowStations((value) => !value)}>{layerLabel(showStations, t('weatherStations'))}</button>
                 <button
                   type="button"
                   className={`pill layer${pixStationsOnly ? ' on' : ''}`}
                   aria-pressed={pixStationsOnly}
                   onClick={() => setPixStationsOnly((value) => !value)}
                 >
-                  {layerLabel(pixStationsOnly, 'Bara PIXWeather')}
+                  {layerLabel(pixStationsOnly, t('pixOnly'))}
                 </button>
                 <button
                   type="button"
@@ -983,7 +996,7 @@ export default function App() {
                   aria-pressed={favoritesOnlyMap}
                   onClick={() => setFavoritesOnlyMap((value) => !value)}
                 >
-                  {layerLabel(favoritesOnlyMap, 'Bara uppáhalds')}
+                  {layerLabel(favoritesOnlyMap, t('favoritesOnly'))}
                 </button>
                 <button
                   type="button"
@@ -991,12 +1004,12 @@ export default function App() {
                   aria-pressed={showPublicWebcams}
                   onClick={() => setShowPublicWebcams((value) => !value)}
                 >
-                  {layerLabel(showPublicWebcams, 'Vefmyndavélar')}
+                  {layerLabel(showPublicWebcams, t('webcams'))}
                 </button>
               </div>
               <div className="tool-group">
-                <span className="tool-label">Síur</span>
-                <button type="button" className="pill go" aria-pressed={onlyFlyable} onClick={() => setOnlyFlyable((value) => !value)}>Bara fljúganleg</button>
+                <span className="tool-label">{t('filters')}</span>
+                <button type="button" className="pill go" aria-pressed={onlyFlyable} onClick={() => setOnlyFlyable((value) => !value)}>{t('flyableOnly')}</button>
                 <WindDirFilter
                   value={dirFilter}
                   open={dirOpen}
@@ -1014,7 +1027,7 @@ export default function App() {
                   onChange={setDirFilter}
                 />
                 <button type="button" className={`pill fav-pill${favCount ? ' on' : ''}`} aria-pressed={favOpen} onClick={() => { closeFloatingMenus(); setFavOpen(true); }}>
-                  ★ Uppáhalds{favCount ? ` · ${favCount}` : ''}
+                  ★ {t('favorites')}{favCount ? ` · ${favCount}` : ''}
                 </button>
               </div>
               <MapSearch
@@ -1146,6 +1159,8 @@ export default function App() {
           rotorReady={selectedRotor != null}
           onShowRotor={showRotor}
           onsitePix={selectedPix}
+          stations={stations}
+          upperAir={Boolean(atmosphere?.pressureLevels)}
           onOpenPix={() => {
             if (!selectedPix) return;
             setPixStationId(selectedPix.id);
@@ -1176,14 +1191,14 @@ export default function App() {
 
       <footer>
         <p>
-          Spá: <a href="https://open-meteo.com/">Open-Meteo</a>.
-          Athuganir: <a href="https://www.vedur.is/">Veðurstofa Íslands</a>.
+          {lang === 'en' ? 'Forecast' : 'Spá'}: <a href="https://open-meteo.com/">Open-Meteo</a>.
+          {lang === 'en' ? 'Observations' : 'Athuganir'}: <a href="https://www.vedur.is/">Veðurstofa Íslands</a>.
           PIXWeather: <a href="https://pixweather.io">PIXWeather</a>.
-          Vefmyndavélar: <a href="https://www.vegagerdin.is/">Vegagerðin</a>.
-          Kort: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://opentopomap.org/">OpenTopoMap</a>.
-          Tökustaðir: <a href="https://hopp.la/ice/">hopp.la</a>.
+          {t('webcams')}: <a href="https://www.vegagerdin.is/">Vegagerðin</a>.
+          {t('map')}: <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://opentopomap.org/">OpenTopoMap</a>.
+          {t('takeoffs')}: <a href="https://hopp.la/ice/">hopp.la</a>.
           {' '}
-          <button type="button" className="texty" onClick={() => setAboutOpen(true)}>Um Veðurglugga</button>
+          <button type="button" className="texty" onClick={() => setAboutOpen(true)}>{t('about')}</button>
         </p>
       </footer>
 

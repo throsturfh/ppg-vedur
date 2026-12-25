@@ -11,5 +11,9 @@ export function retryDelayMs(attempt: number, retryAfterHeader?: string | null):
 }
 
 export function shouldRetryStatus(status: number): boolean {
-  return status === 429 || status === 502 || status === 503 || status === 504;
+  return status === 502 || status === 503 || status === 504;
+}
+
+export function isQuotaStatus(status: number): boolean {
+  return status === 429;
 }

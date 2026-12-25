@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState } from 'react';
 import { useOverlayDismiss } from '../lib/useOverlay';
 import { DialogBar } from './DialogBar';
+import { ModalBackdrop } from './ModalBackdrop';
 
 export function WebcamLightbox({
   src,
@@ -68,7 +69,7 @@ export function WebcamLightbox({
   }, [streamUrl]);
 
   const sheet = (
-    <div className="modal webcam-lightbox" role="presentation" onClick={onClose}>
+    <ModalBackdrop className="modal webcam-lightbox" onClose={onClose}>
       <div className="lightbox-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
         <DialogBar title={title} onClose={onClose} />
         {src && <img src={src} alt={title} />}
@@ -106,7 +107,7 @@ export function WebcamLightbox({
           )}
         </p>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 
   if (typeof document === 'undefined') return sheet;

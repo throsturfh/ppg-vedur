@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useOverlayDismiss } from '../lib/useOverlay';
 import { DialogBar } from './DialogBar';
+import { ModalBackdrop } from './ModalBackdrop';
 
 export function ToDetailModal({
   open,
@@ -18,7 +19,7 @@ export function ToDetailModal({
   if (!open) return null;
 
   return (
-    <div className="modal to-detail-modal" role="presentation" onClick={onClose}>
+    <ModalBackdrop className="modal to-detail-modal" onClose={onClose}>
       <div
         className="sheet to-detail-sheet"
         role="dialog"
@@ -29,6 +30,6 @@ export function ToDetailModal({
         <DialogBar onClose={onClose} />
         {children}
       </div>
-    </div>
+    </ModalBackdrop>
   );
 }

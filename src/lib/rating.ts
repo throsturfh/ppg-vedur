@@ -168,7 +168,19 @@ export const STATUS_LABEL: Record<Status, string> = {
   unknown: '—',
 };
 
-export function directionPhrase(direction: Rating['direction']): string {
+export function directionPhrase(direction: Rating['direction'], lang: 'is' | 'en' = 'is'): string {
+  if (lang === 'en') {
+    switch (direction) {
+      case 'in':
+        return 'good direction';
+      case 'edge':
+        return 'near direction limit';
+      case 'out':
+        return 'outside sector';
+      default:
+        return 'direction unknown';
+    }
+  }
   switch (direction) {
     case 'in':
       return 'góð átt';

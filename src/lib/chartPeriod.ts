@@ -25,7 +25,15 @@ export function parseChartPeriod(value: unknown): ChartPeriod {
   return value === '3d' || value === 'week' || value === 'month' ? value : 'today';
 }
 
-export function periodLabel(period: ChartPeriod): string {
+const EN_PERIODS: Record<ChartPeriod, string> = {
+  today: 'Today',
+  '3d': 'Last 3 days',
+  week: 'Last week',
+  month: 'Last month',
+};
+
+export function periodLabel(period: ChartPeriod, lang: 'is' | 'en' = 'is'): string {
+  if (lang === 'en') return EN_PERIODS[period];
   return CHART_PERIODS.find((item) => item.id === period)?.label ?? 'Í dag';
 }
 

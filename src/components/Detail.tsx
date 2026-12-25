@@ -1,10 +1,14 @@
 import { useState } from 'react';
-import { compassIs } from '../lib/direction';
+import { compassLabel } from '../lib/direction';
 import { formatHourClock, formatM, formatMs } from '../lib/format';
 import { forecastActualDelta } from '../lib/forecastCompare';
-import { directionPhrase, STATUS_LABEL } from '../lib/rating';
+import { directionPhrase } from '../lib/rating';
+import { statusLabel, useI18n } from '../lib/i18n';
 import type { Theme } from '../lib/theme';
 import { daylightLabel, hourSolarMarker, twilightLabel, type SolarDay } from '../lib/solar';
+import { stationPhotos } from '../lib/pixPhotos';
+import { takeoffWebcam } from '../lib/takeoffWebcam';
+import { PhotoCarousel } from './PhotoCarousel';
 import { deepLinkUrl, shareSummary } from '../lib/share';
 import type { ProfileRow, Shear } from '../lib/profile';
 import { formatDurationMin, type ToFlightStats } from '../lib/flights';
@@ -67,11 +71,13 @@ export function Detail({
   shear,
   profileLoading,
   profileFailed,
+  upperAir = false,
   loading,
   nearbyWindNote,
   rotorReady,
   onShowRotor,
   onsitePix,
+  stations = [],
   onOpenPix,
   compareOn,
   onToggleCompare,
@@ -103,11 +109,13 @@ export function Detail({
   shear: Shear | null;
   profileLoading: boolean;
   profileFailed: boolean;
+  upperAir?: boolean;
   loading: boolean;
   nearbyWindNote: string | null;
   rotorReady: boolean;
   onShowRotor: () => void;
   onsitePix: StationObservation | null;
+  stations?: StationObservation[];
   onOpenPix?: () => void;
   compareOn: boolean;
   onToggleCompare: () => void;
@@ -122,13 +130,16 @@ export function Detail({
   onChartPeriod: (period: ChartPeriod) => void;
   chartHours: Array<TimelineHour & { day?: string; time?: string }>;
 }) {
+  const { t, lang } = useI18n();
   const [copied, setCopied] = useState(false);
   const [pickedHour, setPickedHour] = useState<number | null>(null);
 
   const status: Status = rating?.status ?? 'unknown';
-  const word = loading && !sample ? 'Sæki gögn…' : !sample && !loading ? 'Gögn vantar' : STATUS_LABEL[status];
-  const twilight = solar ? twilightLabel(solar) : null;
-  const compare = compareOn ? forecastActualDelta(sample?.wind ?? null, liveMeasuredMs) : null;
+  const word = loading && !sample ? t('fetching') : !sample && !loading ? t('missingData') : statusLabel(status, lang);
+  const twilight = solar ? twilightLabel(solar, lang) : null;
+  const webcam = spot ? takeoffWebcam(spot, onsitePix, stations) : null;
+  const pixPhotos = stationPhotos(onsitePix);
+  const compare = compareOn ? forecastActualDelta(sample?.wind ?? null, liveMeasuredMs, lang) : null
   async function share() {
     if (!spot) return;
     const url = deepLinkUrl(spot.id, day, hour);
@@ -151,25 +162,25 @@ export function Detail({
   }
 
   const cloudSummary = [
-    sample?.cloud != null ? `ský ${Math.round(sample.cloud)}%` : null,
-    sample?.cloud != null && sample.cloud < 20 ? 'heiðskírt' : null,
+    sample?.cloud != null ? `${t('clouds')} ${Math.round(sample.cloud)}%` : null,
+    sample?.cloud != null && sample.cloud < 20 ? t('clearSky') : null,
   ].filter(Boolean).join(' · ');
 
   return (
-    <section className="card detail" aria-label="Valinn staður">
+    <section className="card detail" aria-label={t('selectedSite')}>
       <header className="detail-head">
         <div className="detail-title">
           {spot && (
-            <button type="button" className="star" aria-pressed={favorite} aria-label={favorite ? 'Taka stjörnu af' : 'Stjörnumerkja'} onClick={onToggleFavorite}>
+            <button type="button" className="star" aria-pressed={favorite} aria-label={favorite ? t('unstar') : t('star')} onClick={onToggleFavorite}>
               <Star on={favorite} />
             </button>
           )}
-          <h2>{spot?.name ?? 'Veldu stað'}</h2>
+          <h2>{spot?.name ?? t('pickSite')}</h2>
           <span className={`status-pill s-${pillClass(sample ? status : 'unknown')}`}>
             <i />
             {word}
           </span>
-          {disagree && <span className="badge">Óvissa í spá</span>}
+          {disagree && <span className="badge">{t('forecastDisagree')}</span>}
         </div>
         {spot && (
           <div className="detail-actions">
@@ -177,7 +188,7 @@ export function Detail({
               <button
                 type="button"
                 className="pix-header-btn"
-                aria-label={`Opna PIXWeather ${onsitePix.name}`}
+                aria-label={`${t('openPix')} ${onsitePix.name}`}
                 title={`PIXWeather · ${onsitePix.name}`}
                 onClick={onOpenPix}
               >
@@ -185,15 +196,15 @@ export function Detail({
               </button>
             )}
             <button type="button" className={`pill flown-toggle${flown ? ' on' : ''}`} aria-pressed={flown} onClick={onToggleFlown}>
-              {flown ? '✓ Flogið hér' : 'Flogið hér'}
+              {flown ? t('flownHereDone') : t('flownHere')}
             </button>
-            <button type="button" className="share" onClick={() => void share()}>{copied ? 'Afritað' : 'Deila'}</button>
+            <button type="button" className="share" onClick={() => void share()}>{copied ? t('copied') : t('share')}</button>
           </div>
         )}
       </header>
       {solar && (
         <p className="when num">
-          {daylightLabel(solar)}
+          {daylightLabel(solar, lang)}
           {twilight ? ` · ${twilight}` : ''}
         </p>
       )}
@@ -201,7 +212,7 @@ export function Detail({
       {nearbyWindNote && <p className="safety-note" role="status">{nearbyWindNote}</p>}
       {rotorReady && (
         <button type="button" className="rotor-warn" onClick={onShowRotor}>
-          Rótor-viðvörun
+          {t('rotorWarn')}
         </button>
       )}
 
@@ -211,48 +222,59 @@ export function Detail({
         </section>
       )}
 
+      {webcam && (
+        <section className="takeoff-webcam" aria-label={t('webcamOnTakeoff')}>
+          <h3>{t('webcamOnTakeoff')} · {webcam.title}</h3>
+          {pixPhotos.length > 0 ? (
+            <PhotoCarousel photos={pixPhotos} title={webcam.title} embedded />
+          ) : webcam.imageUrl ? (
+            <img className="takeoff-webcam-shot" src={webcam.imageUrl} alt={`${t('webcam')} ${webcam.title}`} />
+          ) : null}
+        </section>
+      )}
+
       {spot && sample && rating && (
         <div className="metrics">
           <article className="metric">
-            <h3>Vindur</h3>
+            <h3>{t('wind')}</h3>
             <p className="metric-value num">{formatMs(sample.wind)} <span>m/s</span></p>
             <p className="metric-sub num">
-              hviða {formatMs(sample.gust)}
+              {t('gust')} {formatMs(sample.gust)}
               {sample.dir != null && (
-                <> · <WindArrow deg={sample.dir} /> {compassIs(sample.dir)} {Math.round(sample.dir)}°</>
+                <> · <WindArrow deg={sample.dir} /> {compassLabel(sample.dir, lang)} {Math.round(sample.dir)}°</>
               )}
-              {' · '}{directionPhrase(rating.direction)}
+              {' · '}{directionPhrase(rating.direction, lang)}
             </p>
           </article>
           <article className="metric">
-            <h3>Úrkoma</h3>
+            <h3>{t('precip')}</h3>
             <p className="metric-value num">{formatMs(sample.precip)} <span>mm</span></p>
-            <p className="metric-sub num">raki {sample.rh == null ? '—' : `${Math.round(sample.rh)}%`}</p>
+            <p className="metric-sub num">{t('humidity')} {sample.rh == null ? '—' : `${Math.round(sample.rh)}%`}</p>
           </article>
           <article className="metric">
-            <h3>Skýjahæð</h3>
+            <h3>{t('cloudBase')}</h3>
             <p className="metric-value num">{rating.cloudBaseAgl == null ? '—' : formatM(rating.cloudBaseAgl)} <span>m</span></p>
-            <p className="metric-sub num">{cloudSummary || 'skýjahula óþekkt'}</p>
+            <p className="metric-sub num">{cloudSummary || t('cloudUnknown')}</p>
           </article>
         </div>
       )}
 
       <div className="compare-row">
         <button type="button" className="pill" aria-pressed={compareOn} onClick={onToggleCompare}>
-          Spá vs. raunveruleiki
+          {t('compare')}
         </button>
         {compare && <p className="compare-line num">{compare.label}</p>}
-        {compareOn && !compare && <p className="quiet compare-line">Raunmæling vantar fyrir þennan tíma.</p>}
+        {compareOn && !compare && <p className="quiet compare-line">{t('compareMissing')}</p>}
       </div>
 
       <section className="hours-block">
         <header className="hours-head">
-          <h3>Klukkustundir</h3>
+          <h3>{t('hours')}</h3>
           <PeriodSelect value={chartPeriod} onChange={onChartPeriod} />
         </header>
         <p className="chart-legend">
-          <span><i className="legend-wind" /> Vindur</span>
-          <span><i className="legend-gust legend-gust-dash" /> Hviða</span>
+          <span><i className="legend-wind" /> {t('wind')}</span>
+          <span><i className="legend-gust legend-gust-dash" /> {t('gust')}</span>
         </p>
         {chartPeriod !== 'today' && chartHours.length > 0 && (
           <LineChart
@@ -281,12 +303,12 @@ export function Detail({
           />
         )}
         {chartPeriod !== 'today' && chartHours.length === 0 && (
-          <p className="quiet">Engin vindasaga fyrir þetta tímabil.</p>
+          <p className="quiet">{t('noWindHistory')}</p>
         )}
         {chartPeriod === 'today' && (
           <LineChart
             height={220}
-            xLabel="Klukkustund"
+            xLabel={t('hour')}
             yLabel="m/s"
             ariaLabel="Klukkustundir"
             selectedX={hour}
@@ -300,7 +322,7 @@ export function Detail({
             xStrip={timeline.map((slot) => ({ x: slot.hour, color: statusColor(slot.status) }))}
             markers={timeline.flatMap((slot) => {
               const marker = solar ? hourSolarMarker(slot.hour, solar) : null;
-              return marker ? [{ x: slot.hour, label: marker === 'sunrise' ? 'Sólarupprás' : 'Sólsetur' }] : [];
+              return marker ? [{ x: slot.hour, label: marker === 'sunrise' ? t('sunrise') : t('sunset') }] : [];
             })}
             series={[
               { id: 'wind', color: '#38BDF8', points: timeline.map((slot) => ({ x: slot.hour, y: slot.wind, color: statusColor(slot.status) })) },
@@ -318,11 +340,11 @@ export function Detail({
               {formatHourClock(slot.hour)}
               {' · '}
               {formatMs(slot.wind)} m/s
-              {' · hviða '}
+              {` · ${t('gust')} `}
               {formatMs(slot.gust)} m/s
-              {slot.dir != null ? ` · ${compassIs(slot.dir)} ${Math.round(slot.dir)}°` : ''}
+              {slot.dir != null ? ` · ${compassLabel(slot.dir, lang)} ${Math.round(slot.dir)}°` : ''}
               {' · '}
-              {STATUS_LABEL[slot.status]}
+              {statusLabel(slot.status, lang)}
             </p>
           );
         })()}
@@ -333,19 +355,19 @@ export function Detail({
 
       {flighttrackOn && flown && flightStats && (
         <section className="flugtrack-card">
-          <h3>Flugtrack (þín met)</h3>
+          <h3>{t('flightTrack')}</h3>
           <dl>
-            <div><dt>Lengsta flug (km)</dt><dd className="num">{formatMs(flightStats.longestKm)}</dd></div>
-            <div><dt>Lengsti flugtími</dt><dd className="num">{formatDurationMin(flightStats.longestMin)}</dd></div>
-            <div><dt>Fjöldi fluga</dt><dd className="num">{flightStats.flightCount}</dd></div>
-            <div><dt>Hæsta hæð (m)</dt><dd className="num">{flightStats.highestM == null ? '—' : Math.round(flightStats.highestM)}</dd></div>
-            <div><dt>Síðasta flug</dt><dd className="num">{flightStats.lastFlight ?? '—'}</dd></div>
+            <div><dt>{t('longestFlight')}</dt><dd className="num">{formatMs(flightStats.longestKm)}</dd></div>
+            <div><dt>{t('longestTime')}</dt><dd className="num">{formatDurationMin(flightStats.longestMin)}</dd></div>
+            <div><dt>{t('flightCount')}</dt><dd className="num">{flightStats.flightCount}</dd></div>
+            <div><dt>{t('highestAlt')}</dt><dd className="num">{flightStats.highestM == null ? '—' : Math.round(flightStats.highestM)}</dd></div>
+            <div><dt>{t('lastFlight')}</dt><dd className="num">{flightStats.lastFlight ?? '—'}</dd></div>
           </dl>
         </section>
       )}
       {flighttrackOn && friendsHere.length > 0 && (
         <section className="friends-here">
-          <h3>Vinir á þessum TO</h3>
+          <h3>{t('friendsHere')}</h3>
           <ul>
             {friendsHere.map((friend) => (
               <li key={friend.id}>
@@ -360,17 +382,17 @@ export function Detail({
         </section>
       )}
 
-      <WindProfile rows={rows} shear={shear} loading={profileLoading} failed={profileFailed} />
+      <WindProfile rows={rows} shear={shear} loading={profileLoading} failed={profileFailed} upperAir={upperAir} />
 
       <details className="more">
-        <summary>Nánar</summary>
+        <summary>{t('more')}</summary>
         {spot?.note && <p className="note">{spot.note}</p>}
         {spot && (
           <p className="quiet">
-            {spot.dirLabel !== '—' && <>Átt staðar {spot.dirLabel}. </>}
-            Hæð líkans {formatM(elevation)} m.
+            {spot.dirLabel !== '—' && <>{t('siteDir')} {spot.dirLabel}. </>}
+            {t('modelHeight')} {formatM(elevation)} m.
             {' '}{spot.lat.toFixed(5)}, {spot.lon.toFixed(5)}.
-            {spot.source === 'custom' ? ' Flugstaður frá notanda.' : spot.source === 'listed' ? ' Skráður staður.' : ' Tökustaður frá hopp.la.'}
+            {spot.source === 'custom' ? ` ${t('customSite')}` : spot.source === 'listed' ? ` ${t('listedSite')}` : ` ${t('hoppSite')}`}
           </p>
         )}
       </details>

@@ -16,7 +16,7 @@ describe('v11 UI strings and wiring', () => {
     expect(passwordField).toContain('Sýna lykilorð');
     expect(passwordField).toContain('Fela lykilorð');
     expect(userModal).toContain('PasswordField');
-    expect(userModal).toContain('Gleymt lykilorð?');
+    expect(userModal).toContain("t('forgotPassword')");
   });
 
   it('closes the account dialog after login and restores PIXWeather on takeoffs', () => {
@@ -27,6 +27,6 @@ describe('v11 UI strings and wiring', () => {
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain("vedurgluggi-v25");
+    expect(sw).toContain("vedurgluggi-v26");
   });
 });

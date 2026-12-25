@@ -43,7 +43,9 @@ import {
 } from '../lib/flights';
 import { FLIGHTLOG_IMPORT_NOTE, SYRIDE_IMPORT_NOTE, tryFetchPublicLogbook } from '../lib/logbookImport';
 import { useOverlayDismiss, useOverlayHistory } from '../lib/useOverlay';
+import { useI18n } from '../lib/i18n';
 import { DialogBar } from './DialogBar';
+import { ModalBackdrop } from './ModalBackdrop';
 import { PasswordField } from './PasswordField';
 import { formatMs } from '../lib/format';
 import type { LocalProfile } from '../lib/userLocal';
@@ -90,6 +92,7 @@ export function UserModal({
   onSignedOut: () => void;
   onClose: () => void;
 }) {
+  const { t, lang } = useI18n();
   const [tab, setTab] = useState<UserTab>(startTab ?? 'adgangur');
   const [mode, setMode] = useState<'inn' | 'nyskraning'>('inn');
   const [formEmail, setFormEmail] = useState('');
@@ -283,10 +286,10 @@ export function UserModal({
   }
 
   return (
-    <div className="modal user-modal" role="presentation" onClick={onClose}>
+    <ModalBackdrop className="modal user-modal" onClose={onClose}>
       <div className="sheet user-sheet" role="dialog" aria-modal="true" aria-labelledby="user-title" onClick={(event) => event.stopPropagation()}>
         <DialogBar
-          title={recovery ? 'Nýtt lykilorð' : userId ? (profile.username || profile.displayName || 'Notandi') : 'Innskráning'}
+          title={recovery ? t('newPassword') : userId ? (profile.username || profile.displayName || t('user')) : t('signIn')}
           titleId="user-title"
           onClose={onClose}
           onBack={nestedBack}
@@ -296,21 +299,21 @@ export function UserModal({
             {schemaNote && <p className="banner compact" role="status">{schemaNote}</p>}
             {note && <p className="quiet" role="status">{note}</p>}
             <form className="user-form" onSubmit={(event) => { event.preventDefault(); void submitNewPassword(); }}>
-              <p>Veldu nýtt lykilorð fyrir aðganginn þinn.</p>
-              <PasswordField label="Nýtt lykilorð" value={newPassword} onChange={setNewPassword} autoComplete="new-password" />
-              <button type="submit" disabled={busy}>Vista lykilorð</button>
+              <p>{t('newPasswordHint')}</p>
+              <PasswordField label={t('newPassword')} value={newPassword} onChange={setNewPassword} autoComplete="new-password" />
+              <button type="submit" disabled={busy}>{t('savePassword')}</button>
             </form>
           </div>
         ) : (
         <>
-        <div className="seg user-tabs" role="tablist" aria-label="Notandi">
-          <button type="button" role="tab" aria-selected={tab === 'adgangur'} onClick={() => { setTab('adgangur'); setNote(''); }}>Aðgangur</button>
-          <button type="button" role="tab" aria-selected={tab === 'flugbok'} onClick={() => { setTab('flugbok'); setNote(''); }}>Flugbók</button>
-          <button type="button" role="tab" aria-selected={tab === 'vinalisti'} onClick={() => { setTab('vinalisti'); setNote(''); }}>Vinalisti</button>
+        <div className="seg user-tabs" role="tablist" aria-label={t('user')}>
+          <button type="button" role="tab" aria-selected={tab === 'adgangur'} onClick={() => { setTab('adgangur'); setNote(''); }}>{t('account')}</button>
+          <button type="button" role="tab" aria-selected={tab === 'flugbok'} onClick={() => { setTab('flugbok'); setNote(''); }}>{t('logbook')}</button>
+          <button type="button" role="tab" aria-selected={tab === 'vinalisti'} onClick={() => { setTab('vinalisti'); setNote(''); }}>{t('friends')}</button>
           <button type="button" role="tab" aria-selected={tab === 'skilabod'} onClick={() => { setTab('skilabod'); setNote(''); }}>
-            Skilaboð{unread ? ` · ${unread}` : ''}
+            {t('messages')}{unread ? ` · ${unread}` : ''}
           </button>
-          <button type="button" role="tab" aria-selected={tab === 'askoranir'} onClick={() => { setTab('askoranir'); setNote(''); }}>Áskoranir</button>
+          <button type="button" role="tab" aria-selected={tab === 'askoranir'} onClick={() => { setTab('askoranir'); setNote(''); }}>{t('challenges')}</button>
         </div>
         <div className="user-sheet-body">
         {schemaNote && <p className="banner compact" role="status">{schemaNote}</p>}
@@ -320,38 +323,38 @@ export function UserModal({
           <section>
             {!userId ? (
               <>
-                <div className="seg" role="tablist" aria-label="Aðgangur">
-                  <button type="button" aria-selected={mode === 'inn'} onClick={() => setMode('inn')}>Skrá inn</button>
-                  <button type="button" aria-selected={mode === 'nyskraning'} onClick={() => setMode('nyskraning')}>Nýskráning</button>
+                <div className="seg" role="tablist" aria-label={t('account')}>
+                  <button type="button" aria-selected={mode === 'inn'} onClick={() => setMode('inn')}>{t('signIn')}</button>
+                  <button type="button" aria-selected={mode === 'nyskraning'} onClick={() => setMode('nyskraning')}>{t('createAccount')}</button>
                 </div>
                 {forgot ? (
                   <form className="user-form" onSubmit={(event) => { event.preventDefault(); void submitForgot(); }}>
-                    <label>Netfang<input type="email" value={formEmail} onChange={(event) => setFormEmail(event.target.value)} required /></label>
-                    <button type="submit" disabled={busy}>Senda endurstillingarhlekk</button>
-                    <button type="button" className="texty" onClick={() => setForgot(false)}>Til baka í innskráningu</button>
+                    <label>{t('email')}<input type="email" value={formEmail} onChange={(event) => setFormEmail(event.target.value)} required /></label>
+                    <button type="submit" disabled={busy}>{t('sendReset')}</button>
+                    <button type="button" className="texty" onClick={() => setForgot(false)}>{t('back')}</button>
                   </form>
                 ) : (
                 <form className="user-form" onSubmit={(event) => { event.preventDefault(); void submitAuth(); }}>
-                  <label>Netfang<input type="email" value={formEmail} onChange={(event) => setFormEmail(event.target.value)} required autoComplete="email" /></label>
+                  <label>{t('email')}<input type="email" value={formEmail} onChange={(event) => setFormEmail(event.target.value)} required autoComplete="email" /></label>
                   <PasswordField
-                    label="Lykilorð"
+                    label={t('password')}
                     value={password}
                     onChange={setPassword}
                     autoComplete={mode === 'inn' ? 'current-password' : 'new-password'}
                   />
                   {mode === 'nyskraning' && (
                     <>
-                      <label>Notandanafn<input type="text" value={username} onChange={(event) => setUsername(event.target.value)} required minLength={3} /></label>
-                      <label>Birtingarnafn<input type="text" value={displayName} onChange={(event) => setDisplayName(event.target.value)} /></label>
+                      <label>{t('username')}<input type="text" value={username} onChange={(event) => setUsername(event.target.value)} required minLength={3} /></label>
+                      <label>{t('displayName')}<input type="text" value={displayName} onChange={(event) => setDisplayName(event.target.value)} /></label>
                     </>
                   )}
-                  <button type="submit" disabled={busy}>{mode === 'inn' ? 'Skrá inn' : 'Nýskrá'}</button>
+                  <button type="submit" disabled={busy}>{mode === 'inn' ? t('signIn') : t('createAccount')}</button>
                   {mode === 'inn' && (
-                    <button type="button" className="texty" onClick={() => { setForgot(true); setNote(''); }}>Gleymt lykilorð?</button>
+                    <button type="button" className="texty" onClick={() => { setForgot(true); setNote(''); }}>{t('forgotPassword')}</button>
                   )}
                 </form>
                 )}
-                <p className="quiet">Án innskráningar vistast flognir staðir, uppáhöld og flugbók í þessum vafra.</p>
+                <p className="quiet">{lang === 'en' ? 'Without signing in, flown sites, favorites and the logbook stay in this browser.' : 'Án innskráningar vistast flognir staðir, uppáhöld og flugbók í þessum vafra.'}</p>
               </>
             ) : (
               <>
@@ -363,7 +366,7 @@ export function UserModal({
                     checked={profile.flighttrackEnabled}
                     onChange={(event) => onProfile({ ...profile, flighttrackEnabled: event.target.checked })}
                   />
-                  Virkja flugtrack
+                  {lang === 'en' ? 'Enable flight track' : 'Virkja flugtrack'}
                 </label>
                 <label className="notify-toggle">
                   <input
@@ -381,7 +384,7 @@ export function UserModal({
                   />
                   Fá tilkynningu þegar vinur tekur áskorun eða bætir met
                 </label>
-                <button type="button" onClick={() => { void signOutCloud().then(onSignedOut); }}>Skrá út</button>
+                <button type="button" onClick={() => { void signOutCloud().then(onSignedOut); }}>{t('signOut')}</button>
               </>
             )}
             {!userId && (
@@ -391,7 +394,7 @@ export function UserModal({
                   checked={profile.flighttrackEnabled}
                   onChange={(event) => onProfile({ ...profile, flighttrackEnabled: event.target.checked })}
                 />
-                Virkja flugtrack
+                {lang === 'en' ? 'Enable flight track' : 'Virkja flugtrack'}
               </label>
             )}
           </section>
@@ -760,7 +763,7 @@ export function UserModal({
         </>
         )}
       </div>
-    </div>
+    </ModalBackdrop>
   );
 }
 

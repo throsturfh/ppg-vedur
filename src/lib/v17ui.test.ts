@@ -17,7 +17,7 @@ import { needleTone, wideningNeedlePath } from './toPie';
 
 describe('v17 Veðurgluggi', () => {
   it('adds Bara uppáhalds under Lög and keeps starring without login', () => {
-    expect(app).toContain("layerLabel(favoritesOnlyMap, 'Bara uppáhalds')");
+    expect(app).toContain("layerLabel(favoritesOnlyMap, t('favoritesOnly'))");
     expect(app).toContain('toggleFavorite');
     expect(app).not.toContain('Skráðu þig inn til að stjörnumerkja');
   });
@@ -25,11 +25,11 @@ describe('v17 Veðurgluggi', () => {
   it('uses the chosen chart styles and TO needle', () => {
     expect(detail).toContain('ToPie');
     expect(detail).toContain('PeriodSelect');
-    expect(detail).toContain('Vindur');
+    expect(detail).toContain("t('wind')");
     expect(app).toContain('filterPeriodTimes');
     expect(detail).not.toContain('TO-átt');
     expect(windProfile).toContain('LineChart');
-    expect(windProfile).toContain('Vindur eftir hæð');
+    expect(windProfile).toContain("t('windByHeight')");
     expect(wideningNeedlePath(50, 50, 40, 270)).toContain('M ');
     expect(needleTone(270, [{ start: 225, end: 315 }])).toBe('in');
     expect(needleTone(90, [{ start: 225, end: 315 }])).toBe('out');
@@ -45,8 +45,8 @@ describe('v17 Veðurgluggi', () => {
   });
 
   it('sorts the takeoff list and shows PIX pies and history charts', () => {
-    expect(spotList).toContain('Uppáhalds efst');
-    expect(spotList).toContain('Grænt, gult, rautt');
+    expect(spotList).toContain("t('favoritesFirst')");
+    expect(spotList).toContain("t('colorLegend')");
     expect(pix).toContain('HolfuyStationRow');
     expect(pixReadings).toContain('LineChart');
     expect(pixReadings).toContain('PeriodSelect');
@@ -55,13 +55,13 @@ describe('v17 Veðurgluggi', () => {
   it('requires sign-in for new takeoffs and admin approval for shared ones', () => {
     expect(settings).toContain('Aðeins ég');
     expect(settings).toContain('Deila með öllum');
-    expect(settings).toContain('Samþykkja');
+    expect(settings).toContain("t('approve')");
     expect(app).toContain('insertPrivateTakeoff');
   });
 
   it('joins a challenge once and from the toast', () => {
     expect(userModal).toContain('Þú ert skráður');
-    expect(app).toContain('Taka þátt');
+    expect(app).toContain("t('join')");
     expect(app).toContain('toastNote?.challengeId');
   });
 
@@ -69,7 +69,7 @@ describe('v17 Veðurgluggi', () => {
     const rows = usablePublicWebcams();
     expect(rows.length).toBeGreaterThan(5);
     expect(rows.every((row) => !/icewebcams|vegagerdin/i.test(`${row.imageUrl ?? ''}${row.streamUrl ?? ''}`))).toBe(true);
-    expect(app).toContain("layerLabel(showPublicWebcams, 'Vefmyndavélar')");
+    expect(app).toContain("layerLabel(showPublicWebcams, t('webcams'))");
     expect(clusterByScreenDistance([
       { id: 'a', x: 0, y: 0 },
       { id: 'b', x: 10, y: 0 },
@@ -100,7 +100,7 @@ describe('v17 Veðurgluggi', () => {
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain('vedurgluggi-v25');
+    expect(sw).toContain('vedurgluggi-v26');
   });
 });
 

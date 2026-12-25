@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { WIND_DIR_FILTERS, windDirPillLabel, type WindDirFilter as WindDirValue } from '../lib/windDirFilter';
 import { useOverlayDismiss } from '../lib/useOverlay';
+import { useI18n } from '../lib/i18n';
 import { DialogBar } from './DialogBar';
 
 export function WindDirFilter({
@@ -16,6 +17,7 @@ export function WindDirFilter({
   onClose: () => void;
   onChange: (next: WindDirValue) => void;
 }) {
+  const { t, lang } = useI18n();
   const root = useRef<HTMLDivElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const [shift, setShift] = useState(0);
@@ -56,12 +58,12 @@ export function WindDirFilter({
         aria-haspopup="listbox"
         onClick={onToggle}
       >
-        {windDirPillLabel(value)}
+        {windDirPillLabel(value, lang)}
       </button>
       {open && (
-        <div className="dir-pop" role="listbox" aria-label="Vindátt" ref={pop} style={{ transform: `translateX(${shift}px)` }}>
+        <div className="dir-pop" role="listbox" aria-label={t('direction')} ref={pop} style={{ transform: `translateX(${shift}px)` }}>
           <div className="dir-pop-head">
-            <DialogBar title="Vindátt" onClose={onClose} />
+            <DialogBar title={t('direction')} onClose={onClose} />
           </div>
           <button
             type="button"
@@ -70,7 +72,7 @@ export function WindDirFilter({
             aria-pressed={value === 'all'}
             onClick={() => { onChange('all'); onClose(); }}
           >
-            Allar
+            {t('allDirs')}
           </button>
           {WIND_DIR_FILTERS.map((dir) => (
             <button

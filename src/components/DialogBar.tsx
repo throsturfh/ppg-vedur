@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useI18n } from '../lib/i18n';
 
 export function CloseButton({
   onClick,
@@ -7,18 +8,20 @@ export function CloseButton({
   onClick: () => void;
   className?: string;
 }) {
+  const { t } = useI18n();
   return (
-    <button type="button" className={`dialog-close${className ? ` ${className}` : ''}`} aria-label="Loka" onClick={onClick}>
+    <button type="button" className={`dialog-close${className ? ` ${className}` : ''}`} aria-label={t('close')} onClick={onClick}>
       <span aria-hidden="true">×</span>
-      Loka
+      {t('close')}
     </button>
   );
 }
 
 export function BackButton({ onClick }: { onClick: () => void }) {
+  const { t } = useI18n();
   return (
     <button type="button" className="dialog-back" onClick={onClick}>
-      Til baka
+      {t('back')}
     </button>
   );
 }

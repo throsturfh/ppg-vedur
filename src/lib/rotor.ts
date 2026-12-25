@@ -276,6 +276,7 @@ export function detectLeeRotor(opts: {
   samples: ElevationSample[];
   profileRows?: ProfileRow[] | null;
   tempC?: number | null;
+  lapseKPerKm?: number | null;
 }): RotorHit | null {
   const { takeoffLat, takeoffLon, takeoffElevationM, windMs, fromDeg, samples } = opts;
   if (windMs == null || fromDeg == null) return null;
@@ -311,7 +312,7 @@ export function detectLeeRotor(opts: {
 
   const shearMs = ridgeWindMs - windMs;
   const type: 1 | 2 = crossWindMs >= RIDGE_ROTOR_WIND_MS || (crossWindMs >= RIDGE_WAVE_WIND_MS && shearMs >= 4) ? 2 : 1;
-  const bruntN = bruntVaisalaN(opts.tempC ?? null, null);
+  const bruntN = bruntVaisalaN(opts.tempC ?? null, opts.lapseKPerKm ?? null);
   const wavelengthM = leeWaveLengthM(crossWindMs, bruntN);
   const scorerL2 = scorerParameter(crossWindMs, bruntN);
   const trapped = type === 2 || shearMs >= 3;

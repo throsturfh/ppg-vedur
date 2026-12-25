@@ -5,6 +5,7 @@ import { availableRangeLabel, inPeriodWindow, type ChartPeriod } from '../lib/ch
 import { stationPhotos } from '../lib/pixPhotos';
 import { windSpeedTextColor } from '../lib/windColor';
 import type { PixObservation, Sector, StationObservation } from '../types';
+import { useI18n } from '../lib/i18n';
 import { LineChart, speedTicks, valueTicks } from './LineChart';
 import { PeriodSelect } from './PeriodSelect';
 import { ToPie } from './ToPie';
@@ -32,10 +33,12 @@ function pressureOf(row: PixObservation): number | null {
 export function HolfuyStationRow({
   station,
   sectors = [],
+  night = false,
   onPick,
 }: {
   station: StationObservation;
   sectors?: Sector[];
+  night?: boolean;
   onPick?: () => void;
 }) {
   const speed = station.windMs;
@@ -58,7 +61,7 @@ export function HolfuyStationRow({
         </span>
       </span>
       <span className="holfuy-pie">
-        <ToPie sectors={sectors} dir={station.dirDeg} size={48} showSlice={sectors.length > 0} />
+        <ToPie sectors={sectors} dir={station.dirDeg} size={72} night={night} showSlice={sectors.length > 0} />
       </span>
       <span className="holfuy-wind num" style={speed == null ? undefined : { color: windSpeedTextColor(speed) }}>
         <strong>{formatMs(speed)}</strong>
@@ -83,6 +86,7 @@ export function PixReadings({
   period: ChartPeriod;
   onPeriod: (period: ChartPeriod) => void;
 }) {
+  const { t } = useI18n();
   const ordered = rows.slice().sort((a, b) => Date.parse(a.timestampUtc) - Date.parse(b.timestampUtc));
   const filtered = ordered.filter((row) => inPeriodWindow(row.timestampUtc, period));
   const shown = filtered.length ? filtered : ordered;
@@ -106,10 +110,10 @@ export function PixReadings({
     <div className="pix-history">
       <div className="hours-head pix-history-head">
         <div className="chart-heading">
-          <h3>Vindur og hviður (m/s)</h3>
+          <h3>{t('windAndGust')}</h3>
           <p className="chart-legend">
-            <span><i className="legend-wind" /> Vindur</span>
-            <span><i className="legend-gust legend-gust-dash" /> Hviða</span>
+            <span><i className="legend-wind" /> {t('wind')}</span>
+            <span><i className="legend-gust legend-gust-dash" /> {t('gust')}</span>
           </p>
         </div>
         <PeriodSelect value={period} onChange={onPeriod} />
@@ -141,10 +145,10 @@ export function PixReadings({
       )}
       <div className="hours-head pix-history-head pix-wx-head">
         <div className="chart-heading">
-          <h3>Hiti (°C) og loftþrýstingur (hPa)</h3>
+          <h3>{t('tempAndPressure')}</h3>
           <p className="chart-legend">
-            <span><i className="legend-temp" /> Hiti</span>
-            <span><i className="legend-pressure" /> Loftþrýstingur</span>
+            <span><i className="legend-temp" /> {t('temperature')}</span>
+            <span><i className="legend-pressure" /> {t('pressure')}</span>
           </p>
         </div>
         {latest && (

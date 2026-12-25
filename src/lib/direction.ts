@@ -135,6 +135,16 @@ export function compassIs(deg: number): string {
   return IS_POINTS[index] ?? '—';
 }
 
+const EN_POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+
+export function compassLabel(deg: number, lang: 'is' | 'en' = 'is'): string {
+  if (lang === 'en') {
+    const index = Math.round(normalizeDeg(deg) / 22.5) % 16;
+    return EN_POINTS[index] ?? '—';
+  }
+  return compassIs(deg);
+}
+
 function distToInterval(deg: number, start: number, end: number): number {
   const d = normalizeDeg(deg);
   if (d >= start && d < end) return 0;

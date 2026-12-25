@@ -1,4 +1,5 @@
 import { formatStationAge, isStationStale, parseStationTime } from './stationAge';
+
 import { hourIsDaylight, solarDay } from './solar';
 import { photosFromCameras } from './pixweather';
 import type { PixPhoto, StationObservation } from '../types';
@@ -44,12 +45,12 @@ export function isNightPhoto(timestampUtc: string): boolean {
   return !hourIsDaylight(hour, solarDay(day, 64.9, -18.6));
 }
 
-export function photoHonestyLabel(timestampUtc: string, now = Date.now()): string {
+export function photoHonestyLabel(timestampUtc: string, now = Date.now(), lang: 'is' | 'en' = 'is'): string {
   const parts = [
     formatPhotoStamp(timestampUtc),
-    photoAgeLabel(timestampUtc, now),
-    isNightPhoto(timestampUtc) ? 'næturmynd' : '',
-    isPhotoStale(timestampUtc, now) ? 'úrelt mynd' : '',
+    formatStationAge(timestampUtc, now, lang),
+    isNightPhoto(timestampUtc) ? (lang === 'en' ? 'night photo' : 'næturmynd') : '',
+    isPhotoStale(timestampUtc, now) ? (lang === 'en' ? 'stale photo' : 'úrelt mynd') : '',
   ].filter(Boolean);
   return parts.join(' · ');
 }

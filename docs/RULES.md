@@ -49,7 +49,7 @@ Jaðarlag yfir sléttlendi á norðurhveli er reiknað út frá 10 m vindi með 
 | 800 m | +28° | 2,40 |
 | 1.000 m | +30° | 2,50 |
 
-Yfir 1.000 m helst hámarkið +30° og 2,50× nema þrýstiflatar liggi fyrir. Þá er blandað inn í 850/800 hPa vind svo sniðið jafnast ofan 1.000–1.500 m.
+Frá 10 m upp í um 250 m yfir jörð gildir taflan. Ofan 250–350 m er blandað inn í raunvind á þrýstiflötum (1000–700 hPa) þegar þeir liggja fyrir, ásamt hita til að meta stöðugleika. Ef þrýstifletir vantar helst taflan og hámarkið +30° / 2,50× yfir 1.000 m.
 
 ## Vindur, hviða og átt
 

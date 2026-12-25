@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { searchPlaces, type SearchHit } from '../lib/search';
 import { useOverlayDismiss } from '../lib/useOverlay';
 import type { StationObservation, Takeoff } from '../types';
+import { useI18n } from '../lib/i18n';
 import { DialogBar } from './DialogBar';
 
 export function MapSearch({
@@ -17,6 +18,7 @@ export function MapSearch({
   onOpen?: () => void;
   dismissToken?: number;
 }) {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -48,8 +50,8 @@ export function MapSearch({
       <input
         type="search"
         value={query}
-        placeholder="Leita að tökustað eða stöð…"
-        aria-label="Leita að tökustað eða stöð"
+        placeholder={t('searchPlace')}
+        aria-label={t('searchPlace')}
         autoComplete="off"
         onChange={(event) => {
           setQuery(event.target.value);
@@ -63,9 +65,9 @@ export function MapSearch({
       />
       {resultsOpen && (
         <div className="map-search-hits">
-          <DialogBar title="Leit" onClose={() => setOpen(false)} />
-          <ul role="listbox" aria-label="Leitarniðurstöður">
-            {!hits.length && <li className="quiet">Ekkert fannst.</li>}
+          <DialogBar title={t('search')} onClose={() => setOpen(false)} />
+          <ul role="listbox" aria-label={t('search')}>
+            {!hits.length && <li className="quiet">{t('noHits')}</li>}
             {hits.map((hit) => (
               <li key={`${hit.kind}:${hit.id}`}>
                 <button type="button" role="option" onClick={() => choose(hit)}>

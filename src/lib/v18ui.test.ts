@@ -17,6 +17,7 @@ import { wideningNeedlePath } from './toPie';
 describe('v18 Veðurgluggi', () => {
   it('draws the approved option-2 TO needle in takeoff and PIXWeather pies', () => {
     expect(toPie).toContain('compassNeedlePaths');
+    expect(toPie).toContain('to-pie-tactile');
     expect(wideningNeedlePath(50, 50, 45, 280)).toContain('Z');
     expect(pix).toContain('ToPie');
     expect(detail).toContain('ToPie');
@@ -31,8 +32,8 @@ describe('v18 Veðurgluggi', () => {
   });
 
   it('adds PIXWeather chart titles, a temp/pressure graph and clickable points', () => {
-    expect(pix).toContain('Vindur og hviður (m/s)');
-    expect(pix).toContain('Hiti (°C) og loftþrýstingur (hPa)');
+    expect(pix).toContain("t('windAndGust')");
+    expect(pix).toContain("t('tempAndPressure')");
     expect(pix).toContain('onPointClick');
     expect(pix).not.toContain('pix-history-meta');
     expect(lineChart).toContain('yTicksRight');
@@ -40,8 +41,8 @@ describe('v18 Veðurgluggi', () => {
 
   it('makes takeoff hour and altitude charts clickable and drops the old lists', () => {
     expect(detail).toContain('onPointClick');
-    expect(detail).toContain('Sólarupprás');
-    expect(detail).toContain('Sólsetur');
+    expect(detail).toContain("t('sunrise')");
+    expect(detail).toContain("t('sunset')");
     expect(detail).not.toContain('className="hours"');
     expect(windProfile).toContain('onPointClick');
     expect(windProfile).not.toContain('profile-legend');
@@ -92,7 +93,7 @@ describe('v18 Veðurgluggi', () => {
 
   it('builds Vindur eftir hæð from the boundary-layer table', () => {
     expect(windProfile).toContain('onPointClick');
-    expect(windProfile).toContain('compassIs');
+    expect(windProfile).toContain('compassLabel');
   });
 
   it('shows the same TO-kaka in PIXWeather station detail as in the list', () => {
@@ -102,6 +103,6 @@ describe('v18 Veðurgluggi', () => {
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain('vedurgluggi-v25');
+    expect(sw).toContain('vedurgluggi-v26');
   });
 });

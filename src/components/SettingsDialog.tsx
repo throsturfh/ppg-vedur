@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useOverlayDismiss, useOverlayHistory } from '../lib/useOverlay';
+import { useI18n } from '../lib/i18n';
 import { DialogBar } from './DialogBar';
+import { ModalBackdrop } from './ModalBackdrop';
 import { compassIs } from '../lib/direction';
 import { sectorsFromWedge } from '../lib/sharedTakeoffs';
 import { takeoffPieSvg } from '../lib/toMarker';
@@ -53,6 +55,7 @@ export function SettingsDialog({
   onApprove?: (id: string) => void;
   onReject?: (id: string) => void;
 }) {
+  const { t } = useI18n();
   const [section, setSection] = useState<SettingsSection>(pickedLat != null ? 'stadur' : 'utlit');
   const [name, setName] = useState('');
   const [lat, setLat] = useState(pickedLat != null ? pickedLat.toFixed(5) : '');
@@ -124,45 +127,45 @@ export function SettingsDialog({
   });
 
   return (
-    <div className="modal settings-modal" role="presentation" onClick={onClose}>
+    <ModalBackdrop className="modal settings-modal" onClose={onClose}>
       <div className="sheet settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={(event) => event.stopPropagation()}>
         <DialogBar
-          title={section === 'stadur' ? 'Bæta við flugstað' : 'Stillingar'}
+          title={section === 'stadur' ? t('addSite') : t('settings')}
           titleId="settings-title"
           onClose={onClose}
           onBack={section === 'stadur' ? () => setSection('utlit') : undefined}
         />
         <div className="settings-layout">
-          <nav className="settings-nav" aria-label="Stillingar">
-            <button type="button" aria-current={section === 'utlit' ? 'page' : undefined} onClick={() => setSection('utlit')}>Útlit</button>
-            <button type="button" aria-current={section === 'stadur' ? 'page' : undefined} onClick={() => setSection('stadur')}>Bæta við flugstað</button>
+          <nav className="settings-nav" aria-label={t('settings')}>
+            <button type="button" aria-current={section === 'utlit' ? 'page' : undefined} onClick={() => setSection('utlit')}>{t('appearance')}</button>
+            <button type="button" aria-current={section === 'stadur' ? 'page' : undefined} onClick={() => setSection('stadur')}>{t('addSite')}</button>
           </nav>
           <div className="settings-body">
             {section === 'utlit' && (
               <>
-                <h3>Útlit</h3>
-                <div className="seg settings-theme" role="group" aria-label="Útlit: Dagur / Nótt">
-                  <button type="button" aria-pressed={theme === 'dagur'} onClick={() => onTheme('dagur')}>Dagur</button>
-                  <button type="button" aria-pressed={theme === 'nott'} onClick={() => onTheme('nott')}>Nótt</button>
+                <h3>{t('appearance')}</h3>
+                <div className="seg settings-theme" role="group" aria-label={`${t('appearance')}: ${t('day')} / ${t('night')}`}>
+                  <button type="button" aria-pressed={theme === 'dagur'} onClick={() => onTheme('dagur')}>{t('day')}</button>
+                  <button type="button" aria-pressed={theme === 'nott'} onClick={() => onTheme('nott')}>{t('night')}</button>
                 </div>
                 <label className="notify-toggle">
                   <input type="checkbox" checked={compareForecast} onChange={(event) => onCompareForecast(event.target.checked)} />
-                  Spá vs. raunveruleiki
+                  {t('compare')}
                 </label>
               </>
             )}
             {section === 'stadur' && (
               <>
-                <h3>Bæta við flugstað</h3>
-                <p className="quiet">{signedIn ? 'Þú getur vistað einkastað sem aðeins þú sérð, eða sent stað til samþykktar svo allir sjái hann.' : 'Skráðu þig inn til að bæta við og vista nýjan stað.'}</p>
-                {!signedIn && <button type="button" className="pill" onClick={onNeedSignIn}>Skrá inn</button>}
+                <h3>{t('addSite')}</h3>
+                <p className="quiet">{signedIn ? t('sharedSite') : t('needSignIn')}</p>
+                {!signedIn && <button type="button" className="pill" onClick={onNeedSignIn}>{t('signIn')}</button>}
                 <form onSubmit={(event) => { event.preventDefault(); addSpot(); }}>
-                  <label>Nafn<input value={name} onChange={(event) => setName(event.target.value)} /></label>
+                  <label>{t('name')}<input value={name} onChange={(event) => setName(event.target.value)} /></label>
                   <div className="pair">
-                    <label>Breidd<input inputMode="decimal" value={lat} onChange={(event) => setLat(event.target.value)} /></label>
-                    <label>Lengd<input inputMode="decimal" value={lon} onChange={(event) => setLon(event.target.value)} /></label>
+                    <label>{t('latitude')}<input inputMode="decimal" value={lat} onChange={(event) => setLat(event.target.value)} /></label>
+                    <label>{t('longitude')}<input inputMode="decimal" value={lon} onChange={(event) => setLon(event.target.value)} /></label>
                   </div>
-                  <button type="button" className="pill" onClick={onPickMap}>Velja á korti</button>
+                  <button type="button" className="pill" onClick={onPickMap}>{t('pickOnMap')}</button>
                   <label className="slider">
                     <span>Stefna geira</span>
                     <span className="num">{compassIs(center)} · {Math.round(center)}°</span>
@@ -174,14 +177,14 @@ export function SettingsDialog({
                     <input type="range" min={20} max={360} step={5} value={width} onChange={(event) => setWidth(Number(event.target.value))} />
                   </label>
                   <div className="sector-preview" dangerouslySetInnerHTML={{ __html: preview }} />
-                  <label>Athugasemd<input value={note} onChange={(event) => setNote(event.target.value)} /></label>
+                  <label>{t('notes')}<input value={note} onChange={(event) => setNote(event.target.value)} /></label>
                   <div className="seg" role="group" aria-label="Sýnileiki staðar">
                     <button type="button" aria-pressed={!share} onClick={() => setShare(false)}>Aðeins ég</button>
                     <button type="button" aria-pressed={share} onClick={() => setShare(true)}>Deila með öllum</button>
                   </div>
                   {share && <p className="quiet">Sameiginlegur staður bíður samþykktar áður en aðrir sjá hann.</p>}
                   {error && <p className="form-error">{error}</p>}
-                  <button type="submit" disabled={!signedIn}>Vista stað</button>
+                  <button type="submit" disabled={!signedIn}>{t('save')}</button>
                 </form>
                 {custom.length > 0 && (
                   <ul className="custom-list">
@@ -189,11 +192,11 @@ export function SettingsDialog({
                       <li key={spot.id}>
                         <span>
                           {spot.name}
-                          {spot.visibility === 'private' ? ' · einkastaður' : ''}
+                          {spot.visibility === 'private' ? ` · ${t('privateSite')}` : ''}
                           {spot.status === 'pending' ? ' · bíður samþykktar' : ''}
                         </span>
                         {userId && spot.userId === userId && (
-                          <button type="button" onClick={() => onRemove(spot.id)}>Fjarlægja</button>
+                          <button type="button" onClick={() => onRemove(spot.id)}>{t('remove')}</button>
                         )}
                       </li>
                     ))}
@@ -201,13 +204,13 @@ export function SettingsDialog({
                 )}
                 {isAdmin && pendingShared.length > 0 && (
                   <section>
-                    <h3>Ósamþykktir staðir</h3>
+                    <h3>{t('pendingSites')}</h3>
                     <ul className="custom-list">
                       {pendingShared.map((spot) => (
                         <li key={spot.id}>
                           <span>{spot.name}</span>
-                          <button type="button" onClick={() => onApprove?.(spot.id)}>Samþykkja</button>
-                          <button type="button" onClick={() => onReject?.(spot.id)}>Hafna</button>
+                          <button type="button" onClick={() => onApprove?.(spot.id)}>{t('approve')}</button>
+                          <button type="button" onClick={() => onReject?.(spot.id)}>{t('reject')}</button>
                         </li>
                       ))}
                     </ul>
@@ -218,6 +221,6 @@ export function SettingsDialog({
           </div>
         </div>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 }

@@ -1,4 +1,5 @@
-import { compassIs } from '../lib/direction';
+import { compassLabel } from '../lib/direction';
+import { useI18n } from '../lib/i18n';
 import { formatMs } from '../lib/format';
 import { observationsOrLatest } from '../lib/pixweather';
 import { stationPhotos } from '../lib/pixPhotos';
@@ -42,6 +43,7 @@ export function PixStationDetail({
   viewingNow?: boolean;
   sectors?: Sector[];
 }) {
+  const { t, lang } = useI18n();
   const photos = stationPhotos(station);
   const observations = stationObservationRows(station);
   const latestPhoto = photos[0]?.timestampUtc ?? '';
@@ -52,11 +54,11 @@ export function PixStationDetail({
       <div className="pix-detail-lead">
         <ToPie sectors={sectors} dir={station.dirDeg} size={148} night={theme === 'nott'} showSlice={sectors.length > 0} />
         <div className="pix-detail-summary">
-          <p className="measure-lead">Mæling{viewingNow ? '' : ', ekki spá'}</p>
+          <p className="measure-lead">{t('measurement')}{viewingNow ? '' : t('notForecast')}</p>
           <p className="num pix-detail-wind">
             {formatMs(station.windMs)} m/s
-            {station.dirDeg != null ? ` · ${compassIs(station.dirDeg)} ${Math.round(station.dirDeg)}°` : ''}
-            {station.time ? ` · ${formatStationAge(station.time)}` : ''}
+            {station.dirDeg != null ? ` · ${compassLabel(station.dirDeg, lang)} ${Math.round(station.dirDeg)}°` : ''}
+            {station.time ? ` · ${formatStationAge(station.time, Date.now(), lang)}` : ''}
           </p>
           <p className="quiet-inline num">
             {station.tempC == null ? '—' : `${formatMs(station.tempC)} °C`}
@@ -64,11 +66,11 @@ export function PixStationDetail({
           </p>
         </div>
       </div>
-      {latestPhoto && <p className="quiet-inline num">{photoHonestyLabel(latestPhoto)}</p>}
+      {latestPhoto && <p className="quiet-inline num">{photoHonestyLabel(latestPhoto, Date.now(), lang)}</p>}
       <PhotoCarousel photos={photos} title={station.name} embedded />
-      <h3>Nýlegar mælingar</h3>
+      <h3>{t('recentReadings')}</h3>
       <PixReadings rows={observations} period={period} onPeriod={setPeriod} />
-      <h3>Stöð á korti</h3>
+      <h3>{t('stationOnMap')}</h3>
       <PixStationMiniMap lat={station.lat} lon={station.lon} dirDeg={station.dirDeg} windMs={station.windMs} theme={theme} measured />
       <p className="popup-attr quiet-attr">
         <a href="https://pixweather.io" target="_blank" rel="noreferrer">PIXWeather</a>
