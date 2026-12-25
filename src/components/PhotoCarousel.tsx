@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { filterPhotos, photoHonestyLabel } from '../lib/pixPhotos';
 import { useOverlayDismiss } from '../lib/useOverlay';
+import { useI18n } from '../lib/i18n';
+import { isPhotoStale } from '../lib/pixPhotos';
 import { DialogBar } from './DialogBar';
+import { ModalBackdrop } from './ModalBackdrop';
 import type { PixPhoto } from '../types';
 
 export function PhotoCarousel({
@@ -18,6 +21,7 @@ export function PhotoCarousel({
   embedded?: boolean;
   onClose?: () => void;
 }) {
+  const { t, lang } = useI18n();
   const [camera, setCamera] = useState<'all' | 1 | 2>('all');
   const visible = useMemo(() => filterPhotos(photos, camera), [photos, camera]);
   const [index, setIndex] = useState(Math.min(startIndex, Math.max(0, visible.length - 1)));
@@ -52,11 +56,11 @@ export function PhotoCarousel({
 
   const body = (
     <div className={`pix-carousel${embedded ? ' embedded' : ''}`}>
-      <div className="pix-carousel-filters" role="tablist" aria-label="Myndavélar">
-        <button type="button" role="tab" aria-selected={camera === 'all'} onClick={() => setCamera('all')}>Allar</button>
-        <button type="button" role="tab" aria-selected={camera === 1} onClick={() => setCamera(1)}>Myndavél 1</button>
+      <div className="pix-carousel-filters" role="tablist" aria-label={t('webcams')}>
+        <button type="button" role="tab" aria-selected={camera === 'all'} onClick={() => setCamera('all')}>{t('seeAll')}</button>
+        <button type="button" role="tab" aria-selected={camera === 1} onClick={() => setCamera(1)}>{t('webcam')} 1</button>
         {hasCam2 && (
-          <button type="button" role="tab" aria-selected={camera === 2} onClick={() => setCamera(2)}>Myndavél 2</button>
+          <button type="button" role="tab" aria-selected={camera === 2} onClick={() => setCamera(2)}>{t('webcam')} 2</button>
         )}
       </div>
       <div
@@ -71,20 +75,20 @@ export function PhotoCarousel({
           if (start - end > 40) step(1);
         }}
       >
-        <button type="button" className="pix-carousel-nav" aria-label="Fyrri mynd" onClick={() => step(-1)}>‹</button>
+        <button type="button" className="pix-carousel-nav" aria-label={t('back')} onClick={() => step(-1)}>‹</button>
         {photo ? (
           <figure>
-            <img src={photo.photoUrl} alt={`${title} · Myndavél ${photo.cameraId}`} />
-            <figcaption className={`pix-carousel-stamp num${photo.timestampUtc && photoHonestyLabel(photo.timestampUtc).includes('úrelt') ? ' stale' : ''}`}>
-              Myndavél {photo.cameraId}
-              {photo.timestampUtc ? ` · ${photoHonestyLabel(photo.timestampUtc)}` : ''}
+            <img src={photo.photoUrl} alt={`${title} · ${t('webcam')} ${photo.cameraId}`} />
+            <figcaption className={`pix-carousel-stamp num${photo.timestampUtc && isPhotoStale(photo.timestampUtc) ? ' stale' : ''}`}>
+              {t('webcam')} {photo.cameraId}
+              {photo.timestampUtc ? ` · ${photoHonestyLabel(photo.timestampUtc, Date.now(), lang)}` : ''}
               {visible.length ? ` · ${index + 1}/${visible.length}` : ''}
             </figcaption>
           </figure>
         ) : (
-          <p className="quiet">Engar myndir síðasta sólarhring.</p>
+          <p className="quiet">{t('webcamMissing')}</p>
         )}
-        <button type="button" className="pix-carousel-nav" aria-label="Næsta mynd" onClick={() => step(1)}>›</button>
+        <button type="button" className="pix-carousel-nav" aria-label={t('more')} onClick={() => step(1)}>›</button>
       </div>
       {!embedded && (
         <p className="popup-attr quiet-attr">
@@ -97,12 +101,12 @@ export function PhotoCarousel({
   if (embedded) return body;
 
   const sheet = (
-    <div className="modal webcam-lightbox pix-carousel-modal" role="presentation" onClick={onClose}>
+    <ModalBackdrop className="modal webcam-lightbox pix-carousel-modal" onClose={() => onClose?.()}>
       <div className="lightbox-sheet pix-carousel-sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(event) => event.stopPropagation()}>
         {onClose && <DialogBar title={title} onClose={onClose} />}
         {body}
       </div>
-    </div>
+    </ModalBackdrop>
   );
 
   if (typeof document === 'undefined') return sheet;

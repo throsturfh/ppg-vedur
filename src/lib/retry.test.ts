@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { retryDelayMs, shouldRetryStatus } from './retry';
 
 describe('Open-Meteo retry policy', () => {
-  it('retries rate limits and temporary gateway errors', () => {
-    expect(shouldRetryStatus(429)).toBe(true);
+  it('retries temporary gateway errors and leaves quota errors for fallback', () => {
+    expect(shouldRetryStatus(429)).toBe(false);
     expect(shouldRetryStatus(503)).toBe(true);
     expect(shouldRetryStatus(404)).toBe(false);
   });

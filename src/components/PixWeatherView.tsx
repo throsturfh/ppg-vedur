@@ -3,7 +3,9 @@ import type { Theme } from '../lib/theme';
 import { useOverlayDismiss, useOverlayHistory } from '../lib/useOverlay';
 import { haversineKm } from '../lib/regions';
 import type { Sector, StationObservation, Takeoff } from '../types';
+import { useI18n } from '../lib/i18n';
 import { DialogBar } from './DialogBar';
+import { ModalBackdrop } from './ModalBackdrop';
 import { HolfuyStationRow } from './PixReadings';
 import { PixStationDetail } from './PixStationDetail';
 
@@ -24,6 +26,7 @@ export function PixWeatherView({
   onToggleFavorite: (id: string) => void;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const pix = useMemo(
     () => stations.filter((station) => station.kind === 'pixweather' || station.id.startsWith('pix-')),
     [stations],
@@ -42,10 +45,10 @@ export function PixWeatherView({
   useOverlayHistory(Boolean(selectedId), () => setSelectedId(null), 'pixweather-station');
 
   return (
-    <div className="modal pix-view-modal" role="presentation" onClick={onClose}>
+    <ModalBackdrop className="modal pix-view-modal" onClose={onClose}>
       <div className="sheet pix-view-sheet" role="dialog" aria-modal="true" aria-labelledby="pix-view-title" onClick={(event) => event.stopPropagation()}>
         <DialogBar
-          title={selected ? selected.name : 'PIXWeather'}
+          title={selected ? selected.name : t('pixweather')}
           titleId="pix-view-title"
           onClose={onClose}
           onBack={selected ? () => setSelectedId(null) : undefined}
@@ -53,12 +56,12 @@ export function PixWeatherView({
         {!selected && (
         <div className="pix-view-toolbar">
           <button type="button" className={`pill${onlyFav ? ' on' : ''}`} aria-pressed={onlyFav} onClick={() => setOnlyFav(true)}>
-            ★ Bara uppáhalds
+            {t('onlyFavorites')}
           </button>
           <button type="button" className={`pill${!onlyFav ? ' on' : ''}`} aria-pressed={!onlyFav} onClick={() => setOnlyFav(false)}>
-            Sjá allar
+            {t('seeAll')}
           </button>
-          <p className="quiet-inline">{visible.length === 1 ? '1 stöð' : `${visible.length} stöðvar`}</p>
+          <p className="quiet-inline">{visible.length === 1 ? `1 ${t('station')}` : `${visible.length} ${t('stations')}`}</p>
         </div>
         )}
         {!selected ? (
@@ -71,12 +74,12 @@ export function PixWeatherView({
                     type="button"
                     className="star"
                     aria-pressed={fav}
-                    aria-label={fav ? `Taka stjörnu af ${station.name}` : `Stjörnumerkja ${station.name}`}
+                    aria-label={fav ? `${t('unstar')} ${station.name}` : `${t('star')} ${station.name}`}
                     onClick={() => onToggleFavorite(station.id)}
                   >
                     {fav ? '★' : '☆'}
                   </button>
-                  <HolfuyStationRow station={station} sectors={nearestTakeoffSectors(station, takeoffs)} onPick={() => setSelectedId(station.id)} />
+                  <HolfuyStationRow station={station} sectors={nearestTakeoffSectors(station, takeoffs)} night={theme === 'nott'} onPick={() => setSelectedId(station.id)} />
                 </li>
               );
             })}
@@ -87,10 +90,10 @@ export function PixWeatherView({
           </div>
         )}
         {!pix.length && (
-          <p className="quiet">PIXWeather-stöðvar nást ekki í augnablikinu. Reyndu aftur síðar.</p>
+          <p className="quiet">{t('pixUnavailable')}</p>
         )}
       </div>
-    </div>
+    </ModalBackdrop>
   );
 }
 

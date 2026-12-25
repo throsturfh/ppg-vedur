@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useI18n } from '../lib/i18n';
 
 export function PasswordField({
   label,
@@ -15,7 +16,10 @@ export function PasswordField({
   required?: boolean;
   minLength?: number;
 }) {
+  const { lang } = useI18n();
   const [visible, setVisible] = useState(false);
+  const showLabel = lang === 'en' ? 'Show password' : 'Sýna lykilorð';
+  const hideLabel = lang === 'en' ? 'Hide password' : 'Fela lykilorð';
   return (
     <label>
       {label}
@@ -31,7 +35,7 @@ export function PasswordField({
         <button
           type="button"
           className="password-toggle"
-          aria-label={visible ? 'Fela lykilorð' : 'Sýna lykilorð'}
+          aria-label={visible ? hideLabel : showLabel}
           aria-pressed={visible}
           onClick={() => setVisible((current) => !current)}
         >

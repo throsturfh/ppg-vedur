@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CHART_PERIODS, periodLabel, type ChartPeriod } from '../lib/chartPeriod';
 import { periodMenuOpensUp } from '../lib/periodMenu';
+import { useI18n } from '../lib/i18n';
 
 export function PeriodSelect({
   value,
@@ -10,6 +11,7 @@ export function PeriodSelect({
   value: ChartPeriod;
   onChange: (next: ChartPeriod) => void;
 }) {
+  const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [box, setBox] = useState<DOMRect | null>(null);
@@ -40,7 +42,7 @@ export function PeriodSelect({
       <ul
         className="period-select-menu"
         role="listbox"
-        aria-label="Tímabil"
+        aria-label={t('period')}
         style={{
           position: 'fixed',
           top: openUp ? 'auto' : box.bottom + 6,
@@ -63,7 +65,7 @@ export function PeriodSelect({
                   setOpen(false);
                 }}
               >
-                <span>{item.label}</span>
+                <span>{periodLabel(item.id, lang)}</span>
                 {selected && <span aria-hidden="true">✓</span>}
               </button>
             </li>
@@ -84,7 +86,7 @@ export function PeriodSelect({
         aria-haspopup="listbox"
         onClick={() => setOpen((current) => !current)}
       >
-        {periodLabel(value)}
+        {periodLabel(value, lang)}
         <span aria-hidden="true">{open ? '▴' : '▾'}</span>
       </button>
       {menu}

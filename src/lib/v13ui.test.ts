@@ -9,7 +9,7 @@ import sw from '../../public/sw.js?raw';
 
 describe('v13 UI strings and wiring', () => {
   it('uses natural Icelandic for the signed-out takeoff form', () => {
-    expect(settings).toContain('Skráðu þig inn til að bæta við og vista nýjan stað.');
+    expect(settings).toContain("t('needSignIn')");
     expect(settings).not.toContain('innskráð/ur');
   });
 
@@ -34,7 +34,7 @@ describe('v13 UI strings and wiring', () => {
   });
 
   it('adds a PIXWeather-only station filter among the map layers', () => {
-    expect(app).toContain("layerLabel(pixStationsOnly, 'Bara PIXWeather')");
+    expect(app).toContain("layerLabel(pixStationsOnly, t('pixOnly'))");
     expect(app).toContain('pixStationsOnly={pixStationsOnly}');
     expect(flyMap).toContain('stationsForMap');
   });
@@ -46,6 +46,6 @@ describe('v13 UI strings and wiring', () => {
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain('vedurgluggi-v25');
+    expect(sw).toContain('vedurgluggi-v26');
   });
 });

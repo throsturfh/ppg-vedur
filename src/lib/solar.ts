@@ -79,14 +79,20 @@ export function formatClock(minutes: number | null): string {
   return `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
 }
 
-export function daylightLabel(solar: SolarDay): string {
+export function daylightLabel(solar: SolarDay, lang: 'is' | 'en' = 'is'): string {
+  if (lang === 'en') {
+    if (solar.polar === 'night') return 'Daylight —';
+    if (solar.polar === 'day') return 'Daylight all day';
+    return `Daylight ${formatClock(solar.sunriseMin)}–${formatClock(solar.sunsetMin)}`;
+  }
   if (solar.polar === 'night') return 'Birta —';
   if (solar.polar === 'day') return 'Birta allan sólarhringinn';
   return `Birta ${formatClock(solar.sunriseMin)}–${formatClock(solar.sunsetMin)}`;
 }
 
-export function twilightLabel(solar: SolarDay): string | null {
+export function twilightLabel(solar: SolarDay, lang: 'is' | 'en' = 'is'): string | null {
   if (solar.polar != null || solar.civilDawnMin == null || solar.civilDuskMin == null) return null;
+  if (lang === 'en') return `twilight ${formatClock(solar.civilDawnMin)}–${formatClock(solar.civilDuskMin)}`;
   return `rökkur ${formatClock(solar.civilDawnMin)}–${formatClock(solar.civilDuskMin)}`;
 }
 

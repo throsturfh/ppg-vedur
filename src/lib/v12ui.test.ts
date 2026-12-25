@@ -20,9 +20,9 @@ describe('v12 UI strings and wiring', () => {
   it('moves flight limits into the Fluggluggar settings and drops app install from Stillingar', () => {
     expect(flightSettings).toContain('Fluggluggastillingar');
     expect(flug).toContain('FlightWindowSettings');
-    expect(flug).toContain('Sýnir hvenær veður hentar til flugs næstu 7 daga');
-    expect(settings).toContain('Bæta við flugstað');
-    expect(settings).toContain('Velja á korti');
+    expect(flug).toContain("t('flightWindows')");
+    expect(settings).toContain("t('addSite')");
+    expect(settings).toContain("t('pickOnMap')");
     expect(settings).not.toContain('Hámarksvindur');
     expect(settings).not.toContain('Setja upp sem app');
     expect(settings).not.toContain('InstallSection');
@@ -30,11 +30,11 @@ describe('v12 UI strings and wiring', () => {
   });
 
   it('adds favorites switching, a user menu, and the PIXWeather badge', () => {
-    expect(pix).toContain('Sjá allar');
-    expect(pix).toContain('★ Bara uppáhalds');
-    expect(menu).toContain('Flugbók');
-    expect(menu).toContain('Skilaboð');
-    expect(menu).toContain('Skrá út');
+    expect(pix).toContain("t('seeAll')");
+    expect(pix).toContain("t('onlyFavorites')");
+    expect(menu).toContain("t('logbook')");
+    expect(menu).toContain("t('messages')");
+    expect(menu).toContain("t('signOut')");
     expect(app).toContain('UserMenu');
   });
 
@@ -43,6 +43,6 @@ describe('v12 UI strings and wiring', () => {
     expect(PRESETS.flugmadur.gustMax).toBe(11.5);
     expect(sectorsFromWedge(270, 90)).toEqual([{ start: 225, end: 315 }]);
     expect(spotsToMigrate([{ id: 'custom-1', name: 'A', lat: 64, lon: -21, dir: 'V', note: '' }], [])).toHaveLength(1);
-    expect(sw).toContain('vedurgluggi-v25');
+    expect(sw).toContain('vedurgluggi-v26');
   });
 });

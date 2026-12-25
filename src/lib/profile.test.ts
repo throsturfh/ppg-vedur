@@ -61,18 +61,20 @@ describe('buildProfile', () => {
     expect(rows[2]?.detail).toContain('jaðarlag');
   });
 
-  it('blends above 1000 m AGL into available pressure-level wind', () => {
+  it('uses real pressure-level wind above the surface layer when it is available', () => {
     const rows = buildProfile(
-      [...surface, level(1500, 12, 40, '850 hPa'), level(2000, 14, 50, '800 hPa')],
+      [...surface, level(400, 9, 20, '950 hPa'), level(1500, 12, 40, '850 hPa'), level(2000, 14, 50, '800 hPa')],
       0,
-      [1000, 1500, 2000],
+      [100, 300, 1000, 1500, 2000],
     );
-    expect(rows[0]?.speed).toBe(10);
-    expect(rows[0]?.direction).toBe(20);
-    expect(rows[1]?.speed).toBe(12);
-    expect(rows[1]?.direction).toBeCloseTo(40, 5);
+    expect(rows[0]?.speed).toBe(6.6);
+    expect(rows[0]?.detail).toContain('jaðarlag');
     expect(rows[1]?.detail).toContain('blandað');
-    expect(rows[2]?.speed).toBe(14);
+    expect(rows[2]?.speed).toBeGreaterThan(9);
+    expect(rows[3]?.speed).toBe(12);
+    expect(rows[3]?.direction).toBeCloseTo(40, 5);
+    expect(rows[3]?.detail).toContain('850 hPa');
+    expect(rows[4]?.speed).toBe(14);
   });
 
   it('keeps a model value below the site and labels it', () => {

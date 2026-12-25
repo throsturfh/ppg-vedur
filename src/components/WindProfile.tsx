@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { compassIs } from '../lib/direction';
+import { compassLabel } from '../lib/direction';
+import { useI18n } from '../lib/i18n';
 import { formatM, formatMs } from '../lib/format';
 import type { ProfileRow, Shear } from '../lib/profile';
 import { LineChart, speedTicks } from './LineChart';
@@ -10,32 +11,36 @@ export function WindProfile({
   shear,
   loading,
   failed,
+  upperAir = false,
 }: {
   rows: ProfileRow[] | null;
   shear: Shear | null;
   loading: boolean;
   failed: boolean;
+  upperAir?: boolean;
 }) {
+  const { t, lang } = useI18n();
   const maxSpeed = Math.max(1, ...(rows ?? []).map((row) => row.speed ?? 0));
   const [picked, setPicked] = useState<number | null>(null);
   const row = picked != null ? rows?.[picked] ?? null : null;
   return (
     <section className="profile">
       <header>
-        <h3>Vindur eftir hæð</h3>
+        <h3>{t('windByHeight')}</h3>
         {shear?.active && shear.delta != null && (
-          <p className="shear">Vindur eykst með hæð · +{formatMs(shear.delta)} m/s</p>
+          <p className="shear">{t('shear')} · +{formatMs(shear.delta)} m/s</p>
         )}
       </header>
-      {loading && <p className="quiet">Sæki hæðarvind…</p>}
-      {failed && !loading && <p className="quiet">Hæðarvindur vantar.</p>}
+      {rows && <p className="quiet-inline">{upperAir ? t('realUpperAir') : t('tableFallback')}</p>}
+      {loading && <p className="quiet">{t('fetchingUpperWind')}</p>}
+      {failed && !loading && <p className="quiet">{t('upperWindMissing')}</p>}
       {rows && (
         <>
           <LineChart
             height={260}
             xLabel="m/s"
-            yLabel="Hæð"
-            ariaLabel="Vindur eftir hæð"
+            yLabel={t('height')}
+            ariaLabel={t('windByHeight')}
             selectedIndex={picked}
             onPointClick={(hit) => setPicked(hit.index)}
             xTicks={speedTicks(maxSpeed)}
@@ -56,10 +61,10 @@ export function WindProfile({
                   {' · '}
                   <WindArrow deg={row.direction} size={13} />
                   {' '}
-                  {compassIs(row.direction)} {Math.round(row.direction)}°
+                  {compassLabel(row.direction, lang)} {Math.round(row.direction)}°
                 </>
               )}
-              {row.belowSite ? ' · neðan staðar' : ''}
+              {row.belowSite ? ` · ${t('belowSite')}` : ''}
             </p>
           )}
         </>

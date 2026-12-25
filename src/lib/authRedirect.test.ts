@@ -10,6 +10,11 @@ describe('password recovery redirect', () => {
     expect(authRedirectUrl({ origin: 'http://127.0.0.1:5173', pathname: '/' })).toBe('http://127.0.0.1:5173/');
   });
 
+  it('returns the happyworld /gluggi mount, including when the slash is missing', () => {
+    expect(authRedirectUrl({ origin: 'https://happyworld.is', pathname: '/gluggi' })).toBe('https://happyworld.is/gluggi/');
+    expect(authRedirectUrl({ origin: 'https://happyworld.is', pathname: '/gluggi/' })).toBe('https://happyworld.is/gluggi/');
+  });
+
   it('detects a recovery return in the URL', () => {
     expect(isRecoveryUrl('https://throsturfh.github.io/ppg-vedur/#access_token=x&type=recovery')).toBe(true);
     expect(isRecoveryUrl('https://throsturfh.github.io/ppg-vedur/')).toBe(false);

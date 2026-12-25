@@ -7,7 +7,7 @@ export interface ForecastCompare {
   label: string;
 }
 
-export function forecastActualDelta(forecastMs: number | null, actualMs: number | null): ForecastCompare | null {
+export function forecastActualDelta(forecastMs: number | null, actualMs: number | null, lang: 'is' | 'en' = 'is'): ForecastCompare | null {
   if (forecastMs == null || actualMs == null) return null;
   if (!Number.isFinite(forecastMs) || !Number.isFinite(actualMs)) return null;
   const deltaMs = actualMs - forecastMs;
@@ -17,6 +17,8 @@ export function forecastActualDelta(forecastMs: number | null, actualMs: number 
     forecastMs,
     actualMs,
     deltaMs,
-    label: `Spá ${formatMs(forecastMs)} m/s · Raun ${formatMs(actualMs)} m/s (${deltaLabel})`,
+    label: lang === 'en'
+      ? `Forecast ${formatMs(forecastMs)} m/s · Observed ${formatMs(actualMs)} m/s (${deltaLabel})`
+      : `Spá ${formatMs(forecastMs)} m/s · Raun ${formatMs(actualMs)} m/s (${deltaLabel})`,
   };
 }

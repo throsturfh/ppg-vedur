@@ -4,6 +4,7 @@ export interface LevelInput {
   direction: number;
   source: string;
   kind: 'agl' | 'pressure';
+  tempC?: number | null;
 }
 
 export interface ProfileRow {
@@ -23,6 +24,8 @@ export interface Shear {
 }
 
 export const PROFILE_STEPS = [0, 300, 600, 1000, 1500, 2000];
+export const SURFACE_LAYER_TOP_M = 250;
+export const SURFACE_BLEND_TOP_M = 350;
 
 /** Northern Hemisphere boundary-layer table: height AGL → clockwise veer and speed multiplier from 10 m wind. */
 export const BOUNDARY_LAYER_TABLE = [
@@ -129,13 +132,23 @@ function upperAirAt(usable: LevelInput[], altitudeM: number): { speed: number; d
   const pressure = usable.filter((level) => level.kind === 'pressure');
   if (!pressure.length) return null;
   const modeled = modelAtAltitude(pressure, altitudeM);
-  return modeled ? { speed: modeled.speed, direction: modeled.direction, detail: modeled.detail } : null;
+  if (modeled) return { speed: modeled.speed, direction: modeled.direction, detail: modeled.detail };
+  const lowest = pressure[0];
+  if (lowest && altitudeM < lowest.altitudeM) {
+    return { speed: lowest.speed, direction: lowest.direction, detail: lowest.source };
+  }
+  return null;
+}
+
+export function hasPressureLevels(levels: LevelInput[]): boolean {
+  return levels.some((level) => level.kind === 'pressure' && Number.isFinite(level.speed) && Number.isFinite(level.direction));
 }
 
 /**
  * Wind from sea level to 2 km.
- * Boundary-layer heights follow the 10 m surface-wind table.
- * Above 1000 m AGL the profile caps or blends into pressure-level wind.
+ * 10 m to ~250–300 m AGL follows the boundary-layer table.
+ * Aloft, real pressure-level wind is used when available, with a short blend.
+ * The table remains the fallback when pressure-level data is missing.
  */
 export function buildProfile(
   levels: LevelInput[],
@@ -145,6 +158,7 @@ export function buildProfile(
   const usable = dedupeLevels(levels, surfaceElevation);
   const surface = surfaceWind(usable, surfaceElevation);
   const ground = surfaceElevation ?? 0;
+  const pressureAvailable = hasPressureLevels(usable);
   return steps.map((altitudeM) => {
     const belowSite = surfaceElevation != null && altitudeM < surfaceElevation - 20;
     const mark = (detail: string): string => (belowSite ? `${detail} · neðan staðar` : detail);
@@ -170,14 +184,26 @@ export function buildProfile(
     const factors = boundaryLayerFactors(aglM);
     const tableSpeed = surface.speed * factors.speedMultiplier;
     const tableDir = veerDirection(surface.direction, factors.veerDeg);
-    if (aglM <= 1000) {
+    const tableDetail = `jaðarlag úr 10 m vindi · +${round1(factors.veerDeg)}°`;
+
+    if (!pressureAvailable || aglM <= SURFACE_LAYER_TOP_M) {
+      if (!pressureAvailable && aglM > 1000) {
+        return {
+          altitudeM,
+          speed: round1(tableSpeed),
+          direction: tableDir,
+          method: 'interpolated',
+          belowSite,
+          detail: mark('jaðarlag yfir 1000 m · +30°'),
+        };
+      }
       return {
         altitudeM,
         speed: round1(tableSpeed),
         direction: tableDir,
         method: 'interpolated',
         belowSite,
-        detail: mark(`jaðarlag úr 10 m vindi · +${round1(factors.veerDeg)}°`),
+        detail: mark(tableDetail),
       };
     }
 
@@ -189,17 +215,29 @@ export function buildProfile(
         direction: tableDir,
         method: 'interpolated',
         belowSite,
-        detail: mark('jaðarlag yfir 1000 m · +30°'),
+        detail: mark(tableDetail),
       };
     }
-    const t = Math.max(0, Math.min(1, (aglM - 1000) / 500));
+
+    if (aglM < SURFACE_BLEND_TOP_M) {
+      const t = (aglM - SURFACE_LAYER_TOP_M) / (SURFACE_BLEND_TOP_M - SURFACE_LAYER_TOP_M);
+      return {
+        altitudeM,
+        speed: round1(tableSpeed + (upper.speed - tableSpeed) * t),
+        direction: lerp(tableDir, upper.direction, t),
+        method: 'interpolated',
+        belowSite,
+        detail: mark(`blandað við ${upper.detail}`),
+      };
+    }
+
     return {
       altitudeM,
-      speed: round1(tableSpeed + (upper.speed - tableSpeed) * t),
-      direction: lerp(tableDir, upper.direction, t),
-      method: 'interpolated',
+      speed: round1(upper.speed),
+      direction: upper.direction,
+      method: 'model',
       belowSite,
-      detail: mark(`blandað við ${upper.detail}`),
+      detail: mark(upper.detail),
     };
   });
 }
@@ -235,4 +273,29 @@ export function detectShear(rows: ProfileRow[], surfaceElevation: number | null)
 export function rowInShear(row: ProfileRow, shear: Shear): boolean {
   if (!shear.active || shear.refSpeed == null || shear.refAltitude == null || row.speed == null) return false;
   return row.altitudeM > shear.refAltitude + 50 && row.speed >= shear.refSpeed + 3;
+}
+
+/** Environmental lapse rate in K/km from temperature samples, positive when cooling with height. */
+export function lapseRateKPerKm(levels: Array<{ altitudeM: number; tempC?: number | null }>): number | null {
+  const usable = levels
+    .filter((level) => level.tempC != null && Number.isFinite(level.tempC) && Number.isFinite(level.altitudeM))
+    .sort((a, b) => a.altitudeM - b.altitudeM);
+  if (usable.length < 2) return null;
+  const low = usable[0]!;
+  const high = usable[usable.length - 1]!;
+  const dz = high.altitudeM - low.altitudeM;
+  if (dz < 200) return null;
+  return ((low.tempC ?? 0) - (high.tempC ?? 0)) / (dz / 1000);
+}
+
+export function inversionPresent(levels: Array<{ altitudeM: number; tempC?: number | null }>): boolean {
+  const usable = levels
+    .filter((level) => level.tempC != null && Number.isFinite(level.tempC) && Number.isFinite(level.altitudeM))
+    .sort((a, b) => a.altitudeM - b.altitudeM);
+  for (let index = 1; index < usable.length; index += 1) {
+    const prev = usable[index - 1]!;
+    const next = usable[index]!;
+    if ((next.tempC ?? 0) > (prev.tempC ?? 0) + 0.4 && next.altitudeM - prev.altitudeM < 800) return true;
+  }
+  return false;
 }

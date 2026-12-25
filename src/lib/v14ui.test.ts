@@ -31,7 +31,7 @@ describe('v14 UI strings and wiring', () => {
   });
 
   it('uses one signed-out takeoff sentence and a disabled save button', () => {
-    expect(settings).toContain('Skráðu þig inn til að bæta við og vista nýjan stað.');
+    expect(settings).toContain("t('needSignIn')");
     expect(settings).not.toContain('Innskráning þarf til að bæta við.');
     expect(settings).toContain('disabled={!signedIn}');
   });
@@ -44,7 +44,7 @@ describe('v14 UI strings and wiring', () => {
   });
 
   it('renames Fluggluggar settings and clips daylight windows', () => {
-    expect(flug).toContain('Flugmörk');
+    expect(flug).toContain("t('flightLimits')");
     expect(flug).toContain('formatDaylightWindow');
     expect(formatDaylightWindow(11, 15, 11 * 60 + 22, 15 * 60 + 42)).toBe('kl. 11:22–15:42');
   });
@@ -96,12 +96,12 @@ describe('v14 UI strings and wiring', () => {
   });
 
   it('filters the map and takeoff list to PIXWeather sites', () => {
-    expect(app).toContain("layerLabel(pixStationsOnly, 'Bara PIXWeather')");
+    expect(app).toContain("layerLabel(pixStationsOnly, t('pixOnly'))");
     expect(app).toContain('takeoffHasPixWeather(row.spot, stations)');
     expect(flyMap).toContain('pixStationsOnly');
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain('vedurgluggi-v25');
+    expect(sw).toContain('vedurgluggi-v26');
   });
 });

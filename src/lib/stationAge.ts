@@ -26,12 +26,12 @@ export function isStationTooOldForWind(time: string | null | undefined, now = Da
   return age != null && age > 60 * 60 * 1000;
 }
 
-export function formatStationAge(time: string | null | undefined, now = Date.now()): string {
+export function formatStationAge(time: string | null | undefined, now = Date.now(), lang: 'is' | 'en' = 'is'): string {
   const age = stationAgeMs(time, now);
   if (age == null) return '';
-  if (age < 60 * 1000) return 'rétt í þessu';
+  if (age < 60 * 1000) return lang === 'en' ? 'just now' : 'rétt í þessu';
   const minutes = Math.floor(age / 60_000);
-  if (minutes < 60) return `fyrir ${minutes} mín.`;
+  if (minutes < 60) return lang === 'en' ? `${minutes} min ago` : `fyrir ${minutes} mín.`;
   const hours = Math.floor(minutes / 60);
-  return `fyrir ${hours} klst.`;
+  return lang === 'en' ? `${hours} h ago` : `fyrir ${hours} klst.`;
 }

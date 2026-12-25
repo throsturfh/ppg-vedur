@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { useOverlayDismiss, useOverlayHistory } from '../lib/useOverlay';
+import { useI18n } from '../lib/i18n';
 import { DialogBar } from './DialogBar';
+import { ModalBackdrop } from './ModalBackdrop';
 import { flyableCount, formatDayDate, formatDaylightWindow } from '../lib/format';
 import type { FlightWindowPrefs } from '../lib/flightWindows';
 import type { NotifyPrefs } from '../lib/notify';
@@ -59,6 +61,7 @@ export function FluggluggarModal({
   onSelect: (day: DaySummary) => void;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const [settingsOpen, setSettingsOpen] = useState(false);
   useOverlayDismiss(true, () => {
     if (settingsOpen) {
@@ -70,21 +73,21 @@ export function FluggluggarModal({
   useOverlayHistory(settingsOpen, () => setSettingsOpen(false), 'flugmork');
 
   return (
-    <div className="modal" role="presentation" onClick={onClose}>
+    <ModalBackdrop onClose={onClose}>
       <div className="sheet flug-sheet" role="dialog" aria-modal="true" aria-labelledby="flug-title" onClick={(event) => event.stopPropagation()}>
         <DialogBar
-          title={settingsOpen ? 'Flugmörk' : <h2 id="flug-title">Fluggluggar <span>{favoritesOnly ? 'stjörnur' : windows.allowNight ? 'allan sólarhringinn' : 'dagsbirta'}</span></h2>}
+          title={settingsOpen ? t('flightLimits') : <h2 id="flug-title">{t('flightWindows')} <span>{favoritesOnly ? '★' : windows.allowNight ? '24 h' : t('daylight')}</span></h2>}
           titleId="flug-title"
           onClose={onClose}
           onBack={settingsOpen ? () => setSettingsOpen(false) : undefined}
           extra={!settingsOpen ? (
             <button type="button" className="ghost" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)}>
               <Gear />
-              Flugmörk
+              {t('flightLimits')}
             </button>
           ) : null}
         />
-        {!settingsOpen && <p className="flug-sub">{FLUGGLUGGAR_HELP}</p>}
+        {!settingsOpen && <p className="flug-sub">{t('flightWindows')}</p>}
 
         <div className="flug-controls">
           {areaControl}
@@ -129,14 +132,14 @@ export function FluggluggarModal({
         </div>
 
         <section className="notify-block">
-          <h3>Tilkynningar</h3>
+          <h3>{t('notify')}</h3>
           <label className="notify-toggle">
             <input
               type="checkbox"
               checked={notify.enabled}
               onChange={(event) => onNotify({ ...notify, enabled: event.target.checked })}
             />
-            Tilkynna fljúganlega glugga
+            {t('notifyHint')}
           </label>
           <p className="quiet notify-note">
             Tilkynningar birtast þegar Veðurgluggi er opinn eða endurhlaðinn. Vafrinn sendir ekki bakgrunnstilkynningar þegar appið er lokað.
@@ -144,6 +147,6 @@ export function FluggluggarModal({
           {notifyNote && <p className="quiet-inline" role="status">{notifyNote}</p>}
         </section>
       </div>
-    </div>
+    </ModalBackdrop>
   );
 }

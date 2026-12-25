@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import { formatMs } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import type { Theme } from '../lib/theme';
 import { windsockMarkerHtml } from '../lib/windsock';
 
@@ -19,6 +20,7 @@ export function PixStationMiniMap({
   theme: Theme;
   measured?: boolean;
 }) {
+  const { t } = useI18n();
   const host = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
 
@@ -54,7 +56,7 @@ export function PixStationMiniMap({
         {dirDeg == null ? '—' : `${Math.round(dirDeg)}°`}
         {' / '}
         {formatMs(windMs)} m/s
-        {measured ? ' · mæling' : ''}
+        {measured ? ` · ${t('measurement').toLowerCase()}` : ''}
       </p>
     </div>
   );

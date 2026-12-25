@@ -1,5 +1,6 @@
-import { compassIs } from '../lib/direction';
+import { compassLabel } from '../lib/direction';
 import { formatMs } from '../lib/format';
+import { useI18n } from '../lib/i18n';
 import type { SpotSortMode } from '../lib/spotSort';
 import type { Status, Takeoff } from '../types';
 import { Star } from './icons';
@@ -42,21 +43,22 @@ export function SpotList({
   sortMode: SpotSortMode;
   onSortMode: (mode: SpotSortMode) => void;
 }) {
+  const { t, lang } = useI18n();
   return (
     <div className="spot-block">
       <div className="spot-head">
-        <h3>Tökustaðir á kortasvæði ({rows.length})</h3>
-        <p className="flown-progress num">{flownCount} / {totalCount} flugstaðir flognir</p>
-        <div className="seg" role="group" aria-label="Röðun tökustaða">
-          <button type="button" aria-pressed={sortMode === 'favorites'} onClick={() => onSortMode('favorites')}>Uppáhalds efst</button>
-          <button type="button" aria-pressed={sortMode === 'status'} onClick={() => onSortMode('status')}>Grænt, gult, rautt</button>
+        <h3>{t('takeoffsInView')} ({rows.length})</h3>
+        <p className="flown-progress num">{flownCount} / {totalCount} {t('flownCount')}</p>
+        <div className="seg" role="group" aria-label={t('takeoffs')}>
+          <button type="button" aria-pressed={sortMode === 'favorites'} onClick={() => onSortMode('favorites')}>{t('favoritesFirst')}</button>
+          <button type="button" aria-pressed={sortMode === 'status'} onClick={() => onSortMode('status')}>{t('colorLegend')}</button>
         </div>
-        <input value={query} onChange={(event) => onQuery(event.target.value)} placeholder="Leita" aria-label="Leita að stað" type="search" />
+        <input value={query} onChange={(event) => onQuery(event.target.value)} placeholder={t('search')} aria-label={t('searchPlace')} type="search" />
       </div>
       {!rows.length ? (
         <div className="list-empty-state">
-          <p className="quiet list-empty">Engir tökustaðir á þessu kortasvæði.</p>
-          <button type="button" className="pill" onClick={onShowAll}>Sýna allt landið</button>
+          <p className="quiet list-empty">{t('takeoffsInView')}: 0</p>
+          <button type="button" className="pill" onClick={onShowAll}>{t('allAreas')}</button>
         </div>
       ) : (
         <ul className="spot-list">
@@ -69,7 +71,7 @@ export function SpotList({
                   type="button"
                   className="star"
                   aria-pressed={on}
-                  aria-label={on ? `Taka stjörnu af ${row.spot.name}` : `Stjörnumerkja ${row.spot.name}`}
+                  aria-label={on ? `${t('unstar')} ${row.spot.name}` : `${t('star')} ${row.spot.name}`}
                   onClick={() => onToggleFavorite(row.spot.id)}
                 >
                   <Star on={on} />
@@ -78,10 +80,10 @@ export function SpotList({
                   <i className={`dot ${row.status}`} />
                   <span className="name">
                     {row.spot.name}
-                    {flown && <span className="flown-badge" title="Flogið hér">✓</span>}
+                    {flown && <span className="flown-badge" title={t('flownHere')}>✓</span>}
                   </span>
                   <span className="num">{formatMs(row.wind)}</span>
-                  <span className="dir num">{row.dir == null ? row.spot.dirLabel : compassIs(row.dir)}</span>
+                  <span className="dir num">{row.dir == null ? row.spot.dirLabel : compassLabel(row.dir, lang)}</span>
                 </button>
                 <button
                   type="button"
