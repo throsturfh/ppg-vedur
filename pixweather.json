@@ -1,0 +1,3585 @@
+{
+ "fetchedAt": "2026-12-26T09:46:14Z",
+ "source": "PIXWeather",
+ "sourceUrl": "https://pixweather.io",
+ "stations": [
+  {
+   "name": "A24",
+   "shortName": "~A24",
+   "description": "Austurbrún",
+   "lat": 64.144468,
+   "lon": -21.866577,
+   "altitudeM": 45,
+   "numCameras": 2,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:32:16Z",
+    "windSpeedKts": 2.3,
+    "windGustKts": 4.5,
+    "windMinKts": 0.9,
+    "windDirDeg": 138,
+    "temperatureC": -3.3,
+    "humidityPct": 63.2,
+    "pressureHpa": 982.7,
+    "dewpointC": -9.3
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/2026_12_25_15-57-34_861005070228207_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/t_img/2026_12_25_15-57-34_861005070228207_1.jpg",
+     "timestampUtc": "2026-12-25T15:57:00Z"
+    },
+    {
+     "id": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/2026_12_25_15-24-28_861005070228207_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/t_img/2026_12_25_15-24-28_861005070228207_2.jpg",
+     "timestampUtc": "2026-12-25T15:24:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/2026_12_25_15-57-34_861005070228207_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/t_img/2026_12_25_15-57-34_861005070228207_1.jpg",
+     "timestampUtc": "2026-12-25T15:57:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/2026_12_25_15-24-28_861005070228207_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/t_img/2026_12_25_15-24-28_861005070228207_2.jpg",
+     "timestampUtc": "2026-12-25T15:24:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/2026_12_25_14-51-40_861005070228207_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/t_img/2026_12_25_14-51-40_861005070228207_1.jpg",
+     "timestampUtc": "2026-12-25T14:51:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/2026_12_25_14-19-00_861005070228207_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/t_img/2026_12_25_14-19-00_861005070228207_2.jpg",
+     "timestampUtc": "2026-12-25T14:19:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/2026_12_25_13-46-10_861005070228207_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/t_img/2026_12_25_13-46-10_861005070228207_1.jpg",
+     "timestampUtc": "2026-12-25T13:46:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/2026_12_25_13-13-25_861005070228207_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/t_img/2026_12_25_13-13-25_861005070228207_2.jpg",
+     "timestampUtc": "2026-12-25T13:13:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/2026_12_25_12-40-42_861005070228207_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/t_img/2026_12_25_12-40-42_861005070228207_1.jpg",
+     "timestampUtc": "2026-12-25T12:40:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/2026_12_25_12-08-05_861005070228207_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/t_img/2026_12_25_12-08-05_861005070228207_2.jpg",
+     "timestampUtc": "2026-12-25T12:08:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/2026_12_25_11-35-27_861005070228207_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/t_img/2026_12_25_11-35-27_861005070228207_1.jpg",
+     "timestampUtc": "2026-12-25T11:35:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/2026_12_25_11-02-40_861005070228207_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070228207/2026/12/25/t_img/2026_12_25_11-02-40_861005070228207_2.jpg",
+     "timestampUtc": "2026-12-25T11:02:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:32:16Z",
+     "temperatureC": -3.3,
+     "pressureQnhHpa": 988,
+     "pressureHpa": 982.7,
+     "windDirDeg": 138,
+     "windSpeedKts": 2.3,
+     "windGustKts": 4.5
+    },
+    {
+     "timestampUtc": "2026-12-26T09:01:52Z",
+     "temperatureC": -2.8,
+     "pressureQnhHpa": 987.2,
+     "pressureHpa": 981.9,
+     "windDirDeg": 140,
+     "windSpeedKts": 1.8,
+     "windGustKts": 2.5
+    },
+    {
+     "timestampUtc": "2026-12-26T08:31:30Z",
+     "temperatureC": -2.8,
+     "pressureQnhHpa": 986.7,
+     "pressureHpa": 981.4,
+     "windDirDeg": 183,
+     "windSpeedKts": 2.2,
+     "windGustKts": 2.8
+    },
+    {
+     "timestampUtc": "2026-12-26T08:01:09Z",
+     "temperatureC": -3.6,
+     "pressureQnhHpa": 986.1,
+     "pressureHpa": 980.8,
+     "windDirDeg": 161,
+     "windSpeedKts": 0.5,
+     "windGustKts": 0.8
+    },
+    {
+     "timestampUtc": "2026-12-26T07:30:45Z",
+     "temperatureC": -2.4,
+     "pressureQnhHpa": 985.4,
+     "pressureHpa": 980.1,
+     "windDirDeg": 160,
+     "windSpeedKts": 1.4,
+     "windGustKts": 2.3
+    },
+    {
+     "timestampUtc": "2026-12-26T07:00:21Z",
+     "temperatureC": -1.6,
+     "pressureQnhHpa": 985.1,
+     "pressureHpa": 979.8,
+     "windDirDeg": 139,
+     "windSpeedKts": 2.3,
+     "windGustKts": 2.7
+    },
+    {
+     "timestampUtc": "2026-12-26T06:29:57Z",
+     "temperatureC": -1.2,
+     "pressureQnhHpa": 984.7,
+     "pressureHpa": 979.4,
+     "windDirDeg": 114,
+     "windSpeedKts": 1.6,
+     "windGustKts": 3.4
+    },
+    {
+     "timestampUtc": "2026-12-26T05:59:36Z",
+     "temperatureC": -1.3,
+     "pressureQnhHpa": 984.3,
+     "pressureHpa": 979,
+     "windDirDeg": 243,
+     "windSpeedKts": 0.9,
+     "windGustKts": 1.8
+    },
+    {
+     "timestampUtc": "2026-12-26T05:29:13Z",
+     "temperatureC": -0.9,
+     "pressureQnhHpa": 984.3,
+     "pressureHpa": 979,
+     "windDirDeg": 74,
+     "windSpeedKts": 2.2,
+     "windGustKts": 4.2
+    },
+    {
+     "timestampUtc": "2026-12-26T04:58:48Z",
+     "temperatureC": -0.9,
+     "pressureQnhHpa": 984.2,
+     "pressureHpa": 978.9,
+     "windDirDeg": 109,
+     "windSpeedKts": 3,
+     "windGustKts": 6
+    }
+   ]
+  },
+  {
+   "name": "Bakkaflugvöllur",
+   "shortName": "BIBA",
+   "description": "Bakkaflugvöllur BIBA",
+   "lat": 63.557539,
+   "lon": -20.148527,
+   "altitudeM": 10,
+   "numCameras": 1,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:29:47Z",
+    "windSpeedKts": 9.1,
+    "windGustKts": 11.1,
+    "windMinKts": 6.6,
+    "windDirDeg": 359,
+    "temperatureC": -1.4,
+    "humidityPct": 88.2,
+    "pressureHpa": 982.5,
+    "dewpointC": -3.1
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873116/2026/11/15/2026_11_15_14-29-47_861123058873116_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873116/2026/11/15/t_img/2026_11_15_14-29-47_861123058873116_1.jpg",
+     "timestampUtc": "2026-12-26T09:29:47Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873116/2026/11/15/2026_11_15_14-29-47_861123058873116_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873116/2026/11/15/t_img/2026_11_15_14-29-47_861123058873116_1.jpg",
+     "timestampUtc": "2026-12-26T09:29:47Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:29:47Z",
+     "temperatureC": -1.4,
+     "pressureQnhHpa": 983.7,
+     "pressureHpa": 982.5,
+     "windDirDeg": 359,
+     "windSpeedKts": 9.1,
+     "windGustKts": 11.1
+    },
+    {
+     "timestampUtc": "2026-12-26T08:59:19Z",
+     "temperatureC": -2.7,
+     "pressureQnhHpa": 983.3,
+     "pressureHpa": 982.1,
+     "windDirDeg": 350,
+     "windSpeedKts": 9.8,
+     "windGustKts": 13
+    },
+    {
+     "timestampUtc": "2026-12-26T08:28:54Z",
+     "temperatureC": -3.1,
+     "pressureQnhHpa": 983,
+     "pressureHpa": 981.8,
+     "windDirDeg": 339,
+     "windSpeedKts": 9.7,
+     "windGustKts": 12
+    },
+    {
+     "timestampUtc": "2026-12-26T07:58:32Z",
+     "temperatureC": -2.1,
+     "pressureQnhHpa": 982.7,
+     "pressureHpa": 981.5,
+     "windDirDeg": 333,
+     "windSpeedKts": 7.2,
+     "windGustKts": 9.6
+    },
+    {
+     "timestampUtc": "2026-12-26T07:28:06Z",
+     "temperatureC": -1.5,
+     "pressureQnhHpa": 982.6,
+     "pressureHpa": 981.4,
+     "windDirDeg": 16,
+     "windSpeedKts": 7.6,
+     "windGustKts": 9.7
+    },
+    {
+     "timestampUtc": "2026-12-26T06:57:40Z",
+     "temperatureC": -1.6,
+     "pressureQnhHpa": 982.5,
+     "pressureHpa": 981.3,
+     "windDirDeg": 14,
+     "windSpeedKts": 7.3,
+     "windGustKts": 9.1
+    },
+    {
+     "timestampUtc": "2026-12-26T06:27:16Z",
+     "temperatureC": -1.6,
+     "pressureQnhHpa": 982.5,
+     "pressureHpa": 981.3,
+     "windDirDeg": 9,
+     "windSpeedKts": 6.8,
+     "windGustKts": 8.8
+    },
+    {
+     "timestampUtc": "2026-12-26T05:56:51Z",
+     "temperatureC": -1.9,
+     "pressureQnhHpa": 982.5,
+     "pressureHpa": 981.3,
+     "windDirDeg": 24,
+     "windSpeedKts": 7.9,
+     "windGustKts": 9.2
+    },
+    {
+     "timestampUtc": "2026-12-26T05:26:25Z",
+     "temperatureC": -2.3,
+     "pressureQnhHpa": 982.6,
+     "pressureHpa": 981.4,
+     "windDirDeg": 31,
+     "windSpeedKts": 7,
+     "windGustKts": 8.4
+    },
+    {
+     "timestampUtc": "2026-12-26T04:56:03Z",
+     "temperatureC": -1.4,
+     "pressureQnhHpa": 982.8,
+     "pressureHpa": 981.6,
+     "windDirDeg": 238,
+     "windSpeedKts": 1.1,
+     "windGustKts": 2.1
+    }
+   ]
+  },
+  {
+   "name": "Blöndulón",
+   "shortName": "Áfangafell",
+   "description": "Áfangafell",
+   "lat": 65.161765,
+   "lon": -19.73872,
+   "altitudeM": 488,
+   "numCameras": 2,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:18:33Z",
+    "windSpeedKts": 0,
+    "windGustKts": 0,
+    "windMinKts": 0,
+    "windDirDeg": 0,
+    "temperatureC": -5.8,
+    "humidityPct": 91.2,
+    "pressureHpa": 920.3,
+    "dewpointC": -7
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/2026_12_25_16-11-39_860537065689671_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/t_img/2026_12_25_16-11-39_860537065689671_1.jpg",
+     "timestampUtc": "2026-12-25T16:11:00Z"
+    },
+    {
+     "id": 2,
+     "photoUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/2026_12_25_15-38-44_860537065689671_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/t_img/2026_12_25_15-38-44_860537065689671_2.jpg",
+     "timestampUtc": "2026-12-25T15:38:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/2026_12_25_16-11-39_860537065689671_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/t_img/2026_12_25_16-11-39_860537065689671_1.jpg",
+     "timestampUtc": "2026-12-25T16:11:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/2026_12_25_15-38-44_860537065689671_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/t_img/2026_12_25_15-38-44_860537065689671_2.jpg",
+     "timestampUtc": "2026-12-25T15:38:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/2026_12_25_15-05-30_860537065689671_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/t_img/2026_12_25_15-05-30_860537065689671_1.jpg",
+     "timestampUtc": "2026-12-25T15:05:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/2026_12_25_14-33-00_860537065689671_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/t_img/2026_12_25_14-33-00_860537065689671_2.jpg",
+     "timestampUtc": "2026-12-25T14:33:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/2026_12_25_14-00-29_860537065689671_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/t_img/2026_12_25_14-00-29_860537065689671_1.jpg",
+     "timestampUtc": "2026-12-25T14:00:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/2026_12_25_13-27-57_860537065689671_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/t_img/2026_12_25_13-27-57_860537065689671_2.jpg",
+     "timestampUtc": "2026-12-25T13:27:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/2026_12_25_12-55-29_860537065689671_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/t_img/2026_12_25_12-55-29_860537065689671_1.jpg",
+     "timestampUtc": "2026-12-25T12:55:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/2026_12_25_12-22-58_860537065689671_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/t_img/2026_12_25_12-22-58_860537065689671_2.jpg",
+     "timestampUtc": "2026-12-25T12:22:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/2026_12_25_11-50-30_860537065689671_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/t_img/2026_12_25_11-50-30_860537065689671_1.jpg",
+     "timestampUtc": "2026-12-25T11:50:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/2026_12_25_11-17-58_860537065689671_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/t_img/2026_12_25_11-17-58_860537065689671_2.jpg",
+     "timestampUtc": "2026-12-25T11:17:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/2026_12_25_10-45-31_860537065689671_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537065689671/2026/12/25/t_img/2026_12_25_10-45-31_860537065689671_1.jpg",
+     "timestampUtc": "2026-12-25T10:45:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:18:33Z",
+     "temperatureC": -5.8,
+     "pressureQnhHpa": 975.8,
+     "pressureHpa": 920.3,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T08:48:02Z",
+     "temperatureC": -5.9,
+     "pressureQnhHpa": 975.3,
+     "pressureHpa": 919.8,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T08:17:35Z",
+     "temperatureC": -5.9,
+     "pressureQnhHpa": 974.7,
+     "pressureHpa": 919.2,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T07:47:05Z",
+     "temperatureC": -5.9,
+     "pressureQnhHpa": 974.2,
+     "pressureHpa": 918.7,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T07:16:37Z",
+     "temperatureC": -5.6,
+     "pressureQnhHpa": 973.8,
+     "pressureHpa": 918.4,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T06:46:09Z",
+     "temperatureC": -5.4,
+     "pressureQnhHpa": 973.5,
+     "pressureHpa": 918.1,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T06:15:40Z",
+     "temperatureC": -5.3,
+     "pressureQnhHpa": 973.2,
+     "pressureHpa": 917.8,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T05:45:11Z",
+     "temperatureC": -5.3,
+     "pressureQnhHpa": 973,
+     "pressureHpa": 917.6,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T05:14:43Z",
+     "temperatureC": -5.2,
+     "pressureQnhHpa": 972.6,
+     "pressureHpa": 917.2,
+     "windDirDeg": 311,
+     "windSpeedKts": 10.1,
+     "windGustKts": 11.4
+    },
+    {
+     "timestampUtc": "2026-12-26T04:44:17Z",
+     "temperatureC": -4.8,
+     "pressureQnhHpa": 972.6,
+     "pressureHpa": 917.2,
+     "windDirDeg": 310,
+     "windSpeedKts": 10,
+     "windGustKts": 11.5
+    }
+   ]
+  },
+  {
+   "name": "Flúðaflugvöllur",
+   "shortName": "BIFL",
+   "description": "Flúðaflugvöllur BIFL",
+   "lat": 64.144794,
+   "lon": -20.326823,
+   "altitudeM": 82,
+   "numCameras": 1,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:21:16Z",
+    "windSpeedKts": 11.2,
+    "windGustKts": 13.3,
+    "windMinKts": 8.3,
+    "windDirDeg": 38,
+    "temperatureC": -4.9,
+    "humidityPct": 91.3,
+    "pressureHpa": 976.4,
+    "dewpointC": -6.1
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/2026_12_25_16-06-21_861123058871813_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/t_img/2026_12_25_16-06-21_861123058871813_1.jpg",
+     "timestampUtc": "2026-12-25T16:06:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/2026_12_25_16-06-21_861123058871813_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/t_img/2026_12_25_16-06-21_861123058871813_1.jpg",
+     "timestampUtc": "2026-12-25T16:06:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/2026_12_25_15-34-35_861123058871813_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/t_img/2026_12_25_15-34-35_861123058871813_1.jpg",
+     "timestampUtc": "2026-12-25T15:34:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/2026_12_25_15-03-01_861123058871813_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/t_img/2026_12_25_15-03-01_861123058871813_1.jpg",
+     "timestampUtc": "2026-12-25T15:03:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/2026_12_25_14-31-28_861123058871813_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/t_img/2026_12_25_14-31-28_861123058871813_1.jpg",
+     "timestampUtc": "2026-12-25T14:31:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/2026_12_25_13-59-53_861123058871813_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/t_img/2026_12_25_13-59-53_861123058871813_1.jpg",
+     "timestampUtc": "2026-12-25T13:59:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/2026_12_25_13-28-20_861123058871813_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/t_img/2026_12_25_13-28-20_861123058871813_1.jpg",
+     "timestampUtc": "2026-12-25T13:28:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/2026_12_25_12-56-47_861123058871813_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/t_img/2026_12_25_12-56-47_861123058871813_1.jpg",
+     "timestampUtc": "2026-12-25T12:56:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/2026_12_25_12-25-16_861123058871813_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/t_img/2026_12_25_12-25-16_861123058871813_1.jpg",
+     "timestampUtc": "2026-12-25T12:25:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/2026_12_25_11-53-44_861123058871813_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/t_img/2026_12_25_11-53-44_861123058871813_1.jpg",
+     "timestampUtc": "2026-12-25T11:53:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/2026_12_25_11-22-11_861123058871813_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/t_img/2026_12_25_11-22-11_861123058871813_1.jpg",
+     "timestampUtc": "2026-12-25T11:22:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/2026_12_25_10-50-38_861123058871813_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/t_img/2026_12_25_10-50-38_861123058871813_1.jpg",
+     "timestampUtc": "2026-12-25T10:50:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/2026_12_25_10-19-03_861123058871813_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871813/2026/12/25/t_img/2026_12_25_10-19-03_861123058871813_1.jpg",
+     "timestampUtc": "2026-12-25T10:19:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:21:16Z",
+     "temperatureC": -4.9,
+     "pressureQnhHpa": 986,
+     "pressureHpa": 976.4,
+     "windDirDeg": 38,
+     "windSpeedKts": 11.2,
+     "windGustKts": 13.3
+    },
+    {
+     "timestampUtc": "2026-12-26T08:51:06Z",
+     "temperatureC": -5.1,
+     "pressureQnhHpa": 985.5,
+     "pressureHpa": 975.9,
+     "windDirDeg": 33,
+     "windSpeedKts": 9.5,
+     "windGustKts": 10.2
+    },
+    {
+     "timestampUtc": "2026-12-26T08:21:00Z",
+     "temperatureC": -6.9,
+     "pressureQnhHpa": 984.9,
+     "pressureHpa": 975.3,
+     "windDirDeg": 26,
+     "windSpeedKts": 4.1,
+     "windGustKts": 4.7
+    },
+    {
+     "timestampUtc": "2026-12-26T07:50:55Z",
+     "temperatureC": -4.9,
+     "pressureQnhHpa": 984.4,
+     "pressureHpa": 974.8,
+     "windDirDeg": 26,
+     "windSpeedKts": 9.7,
+     "windGustKts": 11.2
+    },
+    {
+     "timestampUtc": "2026-12-26T07:20:51Z",
+     "temperatureC": -4.9,
+     "pressureQnhHpa": 984,
+     "pressureHpa": 974.4,
+     "windDirDeg": 43,
+     "windSpeedKts": 2.6,
+     "windGustKts": 3.4
+    },
+    {
+     "timestampUtc": "2026-12-26T06:50:45Z",
+     "temperatureC": -3.4,
+     "pressureQnhHpa": 983.7,
+     "pressureHpa": 974.1,
+     "windDirDeg": 43,
+     "windSpeedKts": 3.5,
+     "windGustKts": 5.7
+    },
+    {
+     "timestampUtc": "2026-12-26T06:20:38Z",
+     "temperatureC": -4.3,
+     "pressureQnhHpa": 983.6,
+     "pressureHpa": 974,
+     "windDirDeg": 15,
+     "windSpeedKts": 6.7,
+     "windGustKts": 7.2
+    },
+    {
+     "timestampUtc": "2026-12-26T05:50:33Z",
+     "temperatureC": -4.8,
+     "pressureQnhHpa": 983.7,
+     "pressureHpa": 974.1,
+     "windDirDeg": 12,
+     "windSpeedKts": 4.5,
+     "windGustKts": 5.1
+    },
+    {
+     "timestampUtc": "2026-12-26T05:20:29Z",
+     "temperatureC": -3.9,
+     "pressureQnhHpa": 983.6,
+     "pressureHpa": 974,
+     "windDirDeg": 37,
+     "windSpeedKts": 3.4,
+     "windGustKts": 3.8
+    },
+    {
+     "timestampUtc": "2026-12-26T04:50:24Z",
+     "temperatureC": -3.4,
+     "pressureQnhHpa": 983.7,
+     "pressureHpa": 974.1,
+     "windDirDeg": 31,
+     "windSpeedKts": 9,
+     "windGustKts": 10.4
+    }
+   ]
+  },
+  {
+   "name": "Hafrafell",
+   "shortName": "Hafrafell",
+   "description": "Fisfélag Reykjavíkur",
+   "lat": 64.13689,
+   "lon": -21.65369,
+   "altitudeM": 230,
+   "numCameras": 2,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:28:47Z",
+    "windSpeedKts": 12.2,
+    "windGustKts": 13.6,
+    "windMinKts": 10.9,
+    "windDirDeg": 85,
+    "temperatureC": -2.9,
+    "humidityPct": 94.2,
+    "pressureHpa": 958.6,
+    "dewpointC": -3.7
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/2026_12_25_16-23-26_861005070231037_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/t_img/2026_12_25_16-23-26_861005070231037_1.jpg",
+     "timestampUtc": "2026-12-25T16:23:00Z"
+    },
+    {
+     "id": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/2026_12_25_15-50-18_861005070231037_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/t_img/2026_12_25_15-50-18_861005070231037_2.jpg",
+     "timestampUtc": "2026-12-25T15:50:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/2026_12_25_16-23-26_861005070231037_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/t_img/2026_12_25_16-23-26_861005070231037_1.jpg",
+     "timestampUtc": "2026-12-25T16:23:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/2026_12_25_15-50-18_861005070231037_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/t_img/2026_12_25_15-50-18_861005070231037_2.jpg",
+     "timestampUtc": "2026-12-25T15:50:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/2026_12_25_15-17-48_861005070231037_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/t_img/2026_12_25_15-17-48_861005070231037_1.jpg",
+     "timestampUtc": "2026-12-25T15:17:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/2026_12_25_14-45-18_861005070231037_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/t_img/2026_12_25_14-45-18_861005070231037_2.jpg",
+     "timestampUtc": "2026-12-25T14:45:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/2026_12_25_14-12-54_861005070231037_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/t_img/2026_12_25_14-12-54_861005070231037_1.jpg",
+     "timestampUtc": "2026-12-25T14:12:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/2026_12_25_13-40-15_861005070231037_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/t_img/2026_12_25_13-40-15_861005070231037_2.jpg",
+     "timestampUtc": "2026-12-25T13:40:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/2026_12_25_13-07-50_861005070231037_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/t_img/2026_12_25_13-07-50_861005070231037_1.jpg",
+     "timestampUtc": "2026-12-25T13:07:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/2026_12_25_12-35-10_861005070231037_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/t_img/2026_12_25_12-35-10_861005070231037_2.jpg",
+     "timestampUtc": "2026-12-25T12:35:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/2026_12_25_12-02-45_861005070231037_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/t_img/2026_12_25_12-02-45_861005070231037_1.jpg",
+     "timestampUtc": "2026-12-25T12:02:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/2026_12_25_11-30-10_861005070231037_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/t_img/2026_12_25_11-30-10_861005070231037_2.jpg",
+     "timestampUtc": "2026-12-25T11:30:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/2026_12_25_10-57-41_861005070231037_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/t_img/2026_12_25_10-57-41_861005070231037_1.jpg",
+     "timestampUtc": "2026-12-25T10:57:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/2026_12_25_10-24-58_861005070231037_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070231037/2026/12/25/t_img/2026_12_25_10-24-58_861005070231037_2.jpg",
+     "timestampUtc": "2026-12-25T10:24:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:28:47Z",
+     "temperatureC": -2.9,
+     "pressureQnhHpa": 985.3,
+     "pressureHpa": 958.6,
+     "windDirDeg": 85,
+     "windSpeedKts": 12.2,
+     "windGustKts": 13.6
+    },
+    {
+     "timestampUtc": "2026-12-26T08:58:23Z",
+     "temperatureC": -2.6,
+     "pressureQnhHpa": 984.7,
+     "pressureHpa": 958,
+     "windDirDeg": 81,
+     "windSpeedKts": 11.1,
+     "windGustKts": 12.1
+    },
+    {
+     "timestampUtc": "2026-12-26T08:27:57Z",
+     "temperatureC": -2,
+     "pressureQnhHpa": 984.2,
+     "pressureHpa": 957.5,
+     "windDirDeg": 69,
+     "windSpeedKts": 6.5,
+     "windGustKts": 7.4
+    },
+    {
+     "timestampUtc": "2026-12-26T07:57:32Z",
+     "temperatureC": -1.1,
+     "pressureQnhHpa": 983.8,
+     "pressureHpa": 957.1,
+     "windDirDeg": 79,
+     "windSpeedKts": 3.9,
+     "windGustKts": 4.3
+    },
+    {
+     "timestampUtc": "2026-12-26T07:27:08Z",
+     "temperatureC": -1.3,
+     "pressureQnhHpa": 983.4,
+     "pressureHpa": 956.7,
+     "windDirDeg": 38,
+     "windSpeedKts": 3,
+     "windGustKts": 3.7
+    },
+    {
+     "timestampUtc": "2026-12-26T06:56:42Z",
+     "temperatureC": -1.2,
+     "pressureQnhHpa": 983,
+     "pressureHpa": 956.3,
+     "windDirDeg": 86,
+     "windSpeedKts": 8.8,
+     "windGustKts": 9.6
+    },
+    {
+     "timestampUtc": "2026-12-26T06:26:17Z",
+     "temperatureC": -1.5,
+     "pressureQnhHpa": 982.7,
+     "pressureHpa": 956,
+     "windDirDeg": 88,
+     "windSpeedKts": 12.3,
+     "windGustKts": 13.3
+    },
+    {
+     "timestampUtc": "2026-12-26T05:55:50Z",
+     "temperatureC": -1.5,
+     "pressureQnhHpa": 982.6,
+     "pressureHpa": 955.9,
+     "windDirDeg": 86,
+     "windSpeedKts": 12,
+     "windGustKts": 12.7
+    },
+    {
+     "timestampUtc": "2026-12-26T05:25:25Z",
+     "temperatureC": -1.2,
+     "pressureQnhHpa": 982.3,
+     "pressureHpa": 955.7,
+     "windDirDeg": 86,
+     "windSpeedKts": 14.5,
+     "windGustKts": 15.6
+    },
+    {
+     "timestampUtc": "2026-12-26T04:54:59Z",
+     "temperatureC": -1.5,
+     "pressureQnhHpa": 982.1,
+     "pressureHpa": 955.5,
+     "windDirDeg": 88,
+     "windSpeedKts": 15.2,
+     "windGustKts": 17.1
+    }
+   ]
+  },
+  {
+   "name": "Heiði",
+   "shortName": "BI43",
+   "description": "Fisfélag Reykjavíkur",
+   "lat": 64.11278,
+   "lon": -21.70382,
+   "altitudeM": 138,
+   "numCameras": 2,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:40:16Z",
+    "windSpeedKts": 1.8,
+    "windGustKts": 2.9,
+    "windMinKts": 0.8,
+    "windDirDeg": 195,
+    "temperatureC": -3.1,
+    "humidityPct": 81.6,
+    "pressureHpa": 970.4,
+    "dewpointC": -5.8
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/2026_12_25_15-32-20_860537066115965_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/t_img/2026_12_25_15-32-20_860537066115965_1.jpg",
+     "timestampUtc": "2026-12-25T15:32:00Z"
+    },
+    {
+     "id": 2,
+     "photoUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/2026_12_25_14-59-40_860537066115965_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/t_img/2026_12_25_14-59-40_860537066115965_2.jpg",
+     "timestampUtc": "2026-12-25T14:59:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/2026_12_25_15-32-20_860537066115965_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/t_img/2026_12_25_15-32-20_860537066115965_1.jpg",
+     "timestampUtc": "2026-12-25T15:32:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/2026_12_25_14-59-40_860537066115965_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/t_img/2026_12_25_14-59-40_860537066115965_2.jpg",
+     "timestampUtc": "2026-12-25T14:59:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/2026_12_25_14-27-12_860537066115965_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/t_img/2026_12_25_14-27-12_860537066115965_1.jpg",
+     "timestampUtc": "2026-12-25T14:27:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/2026_12_25_13-54-06_860537066115965_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/t_img/2026_12_25_13-54-06_860537066115965_2.jpg",
+     "timestampUtc": "2026-12-25T13:54:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/2026_12_25_13-21-11_860537066115965_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/t_img/2026_12_25_13-21-11_860537066115965_1.jpg",
+     "timestampUtc": "2026-12-25T13:21:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/2026_12_25_12-48-07_860537066115965_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/t_img/2026_12_25_12-48-07_860537066115965_2.jpg",
+     "timestampUtc": "2026-12-25T12:48:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/2026_12_25_12-15-16_860537066115965_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/t_img/2026_12_25_12-15-16_860537066115965_1.jpg",
+     "timestampUtc": "2026-12-25T12:15:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/2026_12_25_11-42-14_860537066115965_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/t_img/2026_12_25_11-42-14_860537066115965_2.jpg",
+     "timestampUtc": "2026-12-25T11:42:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/2026_12_25_11-09-29_860537066115965_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066115965/2026/12/25/t_img/2026_12_25_11-09-29_860537066115965_1.jpg",
+     "timestampUtc": "2026-12-25T11:09:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:40:16Z",
+     "temperatureC": -3.1,
+     "pressureQnhHpa": 986.5,
+     "pressureHpa": 970.4,
+     "windDirDeg": 195,
+     "windSpeedKts": 1.8,
+     "windGustKts": 2.9
+    },
+    {
+     "timestampUtc": "2026-12-26T09:09:43Z",
+     "temperatureC": -3.2,
+     "pressureQnhHpa": 985.9,
+     "pressureHpa": 969.8,
+     "windDirDeg": 66,
+     "windSpeedKts": 0.9,
+     "windGustKts": 1
+    },
+    {
+     "timestampUtc": "2026-12-26T08:39:18Z",
+     "temperatureC": -3.6,
+     "pressureQnhHpa": 985.3,
+     "pressureHpa": 969.2,
+     "windDirDeg": 276,
+     "windSpeedKts": 0.9,
+     "windGustKts": 1.2
+    },
+    {
+     "timestampUtc": "2026-12-26T08:08:46Z",
+     "temperatureC": -3.7,
+     "pressureQnhHpa": 984.7,
+     "pressureHpa": 968.6,
+     "windDirDeg": 171,
+     "windSpeedKts": 4,
+     "windGustKts": 4.9
+    },
+    {
+     "timestampUtc": "2026-12-26T07:38:22Z",
+     "temperatureC": -3.6,
+     "pressureQnhHpa": 984.4,
+     "pressureHpa": 968.3,
+     "windDirDeg": 178,
+     "windSpeedKts": 4.6,
+     "windGustKts": 4.9
+    },
+    {
+     "timestampUtc": "2026-12-26T07:07:51Z",
+     "temperatureC": -3.1,
+     "pressureQnhHpa": 984.1,
+     "pressureHpa": 968,
+     "windDirDeg": 177,
+     "windSpeedKts": 1.4,
+     "windGustKts": 3.3
+    },
+    {
+     "timestampUtc": "2026-12-26T06:37:18Z",
+     "temperatureC": -1.2,
+     "pressureQnhHpa": 983.8,
+     "pressureHpa": 967.7,
+     "windDirDeg": 183,
+     "windSpeedKts": 3.4,
+     "windGustKts": 6.8
+    },
+    {
+     "timestampUtc": "2026-12-26T06:06:50Z",
+     "temperatureC": -2.8,
+     "pressureQnhHpa": 983.6,
+     "pressureHpa": 967.5,
+     "windDirDeg": 79,
+     "windSpeedKts": 1.1,
+     "windGustKts": 1.5
+    },
+    {
+     "timestampUtc": "2026-12-26T05:36:17Z",
+     "temperatureC": -1.9,
+     "pressureQnhHpa": 983.5,
+     "pressureHpa": 967.4,
+     "windDirDeg": 60,
+     "windSpeedKts": 1.4,
+     "windGustKts": 2.1
+    },
+    {
+     "timestampUtc": "2026-12-26T05:05:53Z",
+     "temperatureC": -1.8,
+     "pressureQnhHpa": 983.4,
+     "pressureHpa": 967.3,
+     "windDirDeg": 69,
+     "windSpeedKts": 1.1,
+     "windGustKts": 1.6
+    }
+   ]
+  },
+  {
+   "name": "Helluflugvöllur",
+   "shortName": "BIHL",
+   "description": "Helluflugvöllur BIHL",
+   "lat": 63.836559,
+   "lon": -20.372315,
+   "altitudeM": 40,
+   "numCameras": 1,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:23:03Z",
+    "windSpeedKts": 7.2,
+    "windGustKts": 9.6,
+    "windMinKts": 5.2,
+    "windDirDeg": 13,
+    "temperatureC": -3.3,
+    "humidityPct": 84.1,
+    "pressureHpa": 980.8,
+    "dewpointC": -5.6
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/2026_12_25_16-17-04_861123058873066_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/t_img/2026_12_25_16-17-04_861123058873066_1.jpg",
+     "timestampUtc": "2026-12-25T16:17:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/2026_12_25_16-17-04_861123058873066_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/t_img/2026_12_25_16-17-04_861123058873066_1.jpg",
+     "timestampUtc": "2026-12-25T16:17:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/2026_12_25_15-43-56_861123058873066_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/t_img/2026_12_25_15-43-56_861123058873066_1.jpg",
+     "timestampUtc": "2026-12-25T15:43:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/2026_12_25_15-11-13_861123058873066_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/t_img/2026_12_25_15-11-13_861123058873066_1.jpg",
+     "timestampUtc": "2026-12-25T15:11:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/2026_12_25_14-38-31_861123058873066_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/t_img/2026_12_25_14-38-31_861123058873066_1.jpg",
+     "timestampUtc": "2026-12-25T14:38:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/2026_12_25_14-05-45_861123058873066_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/t_img/2026_12_25_14-05-45_861123058873066_1.jpg",
+     "timestampUtc": "2026-12-25T14:05:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/2026_12_25_13-33-07_861123058873066_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/t_img/2026_12_25_13-33-07_861123058873066_1.jpg",
+     "timestampUtc": "2026-12-25T13:33:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/2026_12_25_13-00-29_861123058873066_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/t_img/2026_12_25_13-00-29_861123058873066_1.jpg",
+     "timestampUtc": "2026-12-25T13:00:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/2026_12_25_12-27-48_861123058873066_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/t_img/2026_12_25_12-27-48_861123058873066_1.jpg",
+     "timestampUtc": "2026-12-25T12:27:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/2026_12_25_11-55-08_861123058873066_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/t_img/2026_12_25_11-55-08_861123058873066_1.jpg",
+     "timestampUtc": "2026-12-25T11:55:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/2026_12_25_11-22-24_861123058873066_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/t_img/2026_12_25_11-22-24_861123058873066_1.jpg",
+     "timestampUtc": "2026-12-25T11:22:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/2026_12_25_10-49-46_861123058873066_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/t_img/2026_12_25_10-49-46_861123058873066_1.jpg",
+     "timestampUtc": "2026-12-25T10:49:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/2026_12_25_10-17-10_861123058873066_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873066/2026/12/25/t_img/2026_12_25_10-17-10_861123058873066_1.jpg",
+     "timestampUtc": "2026-12-25T10:17:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:23:03Z",
+     "temperatureC": -3.3,
+     "pressureQnhHpa": 985.5,
+     "pressureHpa": 980.8,
+     "windDirDeg": 13,
+     "windSpeedKts": 7.2,
+     "windGustKts": 9.6
+    },
+    {
+     "timestampUtc": "2026-12-26T08:52:36Z",
+     "temperatureC": -3.5,
+     "pressureQnhHpa": 984.4,
+     "pressureHpa": 979.7,
+     "windDirDeg": 9,
+     "windSpeedKts": 7.5,
+     "windGustKts": 9.5
+    },
+    {
+     "timestampUtc": "2026-12-26T08:22:08Z",
+     "temperatureC": -3.1,
+     "pressureQnhHpa": 984.1,
+     "pressureHpa": 979.4,
+     "windDirDeg": 34,
+     "windSpeedKts": 9.1,
+     "windGustKts": 11
+    },
+    {
+     "timestampUtc": "2026-12-26T07:51:41Z",
+     "temperatureC": -3.9,
+     "pressureQnhHpa": 984,
+     "pressureHpa": 979.3,
+     "windDirDeg": 26,
+     "windSpeedKts": 7.6,
+     "windGustKts": 8.8
+    },
+    {
+     "timestampUtc": "2026-12-26T07:21:15Z",
+     "temperatureC": -4.2,
+     "pressureQnhHpa": 983.5,
+     "pressureHpa": 978.8,
+     "windDirDeg": 38,
+     "windSpeedKts": 7.2,
+     "windGustKts": 9
+    },
+    {
+     "timestampUtc": "2026-12-26T06:50:49Z",
+     "temperatureC": -4.6,
+     "pressureQnhHpa": 983.5,
+     "pressureHpa": 978.8,
+     "windDirDeg": 39,
+     "windSpeedKts": 8.7,
+     "windGustKts": 10
+    },
+    {
+     "timestampUtc": "2026-12-26T06:20:23Z",
+     "temperatureC": -4.6,
+     "pressureQnhHpa": 983.5,
+     "pressureHpa": 978.8,
+     "windDirDeg": 38,
+     "windSpeedKts": 8,
+     "windGustKts": 9.6
+    },
+    {
+     "timestampUtc": "2026-12-26T05:50:00Z",
+     "temperatureC": -4.3,
+     "pressureQnhHpa": 983.2,
+     "pressureHpa": 978.5,
+     "windDirDeg": 42,
+     "windSpeedKts": 8.8,
+     "windGustKts": 11.1
+    },
+    {
+     "timestampUtc": "2026-12-26T05:19:35Z",
+     "temperatureC": -3.3,
+     "pressureQnhHpa": 983.1,
+     "pressureHpa": 978.4,
+     "windDirDeg": 49,
+     "windSpeedKts": 11.4,
+     "windGustKts": 13.7
+    },
+    {
+     "timestampUtc": "2026-12-26T04:49:09Z",
+     "temperatureC": -2.6,
+     "pressureQnhHpa": 983.2,
+     "pressureHpa": 978.5,
+     "windDirDeg": 56,
+     "windSpeedKts": 8.9,
+     "windGustKts": 10.4
+    }
+   ]
+  },
+  {
+   "name": "Herdísarvík",
+   "shortName": "HDV",
+   "description": "Fisfélag Reykjavíkur",
+   "lat": 63.87682,
+   "lon": -21.74476,
+   "altitudeM": 220,
+   "numCameras": 2,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:37:48Z",
+    "windSpeedKts": 24.9,
+    "windGustKts": 26.4,
+    "windMinKts": 22.6,
+    "windDirDeg": 24,
+    "temperatureC": -2.7,
+    "humidityPct": 72.3,
+    "pressureHpa": 969.1,
+    "dewpointC": -7
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/2026_12_25_16-11-46_861005070229627_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/t_img/2026_12_25_16-11-46_861005070229627_1.jpg",
+     "timestampUtc": "2026-12-25T16:11:00Z"
+    },
+    {
+     "id": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/2026_12_25_15-38-52_861005070229627_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/t_img/2026_12_25_15-38-52_861005070229627_2.jpg",
+     "timestampUtc": "2026-12-25T15:38:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/2026_12_25_16-11-46_861005070229627_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/t_img/2026_12_25_16-11-46_861005070229627_1.jpg",
+     "timestampUtc": "2026-12-25T16:11:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/2026_12_25_15-38-52_861005070229627_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/t_img/2026_12_25_15-38-52_861005070229627_2.jpg",
+     "timestampUtc": "2026-12-25T15:38:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/2026_12_25_15-06-13_861005070229627_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/t_img/2026_12_25_15-06-13_861005070229627_1.jpg",
+     "timestampUtc": "2026-12-25T15:06:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/2026_12_25_14-33-32_861005070229627_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/t_img/2026_12_25_14-33-32_861005070229627_2.jpg",
+     "timestampUtc": "2026-12-25T14:33:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/2026_12_25_14-01-02_861005070229627_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/t_img/2026_12_25_14-01-02_861005070229627_1.jpg",
+     "timestampUtc": "2026-12-25T14:01:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/2026_12_25_13-28-30_861005070229627_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/t_img/2026_12_25_13-28-30_861005070229627_2.jpg",
+     "timestampUtc": "2026-12-25T13:28:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/2026_12_25_12-55-56_861005070229627_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/t_img/2026_12_25_12-55-56_861005070229627_1.jpg",
+     "timestampUtc": "2026-12-25T12:55:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/2026_12_25_12-23-14_861005070229627_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/t_img/2026_12_25_12-23-14_861005070229627_2.jpg",
+     "timestampUtc": "2026-12-25T12:23:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/2026_12_25_11-50-31_861005070229627_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/t_img/2026_12_25_11-50-31_861005070229627_1.jpg",
+     "timestampUtc": "2026-12-25T11:50:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/2026_12_25_11-17-48_861005070229627_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/t_img/2026_12_25_11-17-48_861005070229627_2.jpg",
+     "timestampUtc": "2026-12-25T11:17:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/2026_12_25_10-45-13_861005070229627_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229627/2026/12/25/t_img/2026_12_25_10-45-13_861005070229627_1.jpg",
+     "timestampUtc": "2026-12-25T10:45:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:37:48Z",
+     "temperatureC": -2.7,
+     "pressureQnhHpa": 994.9,
+     "pressureHpa": 969.1,
+     "windDirDeg": 24,
+     "windSpeedKts": 24.9,
+     "windGustKts": 26.4
+    },
+    {
+     "timestampUtc": "2026-12-26T09:07:25Z",
+     "temperatureC": -2.3,
+     "pressureQnhHpa": 994,
+     "pressureHpa": 968.3,
+     "windDirDeg": 28,
+     "windSpeedKts": 23.2,
+     "windGustKts": 24.3
+    },
+    {
+     "timestampUtc": "2026-12-26T08:37:01Z",
+     "temperatureC": -2.9,
+     "pressureQnhHpa": 994,
+     "pressureHpa": 968.3,
+     "windDirDeg": 27,
+     "windSpeedKts": 17.3,
+     "windGustKts": 18.3
+    },
+    {
+     "timestampUtc": "2026-12-26T08:06:24Z",
+     "temperatureC": -4,
+     "pressureQnhHpa": 993.3,
+     "pressureHpa": 967.6,
+     "windDirDeg": 29,
+     "windSpeedKts": 18.5,
+     "windGustKts": 19.2
+    },
+    {
+     "timestampUtc": "2026-12-26T07:35:58Z",
+     "temperatureC": -3.5,
+     "pressureQnhHpa": 992.7,
+     "pressureHpa": 967,
+     "windDirDeg": 36,
+     "windSpeedKts": 17.2,
+     "windGustKts": 18.5
+    },
+    {
+     "timestampUtc": "2026-12-26T07:05:34Z",
+     "temperatureC": -3.3,
+     "pressureQnhHpa": 992.4,
+     "pressureHpa": 966.7,
+     "windDirDeg": 40,
+     "windSpeedKts": 16.1,
+     "windGustKts": 17.1
+    },
+    {
+     "timestampUtc": "2026-12-26T06:35:11Z",
+     "temperatureC": -2.8,
+     "pressureQnhHpa": 992,
+     "pressureHpa": 966.3,
+     "windDirDeg": 41,
+     "windSpeedKts": 17,
+     "windGustKts": 17.5
+    },
+    {
+     "timestampUtc": "2026-12-26T06:04:45Z",
+     "temperatureC": -2.4,
+     "pressureQnhHpa": 991.6,
+     "pressureHpa": 965.9,
+     "windDirDeg": 45,
+     "windSpeedKts": 19.9,
+     "windGustKts": 23.1
+    },
+    {
+     "timestampUtc": "2026-12-26T05:34:21Z",
+     "temperatureC": -2.3,
+     "pressureQnhHpa": 991.4,
+     "pressureHpa": 965.7,
+     "windDirDeg": 70,
+     "windSpeedKts": 13.6,
+     "windGustKts": 14.9
+    },
+    {
+     "timestampUtc": "2026-12-26T05:03:55Z",
+     "temperatureC": -2,
+     "pressureQnhHpa": 991.3,
+     "pressureHpa": 965.6,
+     "windDirDeg": 40,
+     "windSpeedKts": 21.1,
+     "windGustKts": 22.3
+    }
+   ]
+  },
+  {
+   "name": "Húsafell",
+   "shortName": "BIHZ",
+   "description": "Húsafell BIHZ",
+   "lat": 64.699881,
+   "lon": -20.893181,
+   "altitudeM": 117,
+   "numCameras": 1,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:29:31Z",
+    "windSpeedKts": 3.1,
+    "windGustKts": 3.9,
+    "windMinKts": 2,
+    "windDirDeg": 131,
+    "temperatureC": -1.3,
+    "humidityPct": 74.8,
+    "pressureHpa": 976.2,
+    "dewpointC": -5.2
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/2026_12_25_16-13-25_861123058873157_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/t_img/2026_12_25_16-13-25_861123058873157_1.jpg",
+     "timestampUtc": "2026-12-25T16:13:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/2026_12_25_16-13-25_861123058873157_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/t_img/2026_12_25_16-13-25_861123058873157_1.jpg",
+     "timestampUtc": "2026-12-25T16:13:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/2026_12_25_15-39-48_861123058873157_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/t_img/2026_12_25_15-39-48_861123058873157_1.jpg",
+     "timestampUtc": "2026-12-25T15:39:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/2026_12_25_15-07-13_861123058873157_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/t_img/2026_12_25_15-07-13_861123058873157_1.jpg",
+     "timestampUtc": "2026-12-25T15:07:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/2026_12_25_14-34-44_861123058873157_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/t_img/2026_12_25_14-34-44_861123058873157_1.jpg",
+     "timestampUtc": "2026-12-25T14:34:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/2026_12_25_14-02-18_861123058873157_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/t_img/2026_12_25_14-02-18_861123058873157_1.jpg",
+     "timestampUtc": "2026-12-25T14:02:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/2026_12_25_13-29-51_861123058873157_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/t_img/2026_12_25_13-29-51_861123058873157_1.jpg",
+     "timestampUtc": "2026-12-25T13:29:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/2026_12_25_12-57-24_861123058873157_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/t_img/2026_12_25_12-57-24_861123058873157_1.jpg",
+     "timestampUtc": "2026-12-25T12:57:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/2026_12_25_12-24-57_861123058873157_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/t_img/2026_12_25_12-24-57_861123058873157_1.jpg",
+     "timestampUtc": "2026-12-25T12:24:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/2026_12_25_11-52-30_861123058873157_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/t_img/2026_12_25_11-52-30_861123058873157_1.jpg",
+     "timestampUtc": "2026-12-25T11:52:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/2026_12_25_11-20-04_861123058873157_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/t_img/2026_12_25_11-20-04_861123058873157_1.jpg",
+     "timestampUtc": "2026-12-25T11:20:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/2026_12_25_10-47-34_861123058873157_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058873157/2026/12/25/t_img/2026_12_25_10-47-34_861123058873157_1.jpg",
+     "timestampUtc": "2026-12-25T10:47:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:29:31Z",
+     "temperatureC": -1.3,
+     "pressureQnhHpa": 989.9,
+     "pressureHpa": 976.2,
+     "windDirDeg": 131,
+     "windSpeedKts": 3.1,
+     "windGustKts": 3.9
+    },
+    {
+     "timestampUtc": "2026-12-26T08:59:06Z",
+     "temperatureC": -1.2,
+     "pressureQnhHpa": 989.1,
+     "pressureHpa": 975.4,
+     "windDirDeg": 47,
+     "windSpeedKts": 9,
+     "windGustKts": 12.8
+    },
+    {
+     "timestampUtc": "2026-12-26T08:28:39Z",
+     "temperatureC": -1.4,
+     "pressureQnhHpa": 988.7,
+     "pressureHpa": 975,
+     "windDirDeg": 58,
+     "windSpeedKts": 4.3,
+     "windGustKts": 6.3
+    },
+    {
+     "timestampUtc": "2026-12-26T07:58:11Z",
+     "temperatureC": -2.3,
+     "pressureQnhHpa": 987.9,
+     "pressureHpa": 974.2,
+     "windDirDeg": 110,
+     "windSpeedKts": 5.9,
+     "windGustKts": 7.9
+    },
+    {
+     "timestampUtc": "2026-12-26T07:27:46Z",
+     "temperatureC": -2.8,
+     "pressureQnhHpa": 987.3,
+     "pressureHpa": 973.6,
+     "windDirDeg": 119,
+     "windSpeedKts": 3.2,
+     "windGustKts": 5
+    },
+    {
+     "timestampUtc": "2026-12-26T06:57:22Z",
+     "temperatureC": -2.9,
+     "pressureQnhHpa": 987.1,
+     "pressureHpa": 973.4,
+     "windDirDeg": 92,
+     "windSpeedKts": 1.3,
+     "windGustKts": 3.1
+    },
+    {
+     "timestampUtc": "2026-12-26T06:26:57Z",
+     "temperatureC": -2.6,
+     "pressureQnhHpa": 986.4,
+     "pressureHpa": 972.7,
+     "windDirDeg": 269,
+     "windSpeedKts": 1.3,
+     "windGustKts": 2
+    },
+    {
+     "timestampUtc": "2026-12-26T05:56:32Z",
+     "temperatureC": -3.6,
+     "pressureQnhHpa": 986.2,
+     "pressureHpa": 972.5,
+     "windDirDeg": 141,
+     "windSpeedKts": 4.2,
+     "windGustKts": 4.8
+    },
+    {
+     "timestampUtc": "2026-12-26T05:26:08Z",
+     "temperatureC": -2.9,
+     "pressureQnhHpa": 985.6,
+     "pressureHpa": 971.9,
+     "windDirDeg": 262,
+     "windSpeedKts": 1.4,
+     "windGustKts": 2.1
+    },
+    {
+     "timestampUtc": "2026-12-26T04:55:41Z",
+     "temperatureC": -2.4,
+     "pressureQnhHpa": 985.8,
+     "pressureHpa": 972.1,
+     "windDirDeg": 165,
+     "windSpeedKts": 0.8,
+     "windGustKts": 1.2
+    }
+   ]
+  },
+  {
+   "name": "Kambar",
+   "shortName": "Kambar",
+   "description": "Fisfélag Reykjavíkur",
+   "lat": 64.002558,
+   "lon": -21.249635,
+   "altitudeM": 253,
+   "numCameras": 2,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:26:14Z",
+    "windSpeedKts": 12.7,
+    "windGustKts": 14,
+    "windMinKts": 12,
+    "windDirDeg": 37,
+    "temperatureC": -4.6,
+    "humidityPct": 97.8,
+    "pressureHpa": 950.6,
+    "dewpointC": -4.9
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/2026_12_25_16-34-26_861005070229163_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/t_img/2026_12_25_16-34-26_861005070229163_1.jpg",
+     "timestampUtc": "2026-12-25T16:34:00Z"
+    },
+    {
+     "id": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/2026_12_25_16-01-18_861005070229163_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/t_img/2026_12_25_16-01-18_861005070229163_2.jpg",
+     "timestampUtc": "2026-12-25T16:01:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/2026_12_25_16-34-26_861005070229163_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/t_img/2026_12_25_16-34-26_861005070229163_1.jpg",
+     "timestampUtc": "2026-12-25T16:34:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/2026_12_25_16-01-18_861005070229163_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/t_img/2026_12_25_16-01-18_861005070229163_2.jpg",
+     "timestampUtc": "2026-12-25T16:01:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/2026_12_25_15-28-57_861005070229163_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/t_img/2026_12_25_15-28-57_861005070229163_1.jpg",
+     "timestampUtc": "2026-12-25T15:28:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/2026_12_25_14-56-31_861005070229163_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/t_img/2026_12_25_14-56-31_861005070229163_2.jpg",
+     "timestampUtc": "2026-12-25T14:56:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/2026_12_25_14-24-09_861005070229163_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/t_img/2026_12_25_14-24-09_861005070229163_1.jpg",
+     "timestampUtc": "2026-12-25T14:24:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/2026_12_25_13-51-47_861005070229163_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/t_img/2026_12_25_13-51-47_861005070229163_2.jpg",
+     "timestampUtc": "2026-12-25T13:51:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/2026_12_25_13-19-26_861005070229163_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/t_img/2026_12_25_13-19-26_861005070229163_1.jpg",
+     "timestampUtc": "2026-12-25T13:19:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/2026_12_25_12-47-04_861005070229163_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/t_img/2026_12_25_12-47-04_861005070229163_2.jpg",
+     "timestampUtc": "2026-12-25T12:47:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/2026_12_25_12-14-46_861005070229163_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/t_img/2026_12_25_12-14-46_861005070229163_1.jpg",
+     "timestampUtc": "2026-12-25T12:14:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/2026_12_25_11-42-28_861005070229163_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/t_img/2026_12_25_11-42-28_861005070229163_2.jpg",
+     "timestampUtc": "2026-12-25T11:42:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/2026_12_25_11-10-09_861005070229163_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229163/2026/12/25/t_img/2026_12_25_11-10-09_861005070229163_1.jpg",
+     "timestampUtc": "2026-12-25T11:10:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:26:14Z",
+     "temperatureC": -4.6,
+     "pressureQnhHpa": 979.8,
+     "pressureHpa": 950.6,
+     "windDirDeg": 37,
+     "windSpeedKts": 12.7,
+     "windGustKts": 14
+    },
+    {
+     "timestampUtc": "2026-12-26T08:55:57Z",
+     "temperatureC": -4.6,
+     "pressureQnhHpa": 978.9,
+     "pressureHpa": 949.7,
+     "windDirDeg": 37,
+     "windSpeedKts": 15.7,
+     "windGustKts": 16.6
+    },
+    {
+     "timestampUtc": "2026-12-26T08:25:37Z",
+     "temperatureC": -2.7,
+     "pressureQnhHpa": 978.4,
+     "pressureHpa": 949.2,
+     "windDirDeg": 41,
+     "windSpeedKts": 14.9,
+     "windGustKts": 15.6
+    },
+    {
+     "timestampUtc": "2026-12-26T07:55:17Z",
+     "temperatureC": -3.4,
+     "pressureQnhHpa": 977.6,
+     "pressureHpa": 948.4,
+     "windDirDeg": 48,
+     "windSpeedKts": 15.5,
+     "windGustKts": 16.4
+    },
+    {
+     "timestampUtc": "2026-12-26T07:24:55Z",
+     "temperatureC": -2.8,
+     "pressureQnhHpa": 977.4,
+     "pressureHpa": 948.2,
+     "windDirDeg": 68,
+     "windSpeedKts": 13.6,
+     "windGustKts": 14.7
+    },
+    {
+     "timestampUtc": "2026-12-26T06:54:35Z",
+     "temperatureC": -2.9,
+     "pressureQnhHpa": 977.1,
+     "pressureHpa": 947.9,
+     "windDirDeg": 60,
+     "windSpeedKts": 11.7,
+     "windGustKts": 12.5
+    },
+    {
+     "timestampUtc": "2026-12-26T06:24:15Z",
+     "temperatureC": -3.1,
+     "pressureQnhHpa": 976.8,
+     "pressureHpa": 947.7,
+     "windDirDeg": 70,
+     "windSpeedKts": 12.4,
+     "windGustKts": 13.2
+    },
+    {
+     "timestampUtc": "2026-12-26T05:53:59Z",
+     "temperatureC": -3.1,
+     "pressureQnhHpa": 976.6,
+     "pressureHpa": 947.5,
+     "windDirDeg": 46,
+     "windSpeedKts": 9.7,
+     "windGustKts": 13.9
+    },
+    {
+     "timestampUtc": "2026-12-26T05:23:38Z",
+     "temperatureC": -2.4,
+     "pressureQnhHpa": 976.6,
+     "pressureHpa": 947.5,
+     "windDirDeg": 120,
+     "windSpeedKts": 16.6,
+     "windGustKts": 20
+    },
+    {
+     "timestampUtc": "2026-12-26T04:53:17Z",
+     "temperatureC": -3.1,
+     "pressureQnhHpa": 976.5,
+     "pressureHpa": 947.4,
+     "windDirDeg": 107,
+     "windSpeedKts": 13.1,
+     "windGustKts": 13.7
+    }
+   ]
+  },
+  {
+   "name": "Melgerðismelar",
+   "shortName": "BIMM",
+   "description": "Melgerðismelar BIMM",
+   "lat": 65.483476,
+   "lon": -18.16879,
+   "altitudeM": 11,
+   "numCameras": 1,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:42:34Z",
+    "windSpeedKts": 3,
+    "windGustKts": 3.4,
+    "windMinKts": 2.2,
+    "windDirDeg": 5,
+    "temperatureC": -0.8,
+    "humidityPct": 79.5,
+    "pressureHpa": 985.1,
+    "dewpointC": -3.9
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/2026_12_25_15-55-21_861123059152049_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/t_img/2026_12_25_15-55-21_861123059152049_1.jpg",
+     "timestampUtc": "2026-12-25T15:55:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/2026_12_25_15-55-21_861123059152049_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/t_img/2026_12_25_15-55-21_861123059152049_1.jpg",
+     "timestampUtc": "2026-12-25T15:55:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/2026_12_25_15-22-02_861123059152049_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/t_img/2026_12_25_15-22-02_861123059152049_1.jpg",
+     "timestampUtc": "2026-12-25T15:22:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/2026_12_25_14-48-51_861123059152049_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/t_img/2026_12_25_14-48-51_861123059152049_1.jpg",
+     "timestampUtc": "2026-12-25T14:48:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/2026_12_25_14-15-36_861123059152049_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/t_img/2026_12_25_14-15-36_861123059152049_1.jpg",
+     "timestampUtc": "2026-12-25T14:15:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/2026_12_25_13-42-23_861123059152049_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/t_img/2026_12_25_13-42-23_861123059152049_1.jpg",
+     "timestampUtc": "2026-12-25T13:42:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/2026_12_25_13-09-12_861123059152049_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/t_img/2026_12_25_13-09-12_861123059152049_1.jpg",
+     "timestampUtc": "2026-12-25T13:09:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/2026_12_25_12-35-59_861123059152049_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/t_img/2026_12_25_12-35-59_861123059152049_1.jpg",
+     "timestampUtc": "2026-12-25T12:35:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/2026_12_25_12-02-48_861123059152049_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/t_img/2026_12_25_12-02-48_861123059152049_1.jpg",
+     "timestampUtc": "2026-12-25T12:02:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/2026_12_25_11-30-04_861123059152049_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/t_img/2026_12_25_11-30-04_861123059152049_1.jpg",
+     "timestampUtc": "2026-12-25T11:30:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/2026_12_25_10-57-12_861123059152049_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/t_img/2026_12_25_10-57-12_861123059152049_1.jpg",
+     "timestampUtc": "2026-12-25T10:57:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/2026_12_25_10-24-21_861123059152049_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059152049/2026/12/25/t_img/2026_12_25_10-24-21_861123059152049_1.jpg",
+     "timestampUtc": "2026-12-25T10:24:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:42:34Z",
+     "temperatureC": -0.8,
+     "pressureQnhHpa": 986.4,
+     "pressureHpa": 985.1,
+     "windDirDeg": 5,
+     "windSpeedKts": 3,
+     "windGustKts": 3.4
+    },
+    {
+     "timestampUtc": "2026-12-26T09:12:09Z",
+     "temperatureC": -0.6,
+     "pressureQnhHpa": 985.8,
+     "pressureHpa": 984.5,
+     "windDirDeg": 41,
+     "windSpeedKts": 9,
+     "windGustKts": 10.8
+    },
+    {
+     "timestampUtc": "2026-12-26T08:41:43Z",
+     "temperatureC": -0.8,
+     "pressureQnhHpa": 985.3,
+     "pressureHpa": 984,
+     "windDirDeg": 36,
+     "windSpeedKts": 6.1,
+     "windGustKts": 9.2
+    },
+    {
+     "timestampUtc": "2026-12-26T08:11:17Z",
+     "temperatureC": -0.8,
+     "pressureQnhHpa": 984.9,
+     "pressureHpa": 983.6,
+     "windDirDeg": 44,
+     "windSpeedKts": 7.9,
+     "windGustKts": 9.5
+    },
+    {
+     "timestampUtc": "2026-12-26T07:40:51Z",
+     "temperatureC": -1.1,
+     "pressureQnhHpa": 984.7,
+     "pressureHpa": 983.4,
+     "windDirDeg": 43,
+     "windSpeedKts": 2.7,
+     "windGustKts": 3.6
+    },
+    {
+     "timestampUtc": "2026-12-26T07:10:26Z",
+     "temperatureC": -0.9,
+     "pressureQnhHpa": 984.4,
+     "pressureHpa": 983.1,
+     "windDirDeg": 357,
+     "windSpeedKts": 2.7,
+     "windGustKts": 3.5
+    },
+    {
+     "timestampUtc": "2026-12-26T06:39:58Z",
+     "temperatureC": -1.1,
+     "pressureQnhHpa": 984.2,
+     "pressureHpa": 982.9,
+     "windDirDeg": 311,
+     "windSpeedKts": 1.7,
+     "windGustKts": 2
+    },
+    {
+     "timestampUtc": "2026-12-26T06:09:33Z",
+     "temperatureC": -1.3,
+     "pressureQnhHpa": 983.9,
+     "pressureHpa": 982.6,
+     "windDirDeg": 18,
+     "windSpeedKts": 1.6,
+     "windGustKts": 1.8
+    },
+    {
+     "timestampUtc": "2026-12-26T05:39:05Z",
+     "temperatureC": -1,
+     "pressureQnhHpa": 983.8,
+     "pressureHpa": 982.5,
+     "windDirDeg": 28,
+     "windSpeedKts": 1.8,
+     "windGustKts": 2.2
+    },
+    {
+     "timestampUtc": "2026-12-26T05:08:40Z",
+     "temperatureC": -1.1,
+     "pressureQnhHpa": 983.8,
+     "pressureHpa": 982.5,
+     "windDirDeg": 308,
+     "windSpeedKts": 0.9,
+     "windGustKts": 1.3
+    }
+   ]
+  },
+  {
+   "name": "Múlakot",
+   "shortName": "BIMK",
+   "description": "Múlakot BIMK",
+   "lat": 63.71497,
+   "lon": -19.87839,
+   "altitudeM": 104,
+   "numCameras": 2,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:42:16Z",
+    "windSpeedKts": 3.5,
+    "windGustKts": 9.4,
+    "windMinKts": 1.8,
+    "windDirDeg": 78,
+    "temperatureC": 0.6,
+    "humidityPct": 67.7,
+    "pressureHpa": 976.5,
+    "dewpointC": -4.7
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/2026_12_25_16-19-49_861005070229577_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/t_img/2026_12_25_16-19-49_861005070229577_1.jpg",
+     "timestampUtc": "2026-12-25T16:19:00Z"
+    },
+    {
+     "id": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/2026_12_25_15-47-04_861005070229577_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/t_img/2026_12_25_15-47-04_861005070229577_2.jpg",
+     "timestampUtc": "2026-12-25T15:47:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/2026_12_25_16-19-49_861005070229577_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/t_img/2026_12_25_16-19-49_861005070229577_1.jpg",
+     "timestampUtc": "2026-12-25T16:19:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/2026_12_25_15-47-04_861005070229577_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/t_img/2026_12_25_15-47-04_861005070229577_2.jpg",
+     "timestampUtc": "2026-12-25T15:47:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/2026_12_25_15-14-35_861005070229577_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/t_img/2026_12_25_15-14-35_861005070229577_1.jpg",
+     "timestampUtc": "2026-12-25T15:14:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/2026_12_25_14-42-15_861005070229577_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/t_img/2026_12_25_14-42-15_861005070229577_2.jpg",
+     "timestampUtc": "2026-12-25T14:42:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/2026_12_25_14-09-47_861005070229577_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/t_img/2026_12_25_14-09-47_861005070229577_1.jpg",
+     "timestampUtc": "2026-12-25T14:09:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/2026_12_25_13-37-28_861005070229577_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/t_img/2026_12_25_13-37-28_861005070229577_2.jpg",
+     "timestampUtc": "2026-12-25T13:37:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/2026_12_25_13-05-03_861005070229577_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/t_img/2026_12_25_13-05-03_861005070229577_1.jpg",
+     "timestampUtc": "2026-12-25T13:05:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/2026_12_25_12-32-45_861005070229577_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/t_img/2026_12_25_12-32-45_861005070229577_2.jpg",
+     "timestampUtc": "2026-12-25T12:32:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/2026_12_25_12-00-21_861005070229577_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/t_img/2026_12_25_12-00-21_861005070229577_1.jpg",
+     "timestampUtc": "2026-12-25T12:00:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/2026_12_25_11-28-02_861005070229577_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/t_img/2026_12_25_11-28-02_861005070229577_2.jpg",
+     "timestampUtc": "2026-12-25T11:28:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/2026_12_25_10-55-44_861005070229577_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070229577/2026/12/25/t_img/2026_12_25_10-55-44_861005070229577_1.jpg",
+     "timestampUtc": "2026-12-25T10:55:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:42:16Z",
+     "temperatureC": 0.6,
+     "pressureQnhHpa": 988.7,
+     "pressureHpa": 976.5,
+     "windDirDeg": 78,
+     "windSpeedKts": 3.5,
+     "windGustKts": 9.4
+    },
+    {
+     "timestampUtc": "2026-12-26T09:11:56Z",
+     "temperatureC": 0.3,
+     "pressureQnhHpa": 988.1,
+     "pressureHpa": 975.9,
+     "windDirDeg": 40,
+     "windSpeedKts": 8.1,
+     "windGustKts": 11.4
+    },
+    {
+     "timestampUtc": "2026-12-26T08:41:33Z",
+     "temperatureC": 0.5,
+     "pressureQnhHpa": 987.3,
+     "pressureHpa": 975.1,
+     "windDirDeg": 73,
+     "windSpeedKts": 7.4,
+     "windGustKts": 10
+    },
+    {
+     "timestampUtc": "2026-12-26T08:11:13Z",
+     "temperatureC": -0.3,
+     "pressureQnhHpa": 987,
+     "pressureHpa": 974.8,
+     "windDirDeg": 70,
+     "windSpeedKts": 3.5,
+     "windGustKts": 4.1
+    },
+    {
+     "timestampUtc": "2026-12-26T07:40:54Z",
+     "temperatureC": -0.3,
+     "pressureQnhHpa": 986.8,
+     "pressureHpa": 974.6,
+     "windDirDeg": 74,
+     "windSpeedKts": 2.6,
+     "windGustKts": 4.4
+    },
+    {
+     "timestampUtc": "2026-12-26T07:10:33Z",
+     "temperatureC": -0.3,
+     "pressureQnhHpa": 986.6,
+     "pressureHpa": 974.4,
+     "windDirDeg": 69,
+     "windSpeedKts": 3.3,
+     "windGustKts": 4.4
+    },
+    {
+     "timestampUtc": "2026-12-26T06:40:12Z",
+     "temperatureC": -0.4,
+     "pressureQnhHpa": 986.4,
+     "pressureHpa": 974.2,
+     "windDirDeg": 101,
+     "windSpeedKts": 4.3,
+     "windGustKts": 5.3
+    },
+    {
+     "timestampUtc": "2026-12-26T06:09:51Z",
+     "temperatureC": -1.1,
+     "pressureQnhHpa": 986.4,
+     "pressureHpa": 974.2,
+     "windDirDeg": 98,
+     "windSpeedKts": 7.3,
+     "windGustKts": 26.4
+    },
+    {
+     "timestampUtc": "2026-12-26T05:39:32Z",
+     "temperatureC": -1.6,
+     "pressureQnhHpa": 986.4,
+     "pressureHpa": 974.2,
+     "windDirDeg": 139,
+     "windSpeedKts": 2.4,
+     "windGustKts": 2.9
+    },
+    {
+     "timestampUtc": "2026-12-26T05:09:11Z",
+     "temperatureC": -1.4,
+     "pressureQnhHpa": 986.5,
+     "pressureHpa": 974.3,
+     "windDirDeg": 100,
+     "windSpeedKts": 5,
+     "windGustKts": 7.1
+    }
+   ]
+  },
+  {
+   "name": "Nónhamar",
+   "shortName": "Nónhamar",
+   "description": "",
+   "lat": 63.90333,
+   "lon": -16.72999,
+   "altitudeM": 42,
+   "numCameras": 2,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:38:51Z",
+    "windSpeedKts": 14.5,
+    "windGustKts": 18,
+    "windMinKts": 8.5,
+    "windDirDeg": 70,
+    "temperatureC": 1.8,
+    "humidityPct": 73.2,
+    "pressureHpa": 980.9,
+    "dewpointC": -2.5
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/2026_12_25_15-46-02_868140076036206_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/t_img/2026_12_25_15-46-02_868140076036206_1.jpg",
+     "timestampUtc": "2026-12-25T15:46:00Z"
+    },
+    {
+     "id": 2,
+     "photoUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/2026_12_25_15-13-16_868140076036206_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/t_img/2026_12_25_15-13-16_868140076036206_2.jpg",
+     "timestampUtc": "2026-12-25T15:13:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/2026_12_25_15-46-02_868140076036206_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/t_img/2026_12_25_15-46-02_868140076036206_1.jpg",
+     "timestampUtc": "2026-12-25T15:46:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/2026_12_25_15-13-16_868140076036206_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/t_img/2026_12_25_15-13-16_868140076036206_2.jpg",
+     "timestampUtc": "2026-12-25T15:13:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/2026_12_25_14-40-45_868140076036206_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/t_img/2026_12_25_14-40-45_868140076036206_1.jpg",
+     "timestampUtc": "2026-12-25T14:40:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/2026_12_25_14-08-10_868140076036206_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/t_img/2026_12_25_14-08-10_868140076036206_2.jpg",
+     "timestampUtc": "2026-12-25T14:08:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/2026_12_25_13-35-39_868140076036206_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/t_img/2026_12_25_13-35-39_868140076036206_1.jpg",
+     "timestampUtc": "2026-12-25T13:35:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/2026_12_25_13-03-00_868140076036206_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/t_img/2026_12_25_13-03-00_868140076036206_2.jpg",
+     "timestampUtc": "2026-12-25T13:03:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/2026_12_25_12-30-35_868140076036206_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/t_img/2026_12_25_12-30-35_868140076036206_1.jpg",
+     "timestampUtc": "2026-12-25T12:30:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/2026_12_25_11-58-03_868140076036206_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/t_img/2026_12_25_11-58-03_868140076036206_2.jpg",
+     "timestampUtc": "2026-12-25T11:58:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/2026_12_25_11-25-38_868140076036206_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/t_img/2026_12_25_11-25-38_868140076036206_1.jpg",
+     "timestampUtc": "2026-12-25T11:25:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/2026_12_25_10-53-09_868140076036206_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/t_img/2026_12_25_10-53-09_868140076036206_2.jpg",
+     "timestampUtc": "2026-12-25T10:53:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/2026_12_25_10-20-40_868140076036206_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076036206/2026/12/25/t_img/2026_12_25_10-20-40_868140076036206_1.jpg",
+     "timestampUtc": "2026-12-25T10:20:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:38:51Z",
+     "temperatureC": 1.8,
+     "pressureQnhHpa": 985.8,
+     "pressureHpa": 980.9,
+     "windDirDeg": 70,
+     "windSpeedKts": 14.5,
+     "windGustKts": 18
+    },
+    {
+     "timestampUtc": "2026-12-26T09:08:33Z",
+     "temperatureC": 1.6,
+     "pressureQnhHpa": 985.8,
+     "pressureHpa": 980.9,
+     "windDirDeg": 96,
+     "windSpeedKts": 11.2,
+     "windGustKts": 14.2
+    },
+    {
+     "timestampUtc": "2026-12-26T08:38:12Z",
+     "temperatureC": 2.2,
+     "pressureQnhHpa": 985.8,
+     "pressureHpa": 980.9,
+     "windDirDeg": 95,
+     "windSpeedKts": 9.1,
+     "windGustKts": 11.6
+    },
+    {
+     "timestampUtc": "2026-12-26T08:07:52Z",
+     "temperatureC": 2.5,
+     "pressureQnhHpa": 985.9,
+     "pressureHpa": 981,
+     "windDirDeg": 103,
+     "windSpeedKts": 6,
+     "windGustKts": 9.7
+    },
+    {
+     "timestampUtc": "2026-12-26T07:37:34Z",
+     "temperatureC": 3.3,
+     "pressureQnhHpa": 986.1,
+     "pressureHpa": 981.2,
+     "windDirDeg": 70,
+     "windSpeedKts": 10.4,
+     "windGustKts": 12.5
+    },
+    {
+     "timestampUtc": "2026-12-26T07:07:14Z",
+     "temperatureC": 2.6,
+     "pressureQnhHpa": 986.3,
+     "pressureHpa": 981.4,
+     "windDirDeg": 80,
+     "windSpeedKts": 7,
+     "windGustKts": 7.9
+    },
+    {
+     "timestampUtc": "2026-12-26T06:36:51Z",
+     "temperatureC": 2.4,
+     "pressureQnhHpa": 986.6,
+     "pressureHpa": 981.7,
+     "windDirDeg": 82,
+     "windSpeedKts": 10.3,
+     "windGustKts": 11.6
+    },
+    {
+     "timestampUtc": "2026-12-26T06:06:33Z",
+     "temperatureC": 2.2,
+     "pressureQnhHpa": 987,
+     "pressureHpa": 982.1,
+     "windDirDeg": 84,
+     "windSpeedKts": 4.7,
+     "windGustKts": 6.1
+    },
+    {
+     "timestampUtc": "2026-12-26T05:36:11Z",
+     "temperatureC": 1.3,
+     "pressureQnhHpa": 987.3,
+     "pressureHpa": 982.4,
+     "windDirDeg": 57,
+     "windSpeedKts": 4.6,
+     "windGustKts": 5.2
+    },
+    {
+     "timestampUtc": "2026-12-26T05:05:50Z",
+     "temperatureC": 1.7,
+     "pressureQnhHpa": 987.6,
+     "pressureHpa": 982.7,
+     "windDirDeg": 186,
+     "windSpeedKts": 2.6,
+     "windGustKts": 3.3
+    }
+   ]
+  },
+  {
+   "name": "Nýidalur",
+   "shortName": "BIND",
+   "description": "Nýidalur BIND",
+   "lat": 64.720624,
+   "lon": -18.0663,
+   "altitudeM": 820,
+   "numCameras": 2,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:41:08Z",
+    "windSpeedKts": 0,
+    "windGustKts": 0,
+    "windMinKts": 0,
+    "windDirDeg": 0,
+    "temperatureC": -7.8,
+    "humidityPct": 91.8,
+    "pressureHpa": 891.1,
+    "dewpointC": -8.9
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/2026_12_25_15-25-21_861123058871995_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/t_img/2026_12_25_15-25-21_861123058871995_1.jpg",
+     "timestampUtc": "2026-12-25T15:25:00Z"
+    },
+    {
+     "id": 2,
+     "photoUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/2026_12_25_15-57-49_861123058871995_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/t_img/2026_12_25_15-57-49_861123058871995_2.jpg",
+     "timestampUtc": "2026-12-25T15:57:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/2026_12_25_15-57-49_861123058871995_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/t_img/2026_12_25_15-57-49_861123058871995_2.jpg",
+     "timestampUtc": "2026-12-25T15:57:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/2026_12_25_15-25-21_861123058871995_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/t_img/2026_12_25_15-25-21_861123058871995_1.jpg",
+     "timestampUtc": "2026-12-25T15:25:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/2026_12_25_14-53-05_861123058871995_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/t_img/2026_12_25_14-53-05_861123058871995_2.jpg",
+     "timestampUtc": "2026-12-25T14:53:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/2026_12_25_14-20-50_861123058871995_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/t_img/2026_12_25_14-20-50_861123058871995_1.jpg",
+     "timestampUtc": "2026-12-25T14:20:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/2026_12_25_13-48-36_861123058871995_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/t_img/2026_12_25_13-48-36_861123058871995_2.jpg",
+     "timestampUtc": "2026-12-25T13:48:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/2026_12_25_13-16-20_861123058871995_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/t_img/2026_12_25_13-16-20_861123058871995_1.jpg",
+     "timestampUtc": "2026-12-25T13:16:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/2026_12_25_12-44-05_861123058871995_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/t_img/2026_12_25_12-44-05_861123058871995_2.jpg",
+     "timestampUtc": "2026-12-25T12:44:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/2026_12_25_12-11-51_861123058871995_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/t_img/2026_12_25_12-11-51_861123058871995_1.jpg",
+     "timestampUtc": "2026-12-25T12:11:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/2026_12_25_11-39-36_861123058871995_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/t_img/2026_12_25_11-39-36_861123058871995_2.jpg",
+     "timestampUtc": "2026-12-25T11:39:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/2026_12_25_11-07-21_861123058871995_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/t_img/2026_12_25_11-07-21_861123058871995_1.jpg",
+     "timestampUtc": "2026-12-25T11:07:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/2026_12_25_10-35-04_861123058871995_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058871995/2026/12/25/t_img/2026_12_25_10-35-04_861123058871995_2.jpg",
+     "timestampUtc": "2026-12-25T10:35:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:41:08Z",
+     "temperatureC": -7.8,
+     "pressureQnhHpa": 983.5,
+     "pressureHpa": 891.1,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T09:10:49Z",
+     "temperatureC": -7.9,
+     "pressureQnhHpa": 983.2,
+     "pressureHpa": 890.8,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T08:40:29Z",
+     "temperatureC": -9.6,
+     "pressureQnhHpa": 983,
+     "pressureHpa": 890.6,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T08:10:10Z",
+     "temperatureC": -7.5,
+     "pressureQnhHpa": 982.3,
+     "pressureHpa": 890,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T07:39:53Z",
+     "temperatureC": -7.9,
+     "pressureQnhHpa": 982.1,
+     "pressureHpa": 889.8,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T07:09:34Z",
+     "temperatureC": -7.1,
+     "pressureQnhHpa": 981.7,
+     "pressureHpa": 889.4,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T06:39:15Z",
+     "temperatureC": -6.4,
+     "pressureQnhHpa": 981.3,
+     "pressureHpa": 889,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T06:08:55Z",
+     "temperatureC": -6.4,
+     "pressureQnhHpa": 981.3,
+     "pressureHpa": 889,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T05:38:36Z",
+     "temperatureC": -6.5,
+     "pressureQnhHpa": 981.4,
+     "pressureHpa": 889.1,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    },
+    {
+     "timestampUtc": "2026-12-26T05:08:16Z",
+     "temperatureC": -6.1,
+     "pressureQnhHpa": 981.4,
+     "pressureHpa": 889.1,
+     "windDirDeg": 0,
+     "windSpeedKts": 0,
+     "windGustKts": 0
+    }
+   ]
+  },
+  {
+   "name": "Reynisfjall",
+   "shortName": "Reynisfjall",
+   "description": "Fisfélag Reykjavíkur",
+   "lat": 63.414092,
+   "lon": -19.027607,
+   "altitudeM": 220,
+   "numCameras": 2,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:31:29Z",
+    "windSpeedKts": 24.7,
+    "windGustKts": 29.8,
+    "windMinKts": 22,
+    "windDirDeg": 12,
+    "temperatureC": -1.4,
+    "humidityPct": 99.3,
+    "pressureHpa": 955.4,
+    "dewpointC": -1.5
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/2026_12_25_15-33-23_860537066112954_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/t_img/2026_12_25_15-33-23_860537066112954_1.jpg",
+     "timestampUtc": "2026-12-25T15:33:00Z"
+    },
+    {
+     "id": 2,
+     "photoUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/2026_12_25_16-06-07_860537066112954_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/t_img/2026_12_25_16-06-07_860537066112954_2.jpg",
+     "timestampUtc": "2026-12-25T16:06:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/2026_12_25_16-06-07_860537066112954_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/t_img/2026_12_25_16-06-07_860537066112954_2.jpg",
+     "timestampUtc": "2026-12-25T16:06:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/2026_12_25_15-33-23_860537066112954_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/t_img/2026_12_25_15-33-23_860537066112954_1.jpg",
+     "timestampUtc": "2026-12-25T15:33:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/2026_12_25_15-00-21_860537066112954_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/t_img/2026_12_25_15-00-21_860537066112954_2.jpg",
+     "timestampUtc": "2026-12-25T15:00:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/2026_12_25_14-27-58_860537066112954_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/t_img/2026_12_25_14-27-58_860537066112954_1.jpg",
+     "timestampUtc": "2026-12-25T14:27:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/2026_12_25_13-54-48_860537066112954_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/t_img/2026_12_25_13-54-48_860537066112954_2.jpg",
+     "timestampUtc": "2026-12-25T13:54:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/2026_12_25_12-48-35_860537066112954_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/t_img/2026_12_25_12-48-35_860537066112954_2.jpg",
+     "timestampUtc": "2026-12-25T12:48:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/2026_12_25_12-16-02_860537066112954_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/t_img/2026_12_25_12-16-02_860537066112954_1.jpg",
+     "timestampUtc": "2026-12-25T12:16:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/2026_12_25_11-42-53_860537066112954_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/t_img/2026_12_25_11-42-53_860537066112954_2.jpg",
+     "timestampUtc": "2026-12-25T11:42:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/2026_12_25_11-10-24_860537066112954_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/t_img/2026_12_25_11-10-24_860537066112954_1.jpg",
+     "timestampUtc": "2026-12-25T11:10:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/2026_12_25_10-37-16_860537066112954_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/860537066112954/2026/12/25/t_img/2026_12_25_10-37-16_860537066112954_2.jpg",
+     "timestampUtc": "2026-12-25T10:37:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:31:29Z",
+     "temperatureC": -1.4,
+     "pressureQnhHpa": 980.9,
+     "pressureHpa": 955.4,
+     "windDirDeg": 12,
+     "windSpeedKts": 24.7,
+     "windGustKts": 29.8
+    },
+    {
+     "timestampUtc": "2026-12-26T09:01:01Z",
+     "temperatureC": -1.6,
+     "pressureQnhHpa": 980.8,
+     "pressureHpa": 955.3,
+     "windDirDeg": 20,
+     "windSpeedKts": 13,
+     "windGustKts": 21
+    },
+    {
+     "timestampUtc": "2026-12-26T08:30:34Z",
+     "temperatureC": -1.6,
+     "pressureQnhHpa": 980.5,
+     "pressureHpa": 955,
+     "windDirDeg": 11,
+     "windSpeedKts": 16.7,
+     "windGustKts": 23.3
+    },
+    {
+     "timestampUtc": "2026-12-26T08:00:07Z",
+     "temperatureC": -1.6,
+     "pressureQnhHpa": 980.1,
+     "pressureHpa": 954.6,
+     "windDirDeg": 22,
+     "windSpeedKts": 24,
+     "windGustKts": 31.9
+    },
+    {
+     "timestampUtc": "2026-12-26T07:29:42Z",
+     "temperatureC": -1.6,
+     "pressureQnhHpa": 980,
+     "pressureHpa": 954.5,
+     "windDirDeg": 28,
+     "windSpeedKts": 23.7,
+     "windGustKts": 28.8
+    },
+    {
+     "timestampUtc": "2026-12-26T06:59:14Z",
+     "temperatureC": -1.6,
+     "pressureQnhHpa": 980.1,
+     "pressureHpa": 954.6,
+     "windDirDeg": 53,
+     "windSpeedKts": 8.9,
+     "windGustKts": 17.3
+    },
+    {
+     "timestampUtc": "2026-12-26T06:28:50Z",
+     "temperatureC": -1.1,
+     "pressureQnhHpa": 980.3,
+     "pressureHpa": 954.8,
+     "windDirDeg": 43,
+     "windSpeedKts": 26.1,
+     "windGustKts": 29.7
+    },
+    {
+     "timestampUtc": "2026-12-26T05:58:25Z",
+     "temperatureC": -1,
+     "pressureQnhHpa": 980.8,
+     "pressureHpa": 955.3,
+     "windDirDeg": 47,
+     "windSpeedKts": 20.4,
+     "windGustKts": 28.8
+    },
+    {
+     "timestampUtc": "2026-12-26T05:27:59Z",
+     "temperatureC": -1.4,
+     "pressureQnhHpa": 981.6,
+     "pressureHpa": 956.1,
+     "windDirDeg": 37,
+     "windSpeedKts": 21.1,
+     "windGustKts": 25.9
+    },
+    {
+     "timestampUtc": "2026-12-26T04:57:37Z",
+     "temperatureC": -1.9,
+     "pressureQnhHpa": 982.2,
+     "pressureHpa": 956.7,
+     "windDirDeg": 41,
+     "windSpeedKts": 10.8,
+     "windGustKts": 13.1
+    }
+   ]
+  },
+  {
+   "name": "Sandskeið",
+   "shortName": "BISS",
+   "description": "Sandskeið BISS",
+   "lat": 64.060167,
+   "lon": -21.568302,
+   "altitudeM": 183,
+   "numCameras": 1,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:16:11Z",
+    "windSpeedKts": 1.3,
+    "windGustKts": 2.3,
+    "windMinKts": 0.4,
+    "windDirDeg": 84,
+    "temperatureC": -11.4,
+    "humidityPct": 100,
+    "pressureHpa": 964.7,
+    "dewpointC": -11.4
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/2026_12_25_15-59-19_861123059150100_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/t_img/2026_12_25_15-59-19_861123059150100_1.jpg",
+     "timestampUtc": "2026-12-25T15:59:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/2026_12_25_15-59-19_861123059150100_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/t_img/2026_12_25_15-59-19_861123059150100_1.jpg",
+     "timestampUtc": "2026-12-25T15:59:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/2026_12_25_15-26-34_861123059150100_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/t_img/2026_12_25_15-26-34_861123059150100_1.jpg",
+     "timestampUtc": "2026-12-25T15:26:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/2026_12_25_14-54-00_861123059150100_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/t_img/2026_12_25_14-54-00_861123059150100_1.jpg",
+     "timestampUtc": "2026-12-25T14:54:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/2026_12_25_14-21-31_861123059150100_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/t_img/2026_12_25_14-21-31_861123059150100_1.jpg",
+     "timestampUtc": "2026-12-25T14:21:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/2026_12_25_13-48-58_861123059150100_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/t_img/2026_12_25_13-48-58_861123059150100_1.jpg",
+     "timestampUtc": "2026-12-25T13:48:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/2026_12_25_13-15-45_861123059150100_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/t_img/2026_12_25_13-15-45_861123059150100_1.jpg",
+     "timestampUtc": "2026-12-25T13:15:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/2026_12_25_12-42-54_861123059150100_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/t_img/2026_12_25_12-42-54_861123059150100_1.jpg",
+     "timestampUtc": "2026-12-25T12:42:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/2026_12_25_12-10-09_861123059150100_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/t_img/2026_12_25_12-10-09_861123059150100_1.jpg",
+     "timestampUtc": "2026-12-25T12:10:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/2026_12_25_11-37-22_861123059150100_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/t_img/2026_12_25_11-37-22_861123059150100_1.jpg",
+     "timestampUtc": "2026-12-25T11:37:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/2026_12_25_11-04-32_861123059150100_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/t_img/2026_12_25_11-04-32_861123059150100_1.jpg",
+     "timestampUtc": "2026-12-25T11:04:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/2026_12_25_10-31-31_861123059150100_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123059150100/2026/12/25/t_img/2026_12_25_10-31-31_861123059150100_1.jpg",
+     "timestampUtc": "2026-12-25T10:31:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:16:11Z",
+     "temperatureC": -11.4,
+     "pressureQnhHpa": 986,
+     "pressureHpa": 964.7,
+     "windDirDeg": 84,
+     "windSpeedKts": 1.3,
+     "windGustKts": 2.3
+    },
+    {
+     "timestampUtc": "2026-12-26T08:15:25Z",
+     "temperatureC": -8.6,
+     "pressureQnhHpa": 984.8,
+     "pressureHpa": 963.5,
+     "windDirDeg": 178,
+     "windSpeedKts": 3.1,
+     "windGustKts": 4.3
+    },
+    {
+     "timestampUtc": "2026-12-26T07:45:03Z",
+     "temperatureC": -7.7,
+     "pressureQnhHpa": 984.4,
+     "pressureHpa": 963.1,
+     "windDirDeg": 78,
+     "windSpeedKts": 2.8,
+     "windGustKts": 3.3
+    },
+    {
+     "timestampUtc": "2026-12-26T07:14:39Z",
+     "temperatureC": -8.1,
+     "pressureQnhHpa": 984.1,
+     "pressureHpa": 962.8,
+     "windDirDeg": 273,
+     "windSpeedKts": 3,
+     "windGustKts": 3.5
+    },
+    {
+     "timestampUtc": "2026-12-26T06:44:16Z",
+     "temperatureC": -6.4,
+     "pressureQnhHpa": 983.8,
+     "pressureHpa": 962.5,
+     "windDirDeg": 185,
+     "windSpeedKts": 2.5,
+     "windGustKts": 2.9
+    },
+    {
+     "timestampUtc": "2026-12-26T06:13:51Z",
+     "temperatureC": -4.4,
+     "pressureQnhHpa": 983.7,
+     "pressureHpa": 962.4,
+     "windDirDeg": 82,
+     "windSpeedKts": 2.1,
+     "windGustKts": 2.7
+    },
+    {
+     "timestampUtc": "2026-12-26T05:43:27Z",
+     "temperatureC": -4.4,
+     "pressureQnhHpa": 983.5,
+     "pressureHpa": 962.2,
+     "windDirDeg": 270,
+     "windSpeedKts": 1.1,
+     "windGustKts": 1.8
+    },
+    {
+     "timestampUtc": "2026-12-26T05:13:02Z",
+     "temperatureC": -4.8,
+     "pressureQnhHpa": 983.5,
+     "pressureHpa": 962.2,
+     "windDirDeg": 84,
+     "windSpeedKts": 3.5,
+     "windGustKts": 4.1
+    },
+    {
+     "timestampUtc": "2026-12-26T04:42:35Z",
+     "temperatureC": -2.8,
+     "pressureQnhHpa": 983.5,
+     "pressureHpa": 962.2,
+     "windDirDeg": 127,
+     "windSpeedKts": 1.1,
+     "windGustKts": 3.4
+    },
+    {
+     "timestampUtc": "2026-12-26T04:12:07Z",
+     "temperatureC": -3.4,
+     "pressureQnhHpa": 983.5,
+     "pressureHpa": 962.2,
+     "windDirDeg": 171,
+     "windSpeedKts": 3.2,
+     "windGustKts": 6.4
+    }
+   ]
+  },
+  {
+   "name": "Selfoss",
+   "shortName": "BISF",
+   "description": "Selfoss BISF",
+   "lat": 63.92916,
+   "lon": -21.03777,
+   "altitudeM": 14,
+   "numCameras": 2,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:18:50Z",
+    "windSpeedKts": 9.5,
+    "windGustKts": 11.4,
+    "windMinKts": 6.9,
+    "windDirDeg": 341,
+    "temperatureC": -1.1,
+    "humidityPct": 79.5,
+    "pressureHpa": 985.4,
+    "dewpointC": -4.2
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/2026_12_25_16-14-10_861005070227696_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/t_img/2026_12_25_16-14-10_861005070227696_1.jpg",
+     "timestampUtc": "2026-12-25T16:14:00Z"
+    },
+    {
+     "id": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/2026_12_25_15-40-56_861005070227696_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/t_img/2026_12_25_15-40-56_861005070227696_2.jpg",
+     "timestampUtc": "2026-12-25T15:40:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/2026_12_25_16-14-10_861005070227696_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/t_img/2026_12_25_16-14-10_861005070227696_1.jpg",
+     "timestampUtc": "2026-12-25T16:14:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/2026_12_25_15-40-56_861005070227696_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/t_img/2026_12_25_15-40-56_861005070227696_2.jpg",
+     "timestampUtc": "2026-12-25T15:40:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/2026_12_25_15-08-10_861005070227696_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/t_img/2026_12_25_15-08-10_861005070227696_1.jpg",
+     "timestampUtc": "2026-12-25T15:08:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/2026_12_25_14-35-25_861005070227696_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/t_img/2026_12_25_14-35-25_861005070227696_2.jpg",
+     "timestampUtc": "2026-12-25T14:35:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/2026_12_25_14-02-44_861005070227696_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/t_img/2026_12_25_14-02-44_861005070227696_1.jpg",
+     "timestampUtc": "2026-12-25T14:02:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/2026_12_25_13-30-11_861005070227696_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/t_img/2026_12_25_13-30-11_861005070227696_2.jpg",
+     "timestampUtc": "2026-12-25T13:30:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/2026_12_25_12-57-38_861005070227696_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/t_img/2026_12_25_12-57-38_861005070227696_1.jpg",
+     "timestampUtc": "2026-12-25T12:57:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/2026_12_25_12-24-47_861005070227696_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/t_img/2026_12_25_12-24-47_861005070227696_2.jpg",
+     "timestampUtc": "2026-12-25T12:24:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/2026_12_25_11-52-11_861005070227696_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/t_img/2026_12_25_11-52-11_861005070227696_1.jpg",
+     "timestampUtc": "2026-12-25T11:52:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/2026_12_25_11-19-32_861005070227696_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/t_img/2026_12_25_11-19-32_861005070227696_2.jpg",
+     "timestampUtc": "2026-12-25T11:19:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/2026_12_25_10-27-16_861005070227696_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861005070227696/2026/12/25/t_img/2026_12_25_10-27-16_861005070227696_1.jpg",
+     "timestampUtc": "2026-12-25T10:27:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:18:50Z",
+     "temperatureC": -1.1,
+     "pressureQnhHpa": 987,
+     "pressureHpa": 985.4,
+     "windDirDeg": 341,
+     "windSpeedKts": 9.5,
+     "windGustKts": 11.4
+    },
+    {
+     "timestampUtc": "2026-12-26T08:48:25Z",
+     "temperatureC": -2.2,
+     "pressureQnhHpa": 986.2,
+     "pressureHpa": 984.6,
+     "windDirDeg": 22,
+     "windSpeedKts": 10.5,
+     "windGustKts": 13.4
+    },
+    {
+     "timestampUtc": "2026-12-26T08:18:03Z",
+     "temperatureC": -1.7,
+     "pressureQnhHpa": 985.5,
+     "pressureHpa": 983.9,
+     "windDirDeg": 27,
+     "windSpeedKts": 11.6,
+     "windGustKts": 13.4
+    },
+    {
+     "timestampUtc": "2026-12-26T07:47:38Z",
+     "temperatureC": -1,
+     "pressureQnhHpa": 984.9,
+     "pressureHpa": 983.3,
+     "windDirDeg": 25,
+     "windSpeedKts": 11.6,
+     "windGustKts": 14.4
+    },
+    {
+     "timestampUtc": "2026-12-26T07:17:16Z",
+     "temperatureC": -0.5,
+     "pressureQnhHpa": 984.4,
+     "pressureHpa": 982.8,
+     "windDirDeg": 26,
+     "windSpeedKts": 15,
+     "windGustKts": 17.9
+    },
+    {
+     "timestampUtc": "2026-12-26T06:46:51Z",
+     "temperatureC": -0.4,
+     "pressureQnhHpa": 984.1,
+     "pressureHpa": 982.5,
+     "windDirDeg": 26,
+     "windSpeedKts": 13.5,
+     "windGustKts": 16.2
+    },
+    {
+     "timestampUtc": "2026-12-26T06:16:28Z",
+     "temperatureC": -0.6,
+     "pressureQnhHpa": 983.8,
+     "pressureHpa": 982.2,
+     "windDirDeg": 29,
+     "windSpeedKts": 16.3,
+     "windGustKts": 19.8
+    },
+    {
+     "timestampUtc": "2026-12-26T05:46:05Z",
+     "temperatureC": -0.5,
+     "pressureQnhHpa": 983.8,
+     "pressureHpa": 982.2,
+     "windDirDeg": 24,
+     "windSpeedKts": 13.7,
+     "windGustKts": 15.6
+    },
+    {
+     "timestampUtc": "2026-12-26T05:15:39Z",
+     "temperatureC": -0.1,
+     "pressureQnhHpa": 983.6,
+     "pressureHpa": 982,
+     "windDirDeg": 27,
+     "windSpeedKts": 14.2,
+     "windGustKts": 16.6
+    },
+    {
+     "timestampUtc": "2026-12-26T04:45:16Z",
+     "temperatureC": -0.6,
+     "pressureQnhHpa": 983.5,
+     "pressureHpa": 981.9,
+     "windDirDeg": 26,
+     "windSpeedKts": 13.6,
+     "windGustKts": 15.7
+    }
+   ]
+  },
+  {
+   "name": "Stóri Kroppur",
+   "shortName": "BISR",
+   "description": "Stóri Kroppur BISR",
+   "lat": 64.632345,
+   "lon": -21.491457,
+   "altitudeM": 36,
+   "numCameras": 1,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:27:14Z",
+    "windSpeedKts": 7.8,
+    "windGustKts": 9.2,
+    "windMinKts": 6,
+    "windDirDeg": 39,
+    "temperatureC": -1.5,
+    "humidityPct": 80.6,
+    "pressureHpa": 983.8,
+    "dewpointC": -4.4
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/2026_12_25_16-32-31_861123058878214_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/t_img/2026_12_25_16-32-31_861123058878214_1.jpg",
+     "timestampUtc": "2026-12-25T16:32:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/2026_12_25_16-32-31_861123058878214_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/t_img/2026_12_25_16-32-31_861123058878214_1.jpg",
+     "timestampUtc": "2026-12-25T16:32:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/2026_12_25_15-58-38_861123058878214_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/t_img/2026_12_25_15-58-38_861123058878214_1.jpg",
+     "timestampUtc": "2026-12-25T15:58:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/2026_12_25_15-25-44_861123058878214_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/t_img/2026_12_25_15-25-44_861123058878214_1.jpg",
+     "timestampUtc": "2026-12-25T15:25:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/2026_12_25_14-53-16_861123058878214_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/t_img/2026_12_25_14-53-16_861123058878214_1.jpg",
+     "timestampUtc": "2026-12-25T14:53:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/2026_12_25_14-20-47_861123058878214_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/t_img/2026_12_25_14-20-47_861123058878214_1.jpg",
+     "timestampUtc": "2026-12-25T14:20:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/2026_12_25_13-47-59_861123058878214_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/t_img/2026_12_25_13-47-59_861123058878214_1.jpg",
+     "timestampUtc": "2026-12-25T13:47:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/2026_12_25_13-15-32_861123058878214_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/t_img/2026_12_25_13-15-32_861123058878214_1.jpg",
+     "timestampUtc": "2026-12-25T13:15:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/2026_12_25_12-43-06_861123058878214_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/t_img/2026_12_25_12-43-06_861123058878214_1.jpg",
+     "timestampUtc": "2026-12-25T12:43:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/2026_12_25_12-10-39_861123058878214_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/t_img/2026_12_25_12-10-39_861123058878214_1.jpg",
+     "timestampUtc": "2026-12-25T12:10:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/2026_12_25_11-38-12_861123058878214_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/t_img/2026_12_25_11-38-12_861123058878214_1.jpg",
+     "timestampUtc": "2026-12-25T11:38:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/2026_12_25_11-05-44_861123058878214_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/861123058878214/2026/12/25/t_img/2026_12_25_11-05-44_861123058878214_1.jpg",
+     "timestampUtc": "2026-12-25T11:05:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:27:14Z",
+     "temperatureC": -1.5,
+     "pressureQnhHpa": 988,
+     "pressureHpa": 983.8,
+     "windDirDeg": 39,
+     "windSpeedKts": 7.8,
+     "windGustKts": 9.2
+    },
+    {
+     "timestampUtc": "2026-12-26T08:56:49Z",
+     "temperatureC": -1.7,
+     "pressureQnhHpa": 987.3,
+     "pressureHpa": 983.1,
+     "windDirDeg": 50,
+     "windSpeedKts": 11.1,
+     "windGustKts": 13.3
+    },
+    {
+     "timestampUtc": "2026-12-26T08:26:23Z",
+     "temperatureC": -1.9,
+     "pressureQnhHpa": 986.6,
+     "pressureHpa": 982.4,
+     "windDirDeg": 32,
+     "windSpeedKts": 12.9,
+     "windGustKts": 15.6
+    },
+    {
+     "timestampUtc": "2026-12-26T07:55:58Z",
+     "temperatureC": -1.5,
+     "pressureQnhHpa": 985.8,
+     "pressureHpa": 981.6,
+     "windDirDeg": 37,
+     "windSpeedKts": 15.5,
+     "windGustKts": 18.1
+    },
+    {
+     "timestampUtc": "2026-12-26T07:25:34Z",
+     "temperatureC": -1.5,
+     "pressureQnhHpa": 985.3,
+     "pressureHpa": 981.1,
+     "windDirDeg": 37,
+     "windSpeedKts": 12.7,
+     "windGustKts": 15.4
+    },
+    {
+     "timestampUtc": "2026-12-26T06:55:08Z",
+     "temperatureC": -1.8,
+     "pressureQnhHpa": 984.9,
+     "pressureHpa": 980.7,
+     "windDirDeg": 39,
+     "windSpeedKts": 12.4,
+     "windGustKts": 14.3
+    },
+    {
+     "timestampUtc": "2026-12-26T06:24:45Z",
+     "temperatureC": -1.4,
+     "pressureQnhHpa": 984.3,
+     "pressureHpa": 980.1,
+     "windDirDeg": 30,
+     "windSpeedKts": 9.8,
+     "windGustKts": 13.2
+    },
+    {
+     "timestampUtc": "2026-12-26T05:54:20Z",
+     "temperatureC": -0.9,
+     "pressureQnhHpa": 984.1,
+     "pressureHpa": 979.9,
+     "windDirDeg": 43,
+     "windSpeedKts": 11.4,
+     "windGustKts": 15
+    },
+    {
+     "timestampUtc": "2026-12-26T05:23:55Z",
+     "temperatureC": -1.1,
+     "pressureQnhHpa": 983.9,
+     "pressureHpa": 979.7,
+     "windDirDeg": 35,
+     "windSpeedKts": 12,
+     "windGustKts": 15.7
+    },
+    {
+     "timestampUtc": "2026-12-26T04:53:29Z",
+     "temperatureC": -0.6,
+     "pressureQnhHpa": 983.6,
+     "pressureHpa": 979.4,
+     "windDirDeg": 44,
+     "windSpeedKts": 9.2,
+     "windGustKts": 11.7
+    }
+   ]
+  },
+  {
+   "name": "Tungubakkar",
+   "shortName": "BIMS",
+   "description": "Flugklúbbur Mosfellsbæjar",
+   "lat": 64.18197,
+   "lon": -21.705982,
+   "altitudeM": 3,
+   "numCameras": 2,
+   "reading": {
+    "timestampUtc": "2026-12-26T09:31:31Z",
+    "windSpeedKts": 2.1,
+    "windGustKts": 2.7,
+    "windMinKts": 1.7,
+    "windDirDeg": 255,
+    "temperatureC": -3.9,
+    "humidityPct": 80.3,
+    "pressureHpa": 987.2,
+    "dewpointC": -6.8
+   },
+   "cameras": [
+    {
+     "id": 1,
+     "photoUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/2026_12_25_15-59-24_868140076035679_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/t_img/2026_12_25_15-59-24_868140076035679_1.jpg",
+     "timestampUtc": "2026-12-25T15:59:00Z"
+    },
+    {
+     "id": 2,
+     "photoUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/2026_12_25_15-26-31_868140076035679_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/t_img/2026_12_25_15-26-31_868140076035679_2.jpg",
+     "timestampUtc": "2026-12-25T15:26:00Z"
+    }
+   ],
+   "photos": [
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/2026_12_25_15-59-24_868140076035679_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/t_img/2026_12_25_15-59-24_868140076035679_1.jpg",
+     "timestampUtc": "2026-12-25T15:59:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/2026_12_25_15-26-31_868140076035679_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/t_img/2026_12_25_15-26-31_868140076035679_2.jpg",
+     "timestampUtc": "2026-12-25T15:26:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/2026_12_25_14-54-08_868140076035679_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/t_img/2026_12_25_14-54-08_868140076035679_1.jpg",
+     "timestampUtc": "2026-12-25T14:54:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/2026_12_25_14-21-52_868140076035679_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/t_img/2026_12_25_14-21-52_868140076035679_2.jpg",
+     "timestampUtc": "2026-12-25T14:21:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/2026_12_25_13-49-28_868140076035679_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/t_img/2026_12_25_13-49-28_868140076035679_1.jpg",
+     "timestampUtc": "2026-12-25T13:49:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/2026_12_25_13-17-00_868140076035679_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/t_img/2026_12_25_13-17-00_868140076035679_2.jpg",
+     "timestampUtc": "2026-12-25T13:17:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/2026_12_25_12-44-34_868140076035679_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/t_img/2026_12_25_12-44-34_868140076035679_1.jpg",
+     "timestampUtc": "2026-12-25T12:44:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/2026_12_25_12-12-07_868140076035679_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/t_img/2026_12_25_12-12-07_868140076035679_2.jpg",
+     "timestampUtc": "2026-12-25T12:12:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/2026_12_25_11-39-44_868140076035679_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/t_img/2026_12_25_11-39-44_868140076035679_1.jpg",
+     "timestampUtc": "2026-12-25T11:39:00Z"
+    },
+    {
+     "cameraId": 2,
+     "photoUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/2026_12_25_11-07-16_868140076035679_2.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/t_img/2026_12_25_11-07-16_868140076035679_2.jpg",
+     "timestampUtc": "2026-12-25T11:07:00Z"
+    },
+    {
+     "cameraId": 1,
+     "photoUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/2026_12_25_10-34-51_868140076035679_1.jpg",
+     "thumbnailUrl": "https://photos.pixweather.io/868140076035679/2026/12/25/t_img/2026_12_25_10-34-51_868140076035679_1.jpg",
+     "timestampUtc": "2026-12-25T10:34:00Z"
+    }
+   ],
+   "observations": [
+    {
+     "timestampUtc": "2026-12-26T09:31:31Z",
+     "temperatureC": -3.9,
+     "pressureQnhHpa": 987.6,
+     "pressureHpa": 987.2,
+     "windDirDeg": 255,
+     "windSpeedKts": 2.1,
+     "windGustKts": 2.7
+    },
+    {
+     "timestampUtc": "2026-12-26T09:01:13Z",
+     "temperatureC": -4.1,
+     "pressureQnhHpa": 987,
+     "pressureHpa": 986.6,
+     "windDirDeg": 63,
+     "windSpeedKts": 3.2,
+     "windGustKts": 4
+    },
+    {
+     "timestampUtc": "2026-12-26T08:30:54Z",
+     "temperatureC": -3.1,
+     "pressureQnhHpa": 986.6,
+     "pressureHpa": 986.2,
+     "windDirDeg": 170,
+     "windSpeedKts": 5.4,
+     "windGustKts": 5.7
+    },
+    {
+     "timestampUtc": "2026-12-26T08:00:39Z",
+     "temperatureC": -2.8,
+     "pressureQnhHpa": 985.9,
+     "pressureHpa": 985.5,
+     "windDirDeg": 141,
+     "windSpeedKts": 2.8,
+     "windGustKts": 3.7
+    },
+    {
+     "timestampUtc": "2026-12-26T07:30:20Z",
+     "temperatureC": -3,
+     "pressureQnhHpa": 985.2,
+     "pressureHpa": 984.8,
+     "windDirDeg": 179,
+     "windSpeedKts": 2.8,
+     "windGustKts": 3.1
+    },
+    {
+     "timestampUtc": "2026-12-26T07:00:01Z",
+     "temperatureC": -2.9,
+     "pressureQnhHpa": 984.9,
+     "pressureHpa": 984.5,
+     "windDirDeg": 240,
+     "windSpeedKts": 4.7,
+     "windGustKts": 6.2
+    },
+    {
+     "timestampUtc": "2026-12-26T06:29:42Z",
+     "temperatureC": -2.7,
+     "pressureQnhHpa": 984.5,
+     "pressureHpa": 984.1,
+     "windDirDeg": 144,
+     "windSpeedKts": 6.2,
+     "windGustKts": 7.9
+    },
+    {
+     "timestampUtc": "2026-12-26T05:59:26Z",
+     "temperatureC": -2.4,
+     "pressureQnhHpa": 984.3,
+     "pressureHpa": 983.9,
+     "windDirDeg": 132,
+     "windSpeedKts": 8.1,
+     "windGustKts": 9.6
+    },
+    {
+     "timestampUtc": "2026-12-26T05:29:09Z",
+     "temperatureC": -0.7,
+     "pressureQnhHpa": 984.2,
+     "pressureHpa": 983.8,
+     "windDirDeg": 132,
+     "windSpeedKts": 12.9,
+     "windGustKts": 15
+    },
+    {
+     "timestampUtc": "2026-12-26T04:58:51Z",
+     "temperatureC": -1.3,
+     "pressureQnhHpa": 984,
+     "pressureHpa": 983.6,
+     "windDirDeg": 129,
+     "windSpeedKts": 8.2,
+     "windGustKts": 9
+    }
+   ]
+  }
+ ]
+}
