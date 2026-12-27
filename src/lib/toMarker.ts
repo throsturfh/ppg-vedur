@@ -1,11 +1,11 @@
 import type { Sector, Status } from '../types';
 
 const STATUS_COLOR: Record<Status, string> = {
-  perfect: '#16A34A',
-  flyable: '#16A34A',
-  marginal: '#D97706',
-  nogo: '#DC2626',
-  unknown: '#64748B',
+  perfect: '#2F6B4F',
+  flyable: '#2F6B4F',
+  marginal: '#B8862F',
+  nogo: '#A24B43',
+  unknown: '#6E756F',
 };
 
 function polar(cx: number, cy: number, radius: number, bearing: number): [number, number] {
@@ -43,8 +43,8 @@ export function takeoffPieSvg(opts: {
   const outer = size / 2 - 1;
   const inner = outer - (opts.selected ? 3.2 : 2.6);
   const fill = STATUS_COLOR[opts.status];
-  const ring = opts.selected ? (opts.night ? '#38BDF8' : '#0369A1') : (opts.night ? '#0F172A' : '#FFFFFF');
-  const pie = opts.night ? 'rgba(248,250,252,0.92)' : 'rgba(255,255,255,0.92)';
+  const ring = opts.selected ? (opts.night ? '#E7E4DB' : '#1E2522') : (opts.night ? '#161C23' : '#FBFAF7');
+  const pie = opts.night ? 'rgba(231,228,219,0.92)' : 'rgba(251,250,247,0.92)';
   const wedges = (opts.sectors.length ? opts.sectors : [{ start: 0, end: 360 }])
     .map((sector) => `<path d="${wedgePath(cx, cy, inner, sector)}" fill="${pie}"/>`)
     .join('');

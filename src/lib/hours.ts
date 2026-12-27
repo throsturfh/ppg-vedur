@@ -28,9 +28,9 @@ export function upcomingHours(count = 72, now = reykjavikNow()): HourSlot[] {
   return slots;
 }
 
-export function sliderLabel(slot: HourSlot, now = reykjavikNow()): string {
-  if (slot.day === now.day && slot.hour === now.hour) return 'Núna';
-  const stamp = `${weekdayShort(slot.day)} ${formatHour(slot.hour)}:00`;
+export function sliderLabel(slot: HourSlot, now = reykjavikNow(), lang: 'is' | 'en' = 'is'): string {
+  if (slot.day === now.day && slot.hour === now.hour) return lang === 'en' ? 'Now' : 'Núna';
+  const stamp = `${weekdayShort(slot.day, lang)} ${formatHour(slot.hour)}:00`;
   return stamp.charAt(0).toUpperCase() + stamp.slice(1);
 }
 

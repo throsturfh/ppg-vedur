@@ -50,11 +50,17 @@ export function saveForecastCache(
   }
 }
 
-export function forecastAgeLabel(fetchedAt: string | null | undefined, now = Date.now()): string {
+export function forecastAgeLabel(fetchedAt: string | null | undefined, now = Date.now(), lang: 'is' | 'en' = 'is'): string {
   if (!fetchedAt) return '';
   const parsed = Date.parse(fetchedAt);
   if (!Number.isFinite(parsed)) return '';
   const minutes = Math.max(0, Math.round((now - parsed) / 60_000));
+  if (lang === 'en') {
+    if (minutes < 2) return 'Forecast just updated';
+    if (minutes < 60) return `Forecast from ${minutes} min ago`;
+    const hours = Math.round(minutes / 60);
+    return `Forecast from ${hours} h ago`;
+  }
   if (minutes < 2) return 'Spá rétt í þessu';
   if (minutes < 60) return `Spá frá því fyrir ${minutes} mín.`;
   const hours = Math.round(minutes / 60);

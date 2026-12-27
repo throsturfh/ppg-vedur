@@ -18,7 +18,7 @@ export function forecastActualDelta(forecastMs: number | null, actualMs: number 
     actualMs,
     deltaMs,
     label: lang === 'en'
-      ? `Forecast ${formatMs(forecastMs)} m/s · Observed ${formatMs(actualMs)} m/s (${deltaLabel})`
+      ? `Forecast ${formatMs(forecastMs)} m/s · Obs ${formatMs(actualMs)} m/s (${deltaLabel})`
       : `Spá ${formatMs(forecastMs)} m/s · Raun ${formatMs(actualMs)} m/s (${deltaLabel})`,
   };
 }

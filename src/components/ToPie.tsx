@@ -49,9 +49,9 @@ export function ToPie({
   const needle = dir != null ? compassNeedlePaths(cx, cy, radius, dir) : null;
   const inSector = tone === 'in';
   const outSector = tone === 'out';
-  const fillLight = inSector ? '#DCFCE7' : outSector ? '#FECDD3' : '#E2E8F0';
-  const fillDark = inSector ? '#14532D' : outSector ? '#9F1239' : '#334155';
-  const outline = night ? '#F8FAFC' : '#022C22';
+  const fillLight = inSector ? '#D7E8DC' : outSector ? '#F0D4D0' : '#E6E3DA';
+  const fillDark = inSector ? '#1F4D38' : outSector ? '#7A3530' : '#2A323C';
+  const outline = night ? '#E7E4DB' : '#1E2522';
   const labels = [t('northShort'), t('eastShort'), t('southShort'), t('westShort')];
 
   return (
@@ -65,16 +65,16 @@ export function ToPie({
     >
       <defs>
         <linearGradient id={`bez-${uid}`} x1="15%" y1="10%" x2="85%" y2="90%">
-          <stop offset="0%" stopColor={night ? '#334155' : '#f1f5f9'} />
-          <stop offset="100%" stopColor={night ? '#0f172a' : '#cbd5e1'} />
+          <stop offset="0%" stopColor={night ? '#3a4048' : '#fbfbfa'} />
+          <stop offset="100%" stopColor={night ? '#15181c' : '#b4b9bf'} />
         </linearGradient>
         <radialGradient id={`dial-${uid}`} cx="35%" cy="30%" r="75%">
-          <stop offset="0%" stopColor={night ? '#1e293b' : '#e8eef5'} />
-          <stop offset="100%" stopColor={night ? '#0b1220' : '#f8fafc'} />
+          <stop offset="0%" stopColor={night ? '#1d2228' : '#f7f8f8'} />
+          <stop offset="100%" stopColor={night ? '#161a1f' : '#e9ebed'} />
         </radialGradient>
         <radialGradient id={`slice-${uid}`} cx="40%" cy="35%" r="70%">
-          <stop offset="0%" stopColor={night ? '#15803d' : '#16a34a'} />
-          <stop offset="100%" stopColor={night ? '#14532d' : '#166534'} />
+          <stop offset="0%" stopColor={night ? '#2f9e5b' : '#3aa862'} />
+          <stop offset="100%" stopColor={night ? '#267f49' : '#2e8c50'} />
         </radialGradient>
         <radialGradient id={`hub-${uid}`} cx="35%" cy="30%" r="65%">
           <stop offset="0%" stopColor="#ffffff" />
@@ -89,7 +89,7 @@ export function ToPie({
         </clipPath>
       </defs>
       <circle cx={cx} cy={cy} r={bezel} fill={`url(#bez-${uid})`} filter={`url(#shadow-${uid})`} />
-      <circle cx={cx} cy={cy} r={radius} fill={`url(#dial-${uid})`} stroke={night ? '#334155' : '#cbd5e1'} strokeWidth={compact ? 0.8 : 1.35} />
+      <circle cx={cx} cy={cy} r={radius} fill={`url(#dial-${uid})`} stroke={night ? '#2c323a' : '#d3d7db'} strokeWidth={compact ? 0.8 : 1.35} />
       <circle cx={cx} cy={cy} r={radius - 0.8} fill="none" stroke="#000000" strokeOpacity={night ? 0.35 : 0.1} strokeWidth={compact ? 1.4 : 2.7} clipPath={`url(#clip-${uid})`} />
       {wedges.map((d) => (
         <g key={d} clipPath={`url(#clip-${uid})`}>
@@ -104,7 +104,7 @@ export function ToPie({
           y1={tick.y1}
           x2={tick.x2}
           y2={tick.y2}
-          stroke={night ? '#94a3b8' : '#64748b'}
+          stroke={night ? '#9aa3ad' : '#5b6570'}
           strokeOpacity="0.7"
           strokeWidth={tick.major ? 1.2 : 0.8}
         />
@@ -127,7 +127,7 @@ export function ToPie({
         const x = cx + (bezel + 9) * Math.sin(rad);
         const y = cy - (bezel + 9) * Math.cos(rad);
         return (
-          <text key={label} x={x} y={y} textAnchor="middle" dominantBaseline="middle" fill={night ? '#E2E8F0' : '#1e293b'} fontSize="12" fontWeight="700">
+          <text key={label} x={x} y={y} textAnchor="middle" dominantBaseline="middle" fill={night ? '#E7E4DB' : '#1E2522'} fontSize="12" fontWeight="700">
             {label}
           </text>
         );

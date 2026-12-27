@@ -943,7 +943,7 @@ export default function App() {
         </p>
       )}
       {forecastStale && forecasts && (
-        <p className="quiet forecast-stale" role="status">{forecastAgeLabel(forecastFetchedAt)}</p>
+        <p className="quiet forecast-stale" role="status">{forecastAgeLabel(forecastFetchedAt, Date.now(), lang)}</p>
       )}
       {toast && (
         <p className="banner toast-banner" role="status">
@@ -1045,7 +1045,7 @@ export default function App() {
           </div>
           {(picking || pickingTakeoff) && tab === 'map' && (
             <div className="pick-bar">
-              <p className="quiet pick-hint">{pickingTakeoff ? 'Smelltu á kortið til að velja tökustaðinn.' : 'Veldu miðju hringsins á kortinu.'}</p>
+              <p className="quiet pick-hint">{pickingTakeoff ? t('pickTakeoffHint') : t('pickRadiusHint')}</p>
               <CloseButton onClick={cancelPicking} />
             </div>
           )}
@@ -1104,12 +1104,12 @@ export default function App() {
             {tab === 'wind' && <VedurPane spot={selected} theme={theme} />}
           </div>
           {tab === 'map' && !viewingNow && windForecastLoading && !forecastField.length && (
-            <p className="quiet forecast-stale" role="status">Sæki vindspá fyrir kortið…</p>
+            <p className="quiet forecast-stale" role="status">{t('fetchingMapWind')}</p>
           )}
           {tab === 'map' && !viewingNow && windForecastError && (
             <p className="banner forecast-fail" role="alert">
-              {windForecastError} Vindstraumar og stöðvamerkingar sýna ekki núverandi mælingar sem spá.
-              <button type="button" onClick={() => setReload((value) => value + 1)}>Reyna aftur</button>
+              {windForecastError} {t('mapWindNote')}
+              <button type="button" onClick={() => setReload((value) => value + 1)}>{t('retry')}</button>
             </p>
           )}
           {tab === 'map' && <TimeSlider slots={slots} index={sliderIndex} onIndex={setSlot} />}
@@ -1131,7 +1131,7 @@ export default function App() {
               onSortMode={setSpotSortMode}
             />
           )}
-          {loading && tab === 'map' && <p className="quiet loading">Sæki gögn…</p>}
+          {loading && tab === 'map' && <p className="quiet loading">{t('fetching')}</p>}
         </section>
       </div>
 

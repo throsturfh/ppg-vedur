@@ -18,8 +18,8 @@ describe('v14 UI strings and wiring', () => {
   it('keeps future map wind on the forecast field and offers a retry', () => {
     expect(app).toContain('return forecastField;');
     expect(app).not.toContain('forecast.length ? forecast : stationsForWind(stations)');
-    expect(app).toContain('Reyna aftur');
-    expect(app).toContain('sýna ekki núverandi mælingar sem spá');
+    expect(app).toContain("t('retry')");
+    expect(app).toContain("t('mapWindNote')");
     expect(flyMap).toContain('stationWindForTime');
   });
 
@@ -102,6 +102,6 @@ describe('v14 UI strings and wiring', () => {
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain('vedurgluggi-v26');
+    expect(sw).toContain('vedurgluggi-v27');
   });
 });

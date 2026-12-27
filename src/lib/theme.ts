@@ -20,7 +20,7 @@ export function applyTheme(theme: Theme): void {
   root.dataset.theme = theme;
   root.style.colorScheme = theme === 'nott' ? 'dark' : 'light';
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'nott' ? '#0B1220' : '#F1F5F9');
+  if (meta) meta.setAttribute('content', theme === 'nott' ? '#11161C' : '#F6F5F0');
 }
 
 export function readThemeFromStore(raw: string | null): Theme {

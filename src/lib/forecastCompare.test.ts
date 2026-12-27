@@ -8,5 +8,6 @@ describe('forecast vs actual', () => {
     expect(row?.label).toBe('Spá 4,0 m/s · Raun 6,2 m/s (+2,2 m/s)');
     expect(forecastActualDelta(6.2, 4)?.label).toBe('Spá 6,2 m/s · Raun 4,0 m/s (−2,2 m/s)');
     expect(forecastActualDelta(null, 4)).toBeNull();
+    expect(forecastActualDelta(4, 6.2, 'en')?.label).toBe('Forecast 4,0 m/s · Obs 6,2 m/s (+2,2 m/s)');
   });
 });

@@ -10,7 +10,7 @@ describe('TO pie-wedge markers', () => {
       night: false,
     });
     expect(svg).toContain('to-pie');
-    expect(svg).toContain('#16A34A');
+    expect(svg).toContain('#2F6B4F');
     expect(svg).toContain('<path');
     expect(svg).toContain('A ');
     expect(takeoffMarkerSize(false)).toBe(20);
@@ -23,8 +23,8 @@ describe('TO pie-wedge markers', () => {
       selected: true,
       night: true,
     });
-    expect(svg).toContain('#DC2626');
-    expect(svg).toContain('#38BDF8');
+    expect(svg).toContain('#A24B43');
+    expect(svg).toContain('#E7E4DB');
     expect(svg.match(/A /g)?.length).toBeGreaterThanOrEqual(2);
   });
 
@@ -38,7 +38,7 @@ describe('TO pie-wedge markers', () => {
     });
     expect(svg).toContain('has-pix');
     expect(svg).toContain('pixweather-icon.png');
-    expect(svg).toContain('rgba(255,255,255,0.92)');
+    expect(svg).toContain('rgba(251,250,247,0.92)');
     expect(takeoffMarkerBox(false, true).width).toBeGreaterThan(takeoffMarkerSize(false));
   });
 });
