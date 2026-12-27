@@ -26,5 +26,7 @@ describe('accent-insensitive search', () => {
     const hella = searchPlaces('hella', takeoffs, stations);
     expect(hella.map((hit) => hit.id)).toEqual(expect.arrayContaining(['listed-hella', 'vedur-6315', 'pix-BIHL']));
     expect(searchPlaces('kambar', takeoffs, stations)[0]?.id).toBe('hopp-21');
+    expect(searchPlaces('kambar', takeoffs, stations, 12, 'en')[0]?.detail).toBe('Takeoff');
+    expect(searchPlaces('hella', takeoffs, stations, 12, 'en').find((hit) => hit.id === 'vedur-6315')?.detail).toBe('Weather station');
   });
 });

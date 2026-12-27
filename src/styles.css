@@ -85,6 +85,10 @@ html, body {
   color: var(--ink);
 }
 
+.leaflet-tile-pane {
+  filter: saturate(0.78) brightness(1.02) contrast(0.98);
+}
+
 html[data-theme="nott"] .leaflet-tile-pane {
   filter: brightness(0.42) saturate(0.55) contrast(1.08);
 }

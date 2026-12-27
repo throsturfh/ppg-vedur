@@ -28,13 +28,14 @@ export function searchPlaces(
   takeoffs: Array<{ id: string; name: string; lat: number; lon: number }>,
   stations: Array<{ id: string; name: string; lat: number; lon: number; kind?: string; source?: string; shortName?: string }>,
   limit = 12,
+  lang: 'is' | 'en' = 'is',
 ): SearchHit[] {
   const needle = fold(query.trim());
   if (!needle) return [];
   const hits: SearchHit[] = [];
   for (const spot of takeoffs) {
     if (!haystackMatch(spot.name, needle)) continue;
-    hits.push({ id: spot.id, name: spot.name, kind: 'to', lat: spot.lat, lon: spot.lon, detail: 'Tökustaður' });
+    hits.push({ id: spot.id, name: spot.name, kind: 'to', lat: spot.lat, lon: spot.lon, detail: lang === 'en' ? 'Takeoff' : 'Tökustaður' });
   }
   for (const station of stations) {
     const hay = `${station.name} ${station.shortName ?? ''}`;
@@ -46,7 +47,7 @@ export function searchPlaces(
       kind: pix ? 'pixweather' : 'vedur',
       lat: station.lat,
       lon: station.lon,
-      detail: pix ? 'PIXWeather' : 'Veðurstöð',
+      detail: pix ? 'PIXWeather' : (lang === 'en' ? 'Weather station' : 'Veðurstöð'),
     });
   }
   hits.sort((a, b) => {

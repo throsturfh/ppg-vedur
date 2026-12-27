@@ -18,11 +18,11 @@ export function MapSearch({
   onOpen?: () => void;
   dismissToken?: number;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const hits = searchPlaces(query, takeoffs, stations);
+  const hits = searchPlaces(query, takeoffs, stations, 12, lang);
   const resultsOpen = open && Boolean(query.trim());
   useOverlayDismiss(resultsOpen, () => setOpen(false), 'map-search');
 
