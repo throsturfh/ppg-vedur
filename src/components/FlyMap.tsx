@@ -645,8 +645,8 @@ export function FlyMap({
     if (!map || !takeoffs || !stationLayer || !cameraLayer || !marks || !rotorMarks) return;
     const data = dataRef.current;
     const night = data.theme === 'nott';
-    const ink = night ? '#E2E8F0' : '#0F172A';
-    const accent = night ? '#38BDF8' : '#0369A1';
+    const ink = night ? '#E7E4DB' : '#1E2522';
+    const accent = night ? '#E7E4DB' : '#1E2522';
     takeoffs.clearLayers();
     stationLayer.clearLayers();
     cameraLayer.clearLayers();
@@ -810,9 +810,9 @@ export function FlyMap({
         const dot = L.circleMarker([station.lat, station.lon], {
           pane: STATION_PANE,
           radius: 3.5,
-          color: stale ? (night ? '#64748B' : '#94A3B8') : ink,
+          color: stale ? (night ? '#8E98A3' : '#6E756F') : ink,
           weight: 1,
-          fillColor: stale ? (night ? '#334155' : '#E2E8F0') : (night ? '#1E293B' : '#F8FAFC'),
+          fillColor: stale ? (night ? '#2A323C' : '#DAD7CD') : (night ? '#161C23' : '#FBFAF7'),
           fillOpacity: stale ? 0.55 : 1,
           opacity: stale ? 0.7 : 1,
         });

@@ -235,6 +235,11 @@ const IS = {
   boundaryLayer: 'jaðarlag úr 10 m vindi',
   modelMissing: 'vantar líkanhæð',
   interpolatedFrom: 'reiknað úr',
+  noRecentReadings: 'Engar nýlegar mælingar.',
+  fetchingMapWind: 'Sæki vindspá fyrir kortið…',
+  mapWindNote: 'Vindstraumar og stöðvamerkingar sýna ekki núverandi mælingar sem spá.',
+  pickTakeoffHint: 'Smelltu á kortið til að velja tökustaðinn.',
+  pickRadiusHint: 'Veldu miðju hringsins á kortinu.',
 } as const;
 
 const EN: Record<keyof typeof IS, string> = {
@@ -468,6 +473,11 @@ const EN: Record<keyof typeof IS, string> = {
   boundaryLayer: 'boundary layer from 10 m wind',
   modelMissing: 'model level missing',
   interpolatedFrom: 'interpolated from',
+  noRecentReadings: 'No recent readings.',
+  fetchingMapWind: 'Loading map wind forecast…',
+  mapWindNote: 'Wind streams and station labels are not showing current observations as a forecast.',
+  pickTakeoffHint: 'Tap the map to choose the takeoff.',
+  pickRadiusHint: 'Choose the circle centre on the map.',
 };
 
 export type MsgKey = keyof typeof IS;

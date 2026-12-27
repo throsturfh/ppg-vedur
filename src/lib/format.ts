@@ -76,6 +76,7 @@ export function upcomingDays(count = 7, today = reykjavikNow().day): string[] {
 }
 
 const WEEKDAY_SHORT = ['sun', 'mán', 'þri', 'mið', 'fim', 'fös', 'lau'];
+const WEEKDAY_SHORT_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WEEKDAY_LONG = ['sunnudagur', 'mánudagur', 'þriðjudagur', 'miðvikudagur', 'fimmtudagur', 'föstudagur', 'laugardagur'];
 const MONTHS = ['janúar', 'febrúar', 'mars', 'apríl', 'maí', 'júní', 'júlí', 'ágúst', 'september', 'október', 'nóvember', 'desember'];
 const MONTHS_SHORT = ['jan', 'feb', 'mar', 'apr', 'maí', 'jún', 'júl', 'ágú', 'sep', 'okt', 'nóv', 'des'];
@@ -84,8 +85,9 @@ function utcNoon(day: string): Date {
   return new Date(`${day}T12:00:00Z`);
 }
 
-export function weekdayShort(day: string): string {
-  return WEEKDAY_SHORT[utcNoon(day).getUTCDay()] ?? '';
+export function weekdayShort(day: string, lang: 'is' | 'en' = 'is'): string {
+  const index = utcNoon(day).getUTCDay();
+  return (lang === 'en' ? WEEKDAY_SHORT_EN : WEEKDAY_SHORT)[index] ?? '';
 }
 
 export function formatDayDate(day: string): string {

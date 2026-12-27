@@ -53,11 +53,11 @@ export function filterPeriodTimes<T extends { time?: string }>(rows: T[], period
   return rows.filter((row) => row.time && inPeriodWindow(row.time, period, now));
 }
 
-export function availableRangeLabel(times: string[]): string | null {
+export function availableRangeLabel(times: string[], lang: 'is' | 'en' = 'is'): string | null {
   const stamps = times.map((time) => Date.parse(time.endsWith('Z') || time.includes('+') ? time : `${time}Z`)).filter(Number.isFinite);
-  if (stamps.length < 2) return stamps.length === 1 ? 'Aðeins ein mæling er tiltæk.' : null;
+  if (stamps.length < 2) return stamps.length === 1 ? (lang === 'en' ? 'Only one reading is available.' : 'Aðeins ein mæling er tiltæk.') : null;
   const min = new Date(Math.min(...stamps));
   const max = new Date(Math.max(...stamps));
   const fmt = (date: Date) => `${String(date.getUTCDate()).padStart(2, '0')}.${String(date.getUTCMonth() + 1).padStart(2, '0')} ${String(date.getUTCHours()).padStart(2, '0')}:${String(date.getUTCMinutes()).padStart(2, '0')}`;
-  return `Tiltæk gögn: ${fmt(min)}–${fmt(max)}`;
+  return lang === 'en' ? `Available data: ${fmt(min)}–${fmt(max)}` : `Tiltæk gögn: ${fmt(min)}–${fmt(max)}`;
 }

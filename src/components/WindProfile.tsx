@@ -47,7 +47,7 @@ export function WindProfile({
             yTicks={[0, 300, 600, 1000, 1500, 2000].map((value) => ({ value, label: `${formatM(value)} m` }))}
             series={[{
               id: 'wind',
-              color: '#38BDF8',
+              color: '#2F6B4F',
               points: rows.map((item) => ({ x: item.speed ?? 0, y: item.altitudeM })),
             }]}
           />

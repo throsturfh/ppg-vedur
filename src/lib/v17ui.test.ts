@@ -100,7 +100,7 @@ describe('v17 Veðurgluggi', () => {
   });
 
   it('bumps the service worker cache name', () => {
-    expect(sw).toContain('vedurgluggi-v26');
+    expect(sw).toContain('vedurgluggi-v27');
   });
 });
 

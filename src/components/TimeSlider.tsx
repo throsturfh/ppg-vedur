@@ -11,11 +11,11 @@ export function TimeSlider({
   index: number;
   onIndex: (index: number) => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const now = reykjavikNow();
   const slot = slots[index] ?? slots[0];
-  const raw = slot ? sliderLabel(slot, now) : 'Núna';
-  const label = raw === 'Núna' ? t('now') : raw;
+  const raw = slot ? sliderLabel(slot, now, lang) : t('now');
+  const label = raw === 'Núna' || raw === 'Now' ? t('now') : raw;
   return (
     <div className="time-slider">
       <label>

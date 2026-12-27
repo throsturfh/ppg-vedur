@@ -47,10 +47,10 @@ function pillClass(status: Status): string {
 }
 
 function statusColor(status: Status): string {
-  if (status === 'perfect' || status === 'flyable') return '#22C55E';
-  if (status === 'marginal') return '#EAB308';
-  if (status === 'nogo') return '#EF4444';
-  return '#64748B';
+  if (status === 'perfect' || status === 'flyable') return '#2F6B4F';
+  if (status === 'marginal') return '#B8862F';
+  if (status === 'nogo') return '#A24B43';
+  return '#6E756F';
 }
 
 export function Detail({
@@ -279,9 +279,9 @@ export function Detail({
         {chartPeriod !== 'today' && chartHours.length > 0 && (
           <LineChart
             height={220}
-            xLabel="Tími"
+            xLabel={t('time')}
             yLabel="m/s"
-            ariaLabel="Klukkustundir"
+            ariaLabel={t('hours')}
             selectedX={pickedHour}
             onPointClick={(hit) => {
               const slot = chartHours[hit.index];
@@ -297,8 +297,8 @@ export function Detail({
             yTicks={speedTicks(Math.max(1, ...chartHours.map((slot) => Math.max(slot.wind ?? 0, slot.gust ?? 0))))}
             xStrip={chartHours.map((slot, index) => ({ x: index, color: statusColor(slot.status) }))}
             series={[
-              { id: 'wind', color: '#38BDF8', points: chartHours.map((slot, index) => ({ x: index, y: slot.wind, color: statusColor(slot.status) })) },
-              { id: 'gust', color: '#FBBF24', dashed: true, points: chartHours.map((slot, index) => ({ x: index, y: slot.gust })) },
+              { id: 'wind', color: '#2F6B4F', points: chartHours.map((slot, index) => ({ x: index, y: slot.wind, color: statusColor(slot.status) })) },
+              { id: 'gust', color: '#B8862F', dashed: true, points: chartHours.map((slot, index) => ({ x: index, y: slot.gust })) },
             ]}
           />
         )}
@@ -310,7 +310,7 @@ export function Detail({
             height={220}
             xLabel={t('hour')}
             yLabel="m/s"
-            ariaLabel="Klukkustundir"
+            ariaLabel={t('hours')}
             selectedX={hour}
             onPointClick={(hit) => {
               const slot = timeline.find((item) => item.hour === hit.x) ?? timeline[hit.index];
@@ -325,8 +325,8 @@ export function Detail({
               return marker ? [{ x: slot.hour, label: marker === 'sunrise' ? t('sunrise') : t('sunset') }] : [];
             })}
             series={[
-              { id: 'wind', color: '#38BDF8', points: timeline.map((slot) => ({ x: slot.hour, y: slot.wind, color: statusColor(slot.status) })) },
-              { id: 'gust', color: '#FBBF24', dashed: true, points: timeline.map((slot) => ({ x: slot.hour, y: slot.gust })) },
+              { id: 'wind', color: '#2F6B4F', points: timeline.map((slot) => ({ x: slot.hour, y: slot.wind, color: statusColor(slot.status) })) },
+              { id: 'gust', color: '#B8862F', dashed: true, points: timeline.map((slot) => ({ x: slot.hour, y: slot.gust })) },
             ]}
           />
         )}
@@ -348,8 +348,8 @@ export function Detail({
             </p>
           );
         })()}
-        {chartPeriod !== 'today' && availableRangeLabel(chartHours.map((slot) => slot.time ?? '').filter(Boolean)) && (
-          <p className="quiet-inline">{availableRangeLabel(chartHours.map((slot) => slot.time ?? '').filter(Boolean))}</p>
+        {chartPeriod !== 'today' && availableRangeLabel(chartHours.map((slot) => slot.time ?? '').filter(Boolean), lang) && (
+          <p className="quiet-inline">{availableRangeLabel(chartHours.map((slot) => slot.time ?? '').filter(Boolean), lang)}</p>
         )}
       </section>
 

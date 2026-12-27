@@ -89,7 +89,9 @@ export function SpotList({
                   type="button"
                   className={`flown-mark${flown ? ' on' : ''}`}
                   aria-pressed={flown}
-                  aria-label={flown ? `Afmerkja ${row.spot.name} sem flogið` : `Merkja ${row.spot.name} sem flogið hér`}
+                  aria-label={flown
+                    ? (lang === 'en' ? `Unmark ${row.spot.name} as flown` : `Afmerkja ${row.spot.name} sem flogið`)
+                    : (lang === 'en' ? `Mark ${row.spot.name} as flown here` : `Merkja ${row.spot.name} sem flogið hér`)}
                   onClick={() => onToggleFlown(row.spot.id)}
                 >
                   ✓

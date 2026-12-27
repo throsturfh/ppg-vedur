@@ -86,18 +86,18 @@ export function PixReadings({
   period: ChartPeriod;
   onPeriod: (period: ChartPeriod) => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const ordered = rows.slice().sort((a, b) => Date.parse(a.timestampUtc) - Date.parse(b.timestampUtc));
   const filtered = ordered.filter((row) => inPeriodWindow(row.timestampUtc, period));
   const shown = filtered.length ? filtered : ordered;
   const [windPick, setWindPick] = useState<number | null>(null);
   const [wxPick, setWxPick] = useState<number | null>(null);
-  if (!rows.length) return <p className="quiet">Engar nýlegar mælingar.</p>;
+  if (!rows.length) return <p className="quiet">{t('noRecentReadings')}</p>;
   const speeds = shown.map((row) => knotsToMs(row.windSpeedKts) ?? 0);
   const gusts = shown.map((row) => knotsToMs(row.windGustKts));
   const temps = shown.map((row) => row.temperatureC).filter((value): value is number => value != null);
   const pressures = shown.map(pressureOf).filter((value): value is number => value != null);
-  const range = availableRangeLabel(rows.map((row) => row.timestampUtc));
+  const range = availableRangeLabel(rows.map((row) => row.timestampUtc), lang);
   const latest = shown[shown.length - 1];
   const previous = shown[shown.length - 2];
   const windRow = windPick != null ? shown[windPick] : null;
@@ -121,7 +121,7 @@ export function PixReadings({
       {range && (shown.length < rows.length || period !== 'today') && <p className="quiet-inline">{range}</p>}
       <LineChart
         height={220}
-        ariaLabel="Vindur og hviður"
+        ariaLabel={t('windAndGust')}
         selectedX={windPick}
         onPointClick={(hit) => setWindPick(hit.index)}
         xTicks={chartTickIndexes(shown.length).map((index) => ({
@@ -130,8 +130,8 @@ export function PixReadings({
         }))}
         yTicks={speedTicks(Math.max(1, ...speeds, ...gusts.map((value) => value ?? 0)))}
         series={[
-          { id: 'wind', color: '#38BDF8', points: shown.map((row, index) => ({ x: index, y: knotsToMs(row.windSpeedKts) })) },
-          { id: 'gust', color: '#FBBF24', dashed: true, points: shown.map((row, index) => ({ x: index, y: knotsToMs(row.windGustKts) })) },
+          { id: 'wind', color: '#2F6B4F', points: shown.map((row, index) => ({ x: index, y: knotsToMs(row.windSpeedKts) })) },
+          { id: 'gust', color: '#B8862F', dashed: true, points: shown.map((row, index) => ({ x: index, y: knotsToMs(row.windGustKts) })) },
         ]}
       />
       {windRow && (
@@ -139,7 +139,7 @@ export function PixReadings({
           {windRow.timestampUtc.slice(11, 16)}
           {' · '}
           {formatMs(knotsToMs(windRow.windSpeedKts))} m/s
-          {' · hviða '}
+          {` · ${t('gust')} `}
           {formatMs(knotsToMs(windRow.windGustKts))} m/s
         </p>
       )}
@@ -162,7 +162,7 @@ export function PixReadings({
       <LineChart
         height={200}
         includeZero={false}
-        ariaLabel="Hiti og loftþrýstingur"
+        ariaLabel={t('tempAndPressure')}
         selectedX={wxPick}
         onPointClick={(hit) => setWxPick(hit.index)}
         xTicks={chartTickIndexes(shown.length).map((index) => ({
@@ -174,8 +174,8 @@ export function PixReadings({
         yLabel="°C"
         yLabelRight="hPa"
         series={[
-          { id: 'temp', color: '#FB7185', points: shown.map((row, index) => ({ x: index, y: row.temperatureC })) },
-          { id: 'pressure', color: '#A78BFA', axis: 'right', points: shown.map((row, index) => ({ x: index, y: pressureOf(row) })) },
+          { id: 'temp', color: '#A24B43', points: shown.map((row, index) => ({ x: index, y: row.temperatureC })) },
+          { id: 'pressure', color: '#6E756F', axis: 'right', points: shown.map((row, index) => ({ x: index, y: pressureOf(row) })) },
         ]}
       />
       {wxRow && (
