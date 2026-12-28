@@ -27,6 +27,7 @@ describe('summarizeDays', () => {
     expect(day.to).toBe(12);
     expect(day.bestHour).toBe(12);
     expect(day.workingCount).toBe(2);
+    expect(day.topWind).toBe(3);
   });
 
   it('reports a marginal day when nothing is flyable', () => {

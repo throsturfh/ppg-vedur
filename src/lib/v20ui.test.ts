@@ -10,7 +10,7 @@ import { translate } from './i18n';
 
 describe('v20 Norrænt kort', () => {
   it('bumps the service worker cache and applies Concept 1 paper and fjord tokens', () => {
-    expect(sw).toContain('vedurgluggi-v27');
+    expect(sw).toContain('vedurgluggi-v28');
     expect(css).toContain('--bg: #F6F5F0');
     expect(css).toContain('--card: #FBFAF7');
     expect(css).toContain('--bg: #11161C');

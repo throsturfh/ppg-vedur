@@ -186,6 +186,8 @@ export function FlyMap({
   stationFocusToken,
   flownIds,
   onSelect,
+  onStationSelect,
+  layoutToken = 0,
   onPick,
   onBounds,
   onHideRotor,
@@ -220,6 +222,8 @@ export function FlyMap({
   stationFocusToken: number;
   flownIds: string[];
   onSelect: (id: string) => void;
+  onStationSelect?: (id: string) => void;
+  layoutToken?: number;
   onPick: (lat: number, lon: number) => void;
   onBounds: (bounds: MapBounds) => void;
   onHideRotor: () => void;
@@ -256,10 +260,10 @@ export function FlyMap({
   const visibleRef = useRef(visible);
   visibleRef.current = visible;
   const dataRef = useRef({
-    spots, stations, streamField, showTo, showStations, pixStationsOnly, showPublicWebcams, publicWebcams, showStreams, viewingNow, forecastField, selectedWhen, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
+    spots, stations, streamField, showTo, showStations, pixStationsOnly, showPublicWebcams, publicWebcams, showStreams, viewingNow, forecastField, selectedWhen, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onStationSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
   });
   dataRef.current = {
-    spots, stations, streamField, showTo, showStations, pixStationsOnly, showPublicWebcams, publicWebcams, showStreams, viewingNow, forecastField, selectedWhen, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
+    spots, stations, streamField, showTo, showStations, pixStationsOnly, showPublicWebcams, publicWebcams, showStreams, viewingNow, forecastField, selectedWhen, selectedId, selectedDir, selectedSectors, radius, picking, theme, rotor, stationFavorites, flownIds, onSelect, onStationSelect, onPick, onBounds, onHideRotor, onToggleStationFavorite,
   };
 
   useEffect(() => {
@@ -485,6 +489,8 @@ export function FlyMap({
       });
     });
     observer?.observe(el);
+    const wrap = el.closest('.map-wrap');
+    if (wrap && wrap !== el) observer?.observe(wrap);
     return () => {
       alive = false;
       cancelAnimationFrame(frame);
@@ -560,7 +566,7 @@ export function FlyMap({
       dataRef.current.onBounds(readBounds(map));
     });
     return () => cancelAnimationFrame(frame);
-  }, [visible]);
+  }, [visible, layoutToken]);
 
   useEffect(() => {
     if (panToken === 0) return;
@@ -817,6 +823,7 @@ export function FlyMap({
           opacity: stale ? 0.7 : 1,
         });
         dot.bindPopup(popup, stationPopupOptions());
+        dot.on('click', () => dataRef.current.onStationSelect?.(station.id));
         dot.addTo(stationLayer);
         stationMarkers.current.set(station.id, dot);
       } else if (zoom < 8 && webcam) {
@@ -828,6 +835,7 @@ export function FlyMap({
         });
         const marker = L.marker([station.lat, station.lon], { icon, keyboard: false, pane: STATION_PANE, zIndexOffset: 200 });
         marker.bindPopup(popup, stationPopupOptions());
+        marker.on('click', () => dataRef.current.onStationSelect?.(station.id));
         marker.addTo(stationLayer);
         stationMarkers.current.set(station.id, marker);
       } else {
@@ -839,6 +847,7 @@ export function FlyMap({
         });
         const marker = L.marker([station.lat, station.lon], { icon, keyboard: false, pane: STATION_PANE, zIndexOffset: webcam ? 200 : 0 });
         marker.bindPopup(popup, stationPopupOptions());
+        marker.on('click', () => dataRef.current.onStationSelect?.(station.id));
         marker.addTo(stationLayer);
         stationMarkers.current.set(station.id, marker);
       }

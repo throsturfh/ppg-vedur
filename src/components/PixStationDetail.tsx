@@ -9,9 +9,11 @@ import type { Theme } from '../lib/theme';
 import type { Sector, StationObservation } from '../types';
 import { useState } from 'react';
 import type { ChartPeriod } from '../lib/chartPeriod';
+import type { HourSlot } from '../lib/hours';
 import { PhotoCarousel } from './PhotoCarousel';
 import { PixReadings } from './PixReadings';
 import { PixStationMiniMap } from './PixStationMiniMap';
+import { TimeControls } from './TimeControls';
 import { ToPie } from './ToPie';
 
 export function stationObservationRows(station: StationObservation) {
@@ -36,12 +38,22 @@ export function PixStationDetail({
   hideName = false,
   viewingNow = true,
   sectors = [],
+  day,
+  hour,
+  slots,
+  sliderIndex,
+  onSlot,
 }: {
   station: StationObservation;
   theme: Theme;
   hideName?: boolean;
   viewingNow?: boolean;
   sectors?: Sector[];
+  day?: string;
+  hour?: number;
+  slots?: HourSlot[];
+  sliderIndex?: number;
+  onSlot?: (index: number) => void;
 }) {
   const { t, lang } = useI18n();
   const photos = stationPhotos(station);
@@ -51,6 +63,9 @@ export function PixStationDetail({
   return (
     <div className="pix-station-detail">
       {!hideName && <h3>{station.name}</h3>}
+      {slots && day != null && hour != null && sliderIndex != null && onSlot && (
+        <TimeControls slots={slots} index={sliderIndex} onIndex={onSlot} day={day} hour={hour} variant="modal" />
+      )}
       <div className="pix-detail-lead">
         <ToPie sectors={sectors} dir={station.dirDeg} size={148} night={theme === 'nott'} showSlice={sectors.length > 0} />
         <div className="pix-detail-summary">
@@ -67,7 +82,15 @@ export function PixStationDetail({
         </div>
       </div>
       {latestPhoto && <p className="quiet-inline num">{photoHonestyLabel(latestPhoto, Date.now(), lang)}</p>}
-      <PhotoCarousel photos={photos} title={station.name} embedded />
+      {photos.length > 0 && (
+        <section className="takeoff-webcam">
+          <h3>
+            {t('webcam')} · {station.name}
+            {!viewingNow && <span className="live-cam-badge">{t('liveCam')}</span>}
+          </h3>
+          <PhotoCarousel photos={photos} title={station.name} embedded />
+        </section>
+      )}
       <h3>{t('recentReadings')}</h3>
       <PixReadings rows={observations} period={period} onPeriod={setPeriod} />
       <h3>{t('stationOnMap')}</h3>

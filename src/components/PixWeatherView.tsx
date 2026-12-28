@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { Theme } from '../lib/theme';
 import { useOverlayDismiss, useOverlayHistory } from '../lib/useOverlay';
 import { haversineKm } from '../lib/regions';
+import type { HourSlot } from '../lib/hours';
 import type { Sector, StationObservation, Takeoff } from '../types';
 import { useI18n } from '../lib/i18n';
 import { DialogBar } from './DialogBar';
@@ -15,6 +16,12 @@ export function PixWeatherView({
   theme,
   takeoffs = [],
   initialStationId = null,
+  day,
+  hour,
+  slots,
+  sliderIndex,
+  viewingNow,
+  onSlot,
   onToggleFavorite,
   onClose,
 }: {
@@ -23,6 +30,12 @@ export function PixWeatherView({
   theme: Theme;
   takeoffs?: Takeoff[];
   initialStationId?: string | null;
+  day: string;
+  hour: number;
+  slots: HourSlot[];
+  sliderIndex: number;
+  viewingNow: boolean;
+  onSlot: (index: number) => void;
   onToggleFavorite: (id: string) => void;
   onClose: () => void;
 }) {
@@ -86,7 +99,17 @@ export function PixWeatherView({
           </ul>
         ) : (
           <div className="pix-station-detail">
-            <PixStationDetail station={selected} theme={theme} sectors={nearestTakeoffSectors(selected, takeoffs)} />
+            <PixStationDetail
+              station={selected}
+              theme={theme}
+              sectors={nearestTakeoffSectors(selected, takeoffs)}
+              viewingNow={viewingNow}
+              day={day}
+              hour={hour}
+              slots={slots}
+              sliderIndex={sliderIndex}
+              onSlot={onSlot}
+            />
           </div>
         )}
         {!pix.length && (

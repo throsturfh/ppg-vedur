@@ -6,6 +6,8 @@ export interface HourPoint {
   hour: number;
   status: Status;
   wind: number | null;
+  gust?: number | null;
+  dir?: number | null;
   daylight: boolean;
 }
 
@@ -18,6 +20,9 @@ export interface DaySummary {
   topId: string | null;
   topName: string | null;
   workingCount: number;
+  topWind: number | null;
+  topGust: number | null;
+  topDir: number | null;
 }
 
 const RANK: Record<Status, number> = {
@@ -128,6 +133,10 @@ export function summarizeDays(
       bestHour = inside[0]?.hour ?? block.from;
     }
 
+    const bestPoint = bestHour != null
+      ? ordered.find((point) => point.hour === bestHour) ?? ordered[0] ?? null
+      : ordered[0] ?? null;
+
     return {
       day,
       status: status === 'perfect' || status === 'flyable' || status === 'marginal' ? status : dayPoints.some((point) => point.status === 'nogo') ? 'nogo' : 'unknown',
@@ -137,6 +146,9 @@ export function summarizeDays(
       topId,
       topName: topId ? names.get(topId) ?? null : null,
       workingCount,
+      topWind: bestPoint?.wind ?? null,
+      topGust: bestPoint?.gust ?? null,
+      topDir: bestPoint?.dir ?? null,
     };
   });
 }

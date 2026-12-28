@@ -14,6 +14,8 @@ import { AboutDialog } from './components/AboutDialog';
 import { SettingsDialog } from './components/SettingsDialog';
 import { SpotList, type ListRow } from './components/SpotList';
 import { TimeSlider } from './components/TimeSlider';
+import { StationDetail } from './components/StationDetail';
+import { StationDetailModal } from './components/StationDetailModal';
 import { ToDetailModal } from './components/ToDetailModal';
 import { VedurPane } from './components/VedurPane';
 import { WindDirFilter } from './components/WindDirFilter';
@@ -71,7 +73,7 @@ import { spotsToMigrate } from './lib/sharedTakeoffs';
 import { onsitePixWeather, takeoffPixWeather } from './lib/onsitePix';
 import { buildProfile, detectShear } from './lib/profile';
 import { PRESETS, applyOverride, rateConditions } from './lib/rating';
-import { inArea, type AreaFilter } from './lib/regions';
+import { haversineKm, inArea, type AreaFilter } from './lib/regions';
 import { detectLeeRotor, type RotorHit } from './lib/rotor';
 import type { SearchHit } from './lib/search';
 import { parseDeepLink } from './lib/share';
@@ -89,6 +91,7 @@ import { LanguageSwitch, useI18n } from './lib/i18n';
 import { lapseRateKPerKm } from './lib/profile';
 import { loadStations } from './services/stations';
 import { forecastWindStations, icelandWindGrid } from './lib/forecastGrid';
+import { stationWindForTime } from './lib/mapWind';
 import { stationsForWind } from './lib/windField';
 import { takeoffHasPixWeather } from './lib/mapStations';
 import type { PresetId, Rating, SpotForecast, StationObservation, Status, Takeoff, ThresholdOverride } from './types';
@@ -96,6 +99,17 @@ import type { PresetId, Rating, SpotForecast, StationObservation, Status, Takeof
 type Tab = 'map' | 'wind';
 
 const LAST_NOTIFY_KEY = 'vedurgluggi-notify-last';
+
+function nearestStationSectors(station: { lat: number; lon: number }, takeoffs: Takeoff[]) {
+  let best: { km: number; sectors: Takeoff['sectors'] } | null = null;
+  for (const takeoff of takeoffs) {
+    if (!takeoff.sectors.length) continue;
+    const km = haversineKm(station.lat, station.lon, takeoff.lat, takeoff.lon);
+    if (km > 25) continue;
+    if (!best || km < best.km) best = { km, sectors: takeoff.sectors };
+  }
+  return best?.sectors ?? [];
+}
 
 function buildSummaries(opts: {
   forecasts: Map<string, SpotForecast> | null;
@@ -115,6 +129,7 @@ function buildSummaries(opts: {
   if (!forecasts) {
     return days.map((item) => ({
       day: item, status: 'unknown' as Status, from: null, to: null, bestHour: null, topId: null, topName: null, workingCount: 0,
+      topWind: null, topGust: null, topDir: null,
     }));
   }
   const names = new Map(areaSpots.map((spot) => [spot.id, spot.name]));
@@ -142,6 +157,8 @@ function buildSummaries(opts: {
           return ratedStatus;
         })(),
         wind: sample.wind,
+        gust: sample.gust,
+        dir: sample.dir,
         daylight: hourIsDaylight(sampleHour, daySolar),
       });
     }
@@ -229,6 +246,8 @@ export default function App() {
   const [profile, setProfile] = useState<LocalProfile>(localUser.current.profile);
   const [pixOpen, setPixOpen] = useState(false);
   const [pixStationId, setPixStationId] = useState<string | null>(null);
+  const [stationDetailId, setStationDetailId] = useState<string | null>(null);
+  const [layoutToken, setLayoutToken] = useState(0);
   const [menuDismiss, setMenuDismiss] = useState(0);
   const [userOpen, setUserOpen] = useState(false);
   const [userTab, setUserTab] = useState<'adgangur' | 'flugbok' | 'vinalisti' | 'skilabod' | 'askoranir'>('adgangur');
@@ -264,7 +283,8 @@ export default function App() {
     || flugOpen
     || pixOpen
     || userOpen
-    || (settingsOpen && !pickingTakeoff),
+    || (settingsOpen && !pickingTakeoff)
+    || stationDetailId != null,
   );
 
   function closeFloatingMenus() {
@@ -421,6 +441,17 @@ export default function App() {
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    const bump = () => setLayoutToken((token) => token + 1);
+    const media = window.matchMedia('(min-width: 1024px)');
+    media.addEventListener('change', bump);
+    window.addEventListener('resize', bump);
+    return () => {
+      media.removeEventListener('change', bump);
+      window.removeEventListener('resize', bump);
+    };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -771,8 +802,15 @@ export default function App() {
     setShowStations(true);
     setStationFocusId(id);
     setStationFocusToken((token) => token + 1);
+    setStationDetailId(id);
     setTab('map');
     setFavOpen(false);
+    setDetailOpen(false);
+  }
+
+  function openStation(id: string) {
+    closeFloatingMenus();
+    setStationDetailId(id);
     setDetailOpen(false);
   }
 
@@ -1049,6 +1087,7 @@ export default function App() {
               <CloseButton onClick={cancelPicking} />
             </div>
           )}
+          <div className={`map-split${tab === 'map' ? ' with-list' : ''}`}>
           <div className={`map-wrap${tab === 'wind' ? ' wind-mode' : ''}`}>
             <FlyMap
               spots={mapSpots}
@@ -1079,6 +1118,8 @@ export default function App() {
               stationFocusToken={stationFocusToken}
               flownIds={flownToIds}
               onSelect={choose}
+              onStationSelect={openStation}
+              layoutToken={layoutToken}
               onBounds={setBounds}
               onHideRotor={() => setRotor(null)}
               onToggleStationFavorite={toggleStationFavorite}
@@ -1103,16 +1144,6 @@ export default function App() {
             />
             {tab === 'wind' && <VedurPane spot={selected} theme={theme} />}
           </div>
-          {tab === 'map' && !viewingNow && windForecastLoading && !forecastField.length && (
-            <p className="quiet forecast-stale" role="status">{t('fetchingMapWind')}</p>
-          )}
-          {tab === 'map' && !viewingNow && windForecastError && (
-            <p className="banner forecast-fail" role="alert">
-              {windForecastError} {t('mapWindNote')}
-              <button type="button" onClick={() => setReload((value) => value + 1)}>{t('retry')}</button>
-            </p>
-          )}
-          {tab === 'map' && <TimeSlider slots={slots} index={sliderIndex} onIndex={setSlot} />}
           {tab === 'map' && (
             <SpotList
               rows={listRows}
@@ -1131,6 +1162,17 @@ export default function App() {
               onSortMode={setSpotSortMode}
             />
           )}
+          </div>
+          {tab === 'map' && !viewingNow && windForecastLoading && !forecastField.length && (
+            <p className="quiet forecast-stale" role="status">{t('fetchingMapWind')}</p>
+          )}
+          {tab === 'map' && !viewingNow && windForecastError && (
+            <p className="banner forecast-fail" role="alert">
+              {windForecastError} {t('mapWindNote')}
+              <button type="button" onClick={() => setReload((value) => value + 1)}>{t('retry')}</button>
+            </p>
+          )}
+          {tab === 'map' && <TimeSlider slots={slots} index={sliderIndex} onIndex={setSlot} day={day} hour={hour} />}
           {loading && tab === 'map' && <p className="quiet loading">{t('fetching')}</p>}
         </section>
       </div>
@@ -1186,8 +1228,33 @@ export default function App() {
             day: sample.time.slice(0, 10),
             time: sample.time,
           })) : []}
+          slots={slots}
+          sliderIndex={sliderIndex}
+          onSlot={setSlot}
+          viewingNow={viewingNow}
         />
       </ToDetailModal>
+
+      {(() => {
+        const station = stationDetailId ? stations.find((item) => item.id === stationDetailId) ?? null : null;
+        if (!station) return null;
+        return (
+          <StationDetailModal open title={station.name} onClose={() => setStationDetailId(null)}>
+            <StationDetail
+              station={station}
+              theme={theme}
+              sectors={nearestStationSectors(station, spots)}
+              viewingNow={viewingNow}
+              windView={stationWindForTime(station, viewingNow, forecastField)}
+              day={day}
+              hour={hour}
+              slots={slots}
+              sliderIndex={sliderIndex}
+              onSlot={setSlot}
+            />
+          </StationDetailModal>
+        );
+      })()}
 
       <footer>
         <p>
@@ -1234,6 +1301,8 @@ export default function App() {
           allowNight={flightWindows.allowNight}
           notify={notify}
           notifyNote={notifyNote}
+          takeoffs={spots}
+          theme={theme}
           onPreset={(next) => {
             setPreset(next);
             setOverrides((currentOverrides) => ({ ...currentOverrides, [next]: {} }));
@@ -1265,6 +1334,12 @@ export default function App() {
           theme={theme}
           takeoffs={spots}
           initialStationId={pixStationId}
+          day={day}
+          hour={hour}
+          slots={slots}
+          sliderIndex={sliderIndex}
+          viewingNow={viewingNow}
+          onSlot={setSlot}
           onToggleFavorite={togglePixFavorite}
           onClose={() => { setPixOpen(false); setPixStationId(null); }}
         />

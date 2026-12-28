@@ -5,7 +5,10 @@ import { forecastActualDelta } from '../lib/forecastCompare';
 import { directionPhrase } from '../lib/rating';
 import { statusLabel, useI18n } from '../lib/i18n';
 import type { Theme } from '../lib/theme';
-import { daylightLabel, hourSolarMarker, twilightLabel, type SolarDay } from '../lib/solar';
+import { daylightLabel, hourSolarMarker, type SolarDay } from '../lib/solar';
+import { precipRateLabel, windDirLabel, windSpeedGustLabel } from '../lib/timeControls';
+import type { HourSlot } from '../lib/hours';
+import { TimeControls } from './TimeControls';
 import { stationPhotos } from '../lib/pixPhotos';
 import { takeoffWebcam } from '../lib/takeoffWebcam';
 import { PhotoCarousel } from './PhotoCarousel';
@@ -91,6 +94,10 @@ export function Detail({
   chartPeriod,
   onChartPeriod,
   chartHours,
+  slots,
+  sliderIndex,
+  onSlot,
+  viewingNow,
 }: {
   spot: Takeoff | null;
   rating: Rating | null;
@@ -129,6 +136,10 @@ export function Detail({
   chartPeriod: ChartPeriod;
   onChartPeriod: (period: ChartPeriod) => void;
   chartHours: Array<TimelineHour & { day?: string; time?: string }>;
+  slots: HourSlot[];
+  sliderIndex: number;
+  onSlot: (index: number) => void;
+  viewingNow: boolean;
 }) {
   const { t, lang } = useI18n();
   const [copied, setCopied] = useState(false);
@@ -136,7 +147,6 @@ export function Detail({
 
   const status: Status = rating?.status ?? 'unknown';
   const word = loading && !sample ? t('fetching') : !sample && !loading ? t('missingData') : statusLabel(status, lang);
-  const twilight = solar ? twilightLabel(solar, lang) : null;
   const webcam = spot ? takeoffWebcam(spot, onsitePix, stations) : null;
   const pixPhotos = stationPhotos(onsitePix);
   const compare = compareOn ? forecastActualDelta(sample?.wind ?? null, liveMeasuredMs, lang) : null
@@ -168,6 +178,7 @@ export function Detail({
 
   return (
     <section className="card detail" aria-label={t('selectedSite')}>
+      <TimeControls slots={slots} index={sliderIndex} onIndex={onSlot} day={day} hour={hour} variant="modal" />
       <header className="detail-head">
         <div className="detail-title">
           {spot && (
@@ -205,7 +216,6 @@ export function Detail({
       {solar && (
         <p className="when num">
           {daylightLabel(solar, lang)}
-          {twilight ? ` · ${twilight}` : ''}
         </p>
       )}
 
@@ -217,14 +227,41 @@ export function Detail({
       )}
 
       {spot && (
-        <section className="to-kaka-block">
-          <ToPie sectors={spot.sectors} dir={sample?.dir ?? null} night={theme === 'nott'} />
+        <section className="to-hero">
+          <div className="to-kaka-block">
+            <ToPie sectors={spot.sectors} dir={sample?.dir ?? null} night={theme === 'nott'} />
+          </div>
+          <div className="to-key-metrics">
+            <article className="metric compact">
+              <h3>{t('windSpeed')}</h3>
+              <p className="metric-value num">{windSpeedGustLabel(sample?.wind ?? null, sample?.gust ?? null, formatMs, lang)}</p>
+            </article>
+            <article className="metric compact">
+              <h3>{t('windDir')}</h3>
+              <p className="metric-value num">
+                {sample?.dir != null && <WindArrow deg={sample.dir} />}
+                {windDirLabel(sample?.dir ?? null, compassLabel, lang)}
+              </p>
+              {rating && <p className="metric-sub">{directionPhrase(rating.direction, lang)}</p>}
+            </article>
+            <article className="metric compact">
+              <h3>{t('precip')}</h3>
+              <p className="metric-value num">{precipRateLabel(sample?.precip ?? null, formatMs, lang)}</p>
+            </article>
+            <article className="metric compact">
+              <h3>{t('cloudBase')}</h3>
+              <p className="metric-value num">{rating?.cloudBaseAgl == null ? '—' : formatM(rating.cloudBaseAgl)} <span>m</span></p>
+            </article>
+          </div>
         </section>
       )}
 
       {webcam && (
         <section className="takeoff-webcam" aria-label={t('webcamOnTakeoff')}>
-          <h3>{t('webcamOnTakeoff')} · {webcam.title}</h3>
+          <h3>
+            {t('webcamOnTakeoff')} · {webcam.title}
+            {!viewingNow && <span className="live-cam-badge">{t('liveCam')}</span>}
+          </h3>
           {pixPhotos.length > 0 ? (
             <PhotoCarousel photos={pixPhotos} title={webcam.title} embedded />
           ) : webcam.imageUrl ? (
@@ -234,28 +271,22 @@ export function Detail({
       )}
 
       {spot && sample && rating && (
-        <div className="metrics">
+        <div className="metrics secondary-metrics">
           <article className="metric">
-            <h3>{t('wind')}</h3>
-            <p className="metric-value num">{formatMs(sample.wind)} <span>m/s</span></p>
-            <p className="metric-sub num">
-              {t('gust')} {formatMs(sample.gust)}
-              {sample.dir != null && (
-                <> · <WindArrow deg={sample.dir} /> {compassLabel(sample.dir, lang)} {Math.round(sample.dir)}°</>
-              )}
-              {' · '}{directionPhrase(rating.direction, lang)}
-            </p>
+            <h3>{t('humidity')}</h3>
+            <p className="metric-value num">{sample.rh == null ? '—' : `${Math.round(sample.rh)}`}<span>%</span></p>
           </article>
           <article className="metric">
-            <h3>{t('precip')}</h3>
-            <p className="metric-value num">{formatMs(sample.precip)} <span>mm</span></p>
-            <p className="metric-sub num">{t('humidity')} {sample.rh == null ? '—' : `${Math.round(sample.rh)}%`}</p>
-          </article>
-          <article className="metric">
-            <h3>{t('cloudBase')}</h3>
-            <p className="metric-value num">{rating.cloudBaseAgl == null ? '—' : formatM(rating.cloudBaseAgl)} <span>m</span></p>
+            <h3>{t('clouds')}</h3>
+            <p className="metric-value num">{sample.cloud == null ? '—' : `${Math.round(sample.cloud)}`}<span>%</span></p>
             <p className="metric-sub num">{cloudSummary || t('cloudUnknown')}</p>
           </article>
+          {sample.temp != null && (
+            <article className="metric">
+              <h3>{t('temperature')}</h3>
+              <p className="metric-value num">{formatMs(sample.temp)} <span>°C</span></p>
+            </article>
+          )}
         </div>
       )}
 

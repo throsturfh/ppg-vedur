@@ -240,6 +240,14 @@ const IS = {
   mapWindNote: 'Vindstraumar og stöðvamerkingar sýna ekki núverandi mælingar sem spá.',
   pickTakeoffHint: 'Smelltu á kortið til að velja tökustaðinn.',
   pickRadiusHint: 'Veldu miðju hringsins á kortinu.',
+  hourBack: 'Fyrri klukkustund',
+  hourForward: 'Næsta klukkustund',
+  liveCam: 'Í beinni',
+  windSpeed: 'Vindhraði',
+  windDir: 'Vindátt',
+  observationNow: 'Athugun · Núna',
+  forecastPrefix: 'Spá',
+  observationPrefix: 'Athugun',
 } as const;
 
 const EN: Record<keyof typeof IS, string> = {
@@ -476,6 +484,14 @@ const EN: Record<keyof typeof IS, string> = {
   noRecentReadings: 'No recent readings.',
   fetchingMapWind: 'Loading map wind forecast…',
   mapWindNote: 'Wind streams and station labels are not showing current observations as a forecast.',
+  hourBack: 'Previous hour',
+  hourForward: 'Next hour',
+  liveCam: 'Live',
+  windSpeed: 'Wind speed',
+  windDir: 'Wind direction',
+  observationNow: 'Observation · Now',
+  forecastPrefix: 'Forecast',
+  observationPrefix: 'Observation',
   pickTakeoffHint: 'Tap the map to choose the takeoff.',
   pickRadiusHint: 'Choose the circle centre on the map.',
 };
