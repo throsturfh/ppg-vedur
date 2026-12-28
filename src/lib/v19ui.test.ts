@@ -13,7 +13,7 @@ import type { StationObservation, Takeoff } from '../types';
 
 describe('v19 Veðurgluggi', () => {
   it('bumps the service worker cache and keeps /gluggi assets under the mount', () => {
-    expect(sw).toContain('vedurgluggi-v27');
+    expect(sw).toContain('vedurgluggi-v28');
     expect(indexHtml).toContain('/gluggi');
     expect(appBasePath('/gluggi')).toBe('/gluggi/');
   });

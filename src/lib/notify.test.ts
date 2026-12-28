@@ -10,6 +10,9 @@ const day = (partial: Partial<DaySummary> & Pick<DaySummary, 'day'>): DaySummary
   topId: 'listed-hella',
   topName: 'Hella',
   workingCount: 4,
+  topWind: 4,
+  topGust: 6,
+  topDir: 90,
   ...partial,
 });
 

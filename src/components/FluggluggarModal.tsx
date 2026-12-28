@@ -3,14 +3,18 @@ import { useOverlayDismiss, useOverlayHistory } from '../lib/useOverlay';
 import { useI18n } from '../lib/i18n';
 import { DialogBar } from './DialogBar';
 import { ModalBackdrop } from './ModalBackdrop';
-import { flyableCount, formatDayDate, formatDaylightWindow } from '../lib/format';
+import { flyableCount, formatDayDate, formatDaylightWindow, formatMs } from '../lib/format';
 import type { FlightWindowPrefs } from '../lib/flightWindows';
 import type { NotifyPrefs } from '../lib/notify';
-import { daylightLabel, solarDay, twilightLabel } from '../lib/solar';
+import { daylightLabel, solarDay } from '../lib/solar';
+import { maxWindLabel, windDirLabel } from '../lib/timeControls';
+import { compassLabel } from '../lib/direction';
 import type { DaySummary } from '../lib/windows';
-import type { PresetId, ThresholdOverride } from '../types';
+import type { PresetId, Takeoff, ThresholdOverride } from '../types';
+import type { Theme } from '../lib/theme';
 import { FlightWindowSettings } from './FlightWindowSettings';
 import { Gear } from './icons';
+import { ToPie } from './ToPie';
 
 function dayTone(status: DaySummary['status']): string {
   if (status === 'perfect' || status === 'flyable') return 'flyable';
@@ -33,6 +37,8 @@ export function FluggluggarModal({
   allowNight,
   notify,
   notifyNote,
+  takeoffs,
+  theme,
   onPreset,
   onOverride,
   onWindows,
@@ -53,6 +59,8 @@ export function FluggluggarModal({
   allowNight: boolean;
   notify: NotifyPrefs;
   notifyNote: string;
+  takeoffs: Takeoff[];
+  theme: Theme;
   onPreset: (preset: PresetId) => void;
   onOverride: (next: ThresholdOverride) => void;
   onWindows: (next: FlightWindowPrefs) => void;
@@ -61,7 +69,7 @@ export function FluggluggarModal({
   onSelect: (day: DaySummary) => void;
   onClose: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [settingsOpen, setSettingsOpen] = useState(false);
   useOverlayDismiss(true, () => {
     if (settingsOpen) {
@@ -111,7 +119,7 @@ export function FluggluggarModal({
             const hours = day.from != null && day.to != null
               ? formatDaylightWindow(day.from, day.to, solar.sunriseMin, solar.sunsetMin, allowNight)
               : '—';
-            const twilight = twilightLabel(solar);
+            const top = day.topId ? takeoffs.find((spot) => spot.id === day.topId) ?? null : null;
             return (
               <button
                 key={day.day}
@@ -124,8 +132,19 @@ export function FluggluggarModal({
                 <span className="day-hours num">{hours}</span>
                 <span className="top-name">{day.topName ? `Best: ${day.topName}` : 'Enginn gluggi'}</span>
                 <span className="meta">{flyableCount(day.workingCount)}</span>
-                <span className="daylight num">{daylightLabel(solar)}</span>
-                {twilight && <span className="daylight num">{twilight}</span>}
+                <span className="day-wind">
+                  {top && (
+                    <span className="day-pie">
+                      <ToPie sectors={top.sectors} dir={day.topDir} size={56} night={theme === 'nott'} />
+                    </span>
+                  )}
+                  <span className="day-wind-text">
+                    <span className="num">{windDirLabel(day.topDir, compassLabel, lang)}</span>
+                    <span className="num">{formatMs(day.topWind)} m/s</span>
+                    <span className="num">{maxWindLabel(day.topGust, formatMs, lang)}</span>
+                  </span>
+                </span>
+                <span className="daylight num">{daylightLabel(solar, lang)}</span>
               </button>
             );
           })}
